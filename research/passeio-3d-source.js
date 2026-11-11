@@ -187,7 +187,7 @@ function buildKG() {
   floorTex(g, 0, 7.0, 0, 4.7, 0.006, base.conc, 1.2, { color: 0xb8b4ac, roughness: 0.4 });
   floorTex(g, 9.84, 14.4, 3.88, 9.53, 0.006, base.conc, 1.2, { color: 0xb8b4ac, roughness: 0.4 });
   // turf lane (hybrid)
-  const turf = texMat(base.turf, [1, 1]); box(L.kgEquip, 20.55, 21.95, 0.012, 0.03, 6.0, 12.1, turf);
+  const turf = texMat(base.turf, [1, 1]); // (turf lane removed: no room once 9 cardio machines are in)
 
   const W = [
     [-2.7, 14.95, -0.9, 0, K.anth], [14.32, 23.0, -0.55, 0.35, K.dark],
@@ -257,15 +257,20 @@ function buildKG() {
   // ---- HYBRID ROOM (plant room) ----
   sign(g, ['RUN · LIFT · PUSH', 'PULL · RECOVER · REPEAT'], 2.6, 0.8, [16.56, 1.6, 9.0], Math.PI / 2, { bg: null, sizes: [80, 80], weights: [600, 600], emissive: true });
   sign(g, ['MORE THAN A GYM', 'A COMMUNITY'], 1.9, 0.6, [21.1, 1.55, 12.68], Math.PI, { bg: null, sizes: [80, 80], weights: [700, 700], emissive: true, color: '#ffc98a', glow: 20 });
-  for (let i = 0; i < 2; i++) rower(g, 16.75, 6.2 + i * 0.85);
-  for (let i = 0; i < 2; i++) skierg(g, 16.85, 8.0 + i * 0.9);
-  for (let i = 0; i < 2; i++) bike(g, 17.1, 10.3 + i * 0.9);
-  sled(g, 21.25, 6.6);
-  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), M.matte); b.position.set(18.6 + (i % 3) * 0.38, 0.17 + Math.floor(i / 3) * 0.36, 5.98); g.add(b); }
-  box(g, 18.35, 19.75, 0, 0.75, 5.82, 6.2, M.darkSteel);
-  // wall-ball target at HYROX height → shows the conflict with the ceiling
-  box(g, 19.0, 19.4, 2.66, 2.74, 5.8, 5.84, new THREE.MeshBasicMaterial({ color: 0xe0563f }));
-  person(g, 19.2, 9.4, 0, 0xd7d0c6);
+  // 3 × treadmill (facing the facade wall), 3 × RowErg, 3 × SkiErg — real footprints
+  const zoneMat = new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true, opacity: 0.22 });
+  for (const z0 of [6.6, 7.9, 9.2]) {
+    treadmill(g, 20.0, z0);
+    box(g, 18.0, 20.0, 0.031, 0.036, z0, z0 + 0.88, zoneMat); // 2 m free zone behind (EN ISO 20957-6)
+  }
+  for (const [x, z] of [[19.55, 10.45], [19.55, 11.45], [16.9, 10.45]]) rower(g, x, z);
+  for (const z of [6.6, 7.8, 9.0]) skierg(g, 16.85, z);
+  // a full class: 9 on machines here + 6 on stations in the strength room = 15
+  const cls = 0x7fb3ff;
+  for (const z of [7.04, 8.34, 9.64]) person(g, 21.0, z, 0.22, cls);
+  for (const [x, z] of [[21.1, 10.45], [21.1, 11.45], [18.45, 10.45]]) person(g, x, z, -0.45, cls);
+  for (const z of [6.6, 7.8, 9.0]) person(g, 17.55, z, 0, cls);
+  for (const [x, z] of [[16.2, 3.3], [21.0, 3.6], [20.3, 1.0], [17.0, 1.0]]) person(g, x, z, 0, cls);
   light(g, 19.3, H0 - 0.25, 7.6, 0xffcf9a, 5, 7); light(g, 19.3, H0 - 0.25, 11.2, 0xffcf9a, 5, 7);
 
   // ---- corridor / lockers / changing ----
@@ -324,6 +329,14 @@ function dbRack(g, x0, x1, z, rotY, y = 0) {
 }
 function kbRack(g, x, z) { box(g, x - 0.3, x + 0.3, 0, 0.8, z - 0.6, z + 0.6, M.black); for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), M.plate); k.position.set(x, 0.92 - Math.floor(i / 3) * 0.4, z - 0.4 + (i % 3) * 0.4); g.add(k); } }
 function bench(g, x, z) { box(g, x - 0.6, x + 0.6, 0.38, 0.45, z - 0.15, z + 0.15, M.pad); box(g, x - 0.5, x - 0.42, 0, 0.38, z - 0.2, z + 0.2, M.black); box(g, x + 0.42, x + 0.5, 0, 0.38, z - 0.2, z + 0.2, M.black); }
+function treadmill(g, x, z) {
+  const w = 0.88, len = 2.0;
+  box(g, x, x + len, 0, 0.22, z, z + w, M.black);
+  box(g, x + 0.1, x + len - 0.15, 0.22, 0.235, z + 0.12, z + w - 0.12, M.pad);
+  for (const zz of [z + 0.04, z + w - 0.08]) box(g, x + len - 0.12, x + len - 0.04, 0.22, 1.45, zz, zz + 0.04, M.darkSteel);
+  box(g, x + len - 0.2, x + len - 0.02, 1.35, 1.5, z + 0.04, z + w - 0.04, M.black);
+  box(g, x + len - 0.19, x + len - 0.17, 1.38, 1.47, z + 0.25, z + w - 0.25, M.ledWhite);
+}
 function rower(g, x, z) { box(g, x, x + 2.4, 0.15, 0.2, z - 0.05, z + 0.05, M.black); box(g, x + 1.5, x + 1.8, 0.2, 0.28, z - 0.12, z + 0.12, M.black); cyl(g, 0.28, 0.12, [x + 0.35, 0.45, z], M.black, 'z'); box(g, x + 0.05, x + 0.6, 0, 0.15, z - 0.25, z + 0.25, M.black); }
 function skierg(g, x, z) { box(g, x - 0.35, x + 0.35, 0, 0.04, z - 0.4, z + 0.4, M.black); box(g, x - 0.06, x + 0.06, 0, Math.min(2.15, H0 - 0.1), z - 0.08, z + 0.08, M.black); cyl(g, 0.13, 0.1, [x, Math.min(1.9, H0 - 0.4), z], M.darkSteel, 'x'); }
 function bike(g, x, z) { cyl(g, 0.34, 0.12, [x + 0.35, 0.5, z], M.darkSteel, 'z'); box(g, x - 0.5, x + 0.2, 0.75, 0.82, z - 0.12, z + 0.12, M.black); box(g, x - 0.55, x + 0.45, 0, 0.08, z - 0.25, z + 0.25, M.black); box(g, x - 0.3, x - 0.22, 0, 0.8, z - 0.03, z + 0.03, M.black); box(g, x + 0.1, x + 0.18, 0.4, 1.15, z - 0.25, z + 0.25, M.black); }
@@ -557,15 +570,15 @@ function tryMove(fwd, side) {
 
 // ---------- stations (guided tour) ----------
 const STATIONS = [
-  { id: 'rua', t: '1 · Rua — fachada', p: [30.5, EG, 4.2], look: [22.5, EG + 2.4, 6.0], concept: ['1cd0ea04'], real: ['fdd2bfb3', '04300945'], note: 'Vitrine (2,98 m) à direita, porta recuada à esquerda — igual à fachada real. Letreiro em neon como no render.' },
-  { id: 'cafe', t: '2 · Entrada · Café', p: [21.4, EG, 7.4], look: [18.6, EG + 1.4, 9.4], concept: ['d8fad3a2', 'fee896b8'], real: ['02f5c6f9', '4e1ea8a6'], note: 'Balcão de inox (2,2 m) na sala 1 (5,12 × 4,09 m), cardápio na parede, prateleiras de merch. A cozinha existente atrás serve de apoio.' },
-  { id: 'lounge', t: '3 · Lounge na vitrine', p: [21.6, EG, 5.0], look: [19.0, EG + 1.2, 1.2], concept: ['5f696730', '89b3af27'], real: ['04300945'], note: 'Banco de couro, mesas redondas e balcão de janela, atrás da vitrine da Friedrichstraße.' },
-  { id: 'reformer', t: '4 · Sala Reformer (12)', p: [18.4, EG, 3.4], look: [8.0, EG + 1.0, 2.2], concept: ['3841ad4a'], real: ['37dc4fee'], note: 'Salas 2 + 3 formam um espaço aberto de ~14,5 m. 3 fileiras × 4 = 12 reformers, parede de tijolo com LED quente (como no render e na foto do local).' },
-  { id: 'pt', t: '5 · PT / Fisio', p: [6.3, EG, 4.4], look: [1.0, EG + 1.0, 3.0], concept: [], real: ['v39', 'ff959844', 'db0b13fc'], note: 'Sala 4 (6,79 × 4,99 m): maca + coluna de cabo, portas para o pátio. A escada para o HYROBX fica junto à parede de tijolo.' },
-  { id: 'escada', t: '6 · Escada → HYROBX', p: [1.9, EG, 0.65], look: [6.4, 1.3, 0.65], concept: ['522976c3'], real: ['v35'], note: 'Escada existente 4,20 × 1,19 m (16 degraus, 2,87 m): degraus de concreto entre paredes brancas, porta preta no topo junto ao tijolo (vídeo). Mais estreita do que no render: 1 pessoa por vez.' },
-  { id: 'forca', t: '7 · HYROBX — Força', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68', 'v9'], note: 'Depósito 2 (7,25 × 4,99 m). Logo na parede da fachada, debaixo da janela alta — como no render circulado. 2 racks + plataformas, halteres, bancos.' },
-  { id: 'hybrid', t: '8 · HYROBX — Hybrid', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17', 'v2'], note: 'Sala técnica (6,83 × 5,63 m): faixa de turf de ~6 m, 2 remos, 2 SkiErgs, 2 bikes, trenó. Teto abobadado (Kappendecke) — alvo vermelho de wall ball fica acima do teto.' },
-  { id: 'vest', t: '9 · Lockers · Vestiários', p: [7.6, 0, 3.6], look: [12.5, 1.2, 1.0], concept: [], real: ['v13', 'v23', '2f1ad41f', '153961f7'], note: 'Corredor com lockers. Vestiário feminino nos sanitários existentes, masculino no vestiário de funcionários (já tem ducha).' },
+  { id: 'rua', t: '1 · Street — façade', p: [30.5, EG, 4.2], look: [22.5, EG + 2.4, 6.0], concept: ['1cd0ea04'], real: ['fdd2bfb3', '04300945'], note: 'Shop window (2.98 m) on the right, recessed entrance on the left — same as the real façade. Neon sign as in the render.' },
+  { id: 'cafe', t: '2 · Entrance · Café', p: [21.4, EG, 7.4], look: [18.6, EG + 1.4, 9.4], concept: ['d8fad3a2', 'fee896b8'], real: ['02f5c6f9', '4e1ea8a6'], note: 'Stainless counter (2.2 m) in room 1 (5.12 × 4.09 m), menu boards, merch shelves. The existing kitchen behind it works as back-of-house.' },
+  { id: 'lounge', t: '3 · Window lounge', p: [21.6, EG, 5.0], look: [19.0, EG + 1.2, 1.2], concept: ['5f696730', '89b3af27'], real: ['04300945'], note: 'Leather bench, round tables and a window bar behind the Friedrichstraße shop window.' },
+  { id: 'reformer', t: '4 · Reformer studio (12)', p: [18.4, EG, 3.4], look: [8.0, EG + 1.0, 2.2], concept: ['3841ad4a'], real: ['37dc4fee'], note: 'Rooms 2 + 3 form one open space of ~14.5 m. 3 rows × 4 = 12 reformers along the exposed brick wall with warm LED, as in the render and the site photo.' },
+  { id: 'pt', t: '5 · PT / Physio', p: [6.3, EG, 4.4], look: [1.0, EG + 1.0, 3.0], concept: [], real: ['v39', 'ff959844', 'db0b13fc'], note: 'Room 4 (6.79 × 4.99 m): treatment table + cable column, doors to the courtyard. The stair down to HYROBX runs along the brick wall.' },
+  { id: 'escada', t: '6 · Stairs → HYROBX', p: [1.9, EG, 0.65], look: [6.4, 1.3, 0.65], concept: ['522976c3'], real: ['v35'], note: 'Existing stair 4.20 × 1.19 m (16 steps, 2.87 m): concrete steps between white walls, black door at the top next to the brick (video). Narrower than in the render: one person at a time.' },
+  { id: 'forca', t: '7 · HYROBX — Strength', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68', 'v9'], note: 'Storage room 2 (7.25 × 4.99 m). Logo on the façade wall under the high window — like the circled render. 2 racks + platforms, dumbbells, benches. Blue figures = 6 people of a 15-person class on stations.' },
+  { id: 'hybrid', t: '8 · HYROBX — Hybrid (3+3+3)', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17', 'v2'], note: 'Plant room (6.91 × 5.64 m ≈ 39 m²): 3 treadmills facing the windows, 3 RowErgs, 3 SkiErgs. Yellow = 2 m free zone behind each treadmill (EN ISO 20957-6). 9 machines fit, but only 9 people can train here at once — a 15-person class works only split with the strength room (9 + 6, rotating).' },
+  { id: 'vest', t: '9 · Lockers · Changing', p: [7.6, 0, 3.6], look: [12.5, 1.2, 1.0], concept: [], real: ['v13', 'v23', '2f1ad41f', '153961f7'], note: 'Corridor with lockers. Women’s changing in the existing toilets, men’s in the staff changing room (already has a shower).' },
 ];
 function goStation(s) {
   setMode('walk');
@@ -579,8 +592,8 @@ const $ = (id) => document.getElementById(id);
 function showStation(s) {
   document.querySelectorAll('.st').forEach((b) => b.classList.toggle('on', b.dataset.id === s.id));
   $('st-title').textContent = s.t; $('st-note').textContent = s.note;
-  const imgs = [...s.concept.map((i) => [i, 'Conceito (render de vocês)']), ...s.real.map((i) => [i, 'Foto do local hoje'])];
-  $('st-imgs').innerHTML = imgs.map(([i, c]) => `<figure><img src="${IMGS[i]}" alt=""><figcaption>${c}</figcaption></figure>`).join('') || '<div class="muted">Sem imagem de referência para este ponto.</div>';
+  const imgs = [...s.concept.map((i) => [i, 'Concept (your render)']), ...s.real.map((i) => [i, 'Site photo today'])];
+  $('st-imgs').innerHTML = imgs.map(([i, c]) => `<figure><img src="${IMGS[i]}" alt=""><figcaption>${c}</figcaption></figure>`).join('') || '<div class="muted">No reference image for this spot.</div>';
 }
 const list = $('stations');
 STATIONS.forEach((s) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = s.id; b.textContent = s.t; b.onclick = () => goStation(s); list.appendChild(b); });
@@ -625,9 +638,9 @@ function frame() {
     camera.position.set(player.x, player.y + EYE, player.z);
     const dir = new THREE.Vector3(-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch));
     camera.lookAt(camera.position.clone().add(dir));
-    const lvl = player.onStair ? 'Escada' : player.y > 1.4 ? (player.x > 22.9 ? 'Rua' : 'Térreo · Blue and The Bear') : 'Subsolo · HYROBX';
+    const lvl = player.onStair ? 'Stairs' : player.y > 1.4 ? (player.x > 22.9 ? 'Street' : 'Ground floor · Blue and The Bear') : 'Basement · HYROBX';
     $('where').textContent = lvl;
-  } else { orbit.update(); $('where').textContent = 'Maquete'; }
+  } else { orbit.update(); $('where').textContent = 'Model'; }
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(frame);
