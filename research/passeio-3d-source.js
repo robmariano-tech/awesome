@@ -252,11 +252,14 @@ function buildKG() {
   ledStrip(g, 22.1, 22.17, H0 - 0.76, 2.1, 4.9);
   screen(g, 14.97, 1.35, 4.35, Math.PI / 2, 1.5); // live screen strength room
   sign(g, ['GOOD PEOPLE', 'BETTER', 'PERFORMANCE'], 2.2, 1.0, [18.4, 1.55, 0.37], 0, { bg: null, sizes: [90, 90, 90], weights: [700, 700, 700], emissive: true, color: '#232326' });
-  for (const x of [15.5, 18.4]) rack(g, x, 0.5);
+  for (const x of [15.5, 18.4]) { rack(g, x, 0.5); cableTower(g, x + 2.45, 0.75); }
   dbRack(g, 15.3, 17.9, 4.95, Math.PI, 0);
   bench(g, 17.0, 3.4, 0); bench(g, 19.6, 3.4, 0);
-  kbRack(g, 21.6, 1.2, 0);
-  box(g, 20.2, 20.8, 0, 0.6, 4.35, 4.95, M.black); // plyo box
+  storageRack(g, 20.2, 22.1, 4.72); // KB + slam balls + wall balls
+  for (let i = 0; i < 4; i++) box(g, 21.45 + (i % 2) * 0.35, 21.45 + (i % 2) * 0.35 + 0.33, Math.floor(i / 2) * 0.6, Math.floor(i / 2) * 0.6 + 0.6, 2.75, 3.45, M.matte); // 4 soft jump boxes (stacked)
+  [0.32, 0.36, 0.4, 0.44].forEach((r, i) => cyl(g, r * 0.55, 0.62, [21.85, 0.18 + 0 * i, 1.2 + i * 0.42], M.matte, 'z', 16)); // 4 heavy sandbags 20–50 kg
+  for (const zz of [3.75, 3.85, 3.95, 4.05]) cyl(g, 0.016, 2.2, [15.15, 1.1, zz], M.steel, 'y', 8); // 2 extra barbells upright (holder)
+  box(g, 15.0, 15.3, 0, 0.12, 3.65, 4.15, M.black);
   
   light(g, 17, H0 - 0.25, 2.6, 0xffcf9a, 5, 7); light(g, 20.6, H0 - 0.25, 2.6, 0xffcf9a, 5, 7);
   ledStrip(g, 15.0, 22.1, H0 - 0.02, 0.4, 0.45);
@@ -266,20 +269,22 @@ function buildKG() {
   sign(g, ['MORE THAN A GYM', 'A COMMUNITY'], 1.9, 0.6, [21.1, 1.55, 12.68], Math.PI, { bg: null, sizes: [80, 80], weights: [700, 700], emissive: true, color: '#232326' });
   // 3 × treadmill (facing the facade wall), 3 × RowErg, 3 × SkiErg — real footprints
   const zoneMat = new THREE.MeshBasicMaterial({ color: 0xf2c94c, transparent: true, opacity: 0.22 });
-  for (const z0 of [6.6, 7.9, 9.2]) {
-    treadmill(g, 20.0, z0);
-    box(g, 18.0, 20.0, 0.031, 0.036, z0, z0 + 0.88, zoneMat); // 2 m free zone behind (EN ISO 20957-6)
+  // 4 × curved treadmill (Woodway Curve type) facing the windows
+  for (const z0 of [5.95, 7.17, 8.39, 9.61]) {
+    curveTM(g, 20.25, z0);
+    box(g, 18.25, 20.25, 0.031, 0.036, z0, z0 + 0.84, zoneMat); // free zone behind
   }
-  for (const [x, z] of [[19.55, 10.45], [19.55, 11.45], [16.9, 10.45]]) rower(g, x, z);
-  for (const z of [6.6, 7.8, 9.0]) skierg(g, 16.85, z);
+  rowerZ(g, 17.1, 6.0); rowerZ(g, 17.1, 8.8); // 2 × RowErg (along the side wall)
+  skierg(g, 18.7, 11.6); skierg(g, 19.7, 11.6); // 2 × SkiErg
+  bikeZ(g, 20.9, 11.4); bikeZ(g, 21.75, 11.4); // 2 × Assault bike
   // a full class: 9 on machines here + 6 on stations in the strength room = 15
   const cls = 0x7fb3ff;
   // 12-person class = 3 zones × 4: conditioning (4) · strength (4) · turf corridor (4)
-  for (const z of [7.04, 8.34]) person(g, 21.0, z, 0.22, cls);
-  person(g, 21.1, 10.45, -0.45, cls); person(g, 17.55, 7.8, 0, cls);
+  for (const z of [6.37, 8.81]) person(g, 21.2, z, 0.3, cls);
+  person(g, 17.1, 7.4, -0.45, cls); person(g, 20.9, 11.2, -0.2, cls);
   for (const [x, z] of [[16.2, 3.4], [20.6, 3.6], [17.3, 1.5], [20.0, 1.5]]) person(g, x, z, 0, cls);
   for (const x of [8.6, 10.4, 12.2, 13.6]) person(g, x, x === 8.6 ? 0.85 : 2.6, 0, cls);
-  screen(g, 22.16, 1.35, 10.5, -Math.PI / 2, 1.6); // live screen conditioning room
+  screen(g, 22.16, 1.75, 11.35, -Math.PI / 2, 1.4); // live screen conditioning room
   for (const [x, z] of [[16.7, 6.0], [22.0, 12.5], [15.1, 0.5], [22.0, 0.5], [7.3, 0.2]]) box(g, x - 0.06, x + 0.06, H0 - 0.15, H0 - 0.05, z - 0.06, z + 0.06, M.black); // cameras
   light(g, 19.3, H0 - 0.25, 7.6, 0xffcf9a, 5, 7); light(g, 19.3, H0 - 0.25, 11.2, 0xffcf9a, 5, 7);
 
@@ -361,6 +366,32 @@ function treadmill(g, x, z) {
   for (const zz of [z + 0.04, z + w - 0.08]) box(g, x + len - 0.12, x + len - 0.04, 0.22, 1.45, zz, zz + 0.04, M.darkSteel);
   box(g, x + len - 0.2, x + len - 0.02, 1.35, 1.5, z + 0.04, z + w - 0.04, M.black);
   box(g, x + len - 0.19, x + len - 0.17, 1.38, 1.47, z + 0.25, z + w - 0.25, M.ledWhite);
+}
+function curveTM(g, x, z) {
+  const len = 1.85, w = 0.84, n = 14;
+  box(g, x, x + len, 0, 0.18, z, z + 0.08, M.black); box(g, x, x + len, 0, 0.18, z + w - 0.08, z + w, M.black);
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = 0.22 + 0.16 * (2 * t - 1) ** 2; box(g, x + t * len - len / n / 2, x + t * len + len / n / 2, y - 0.03, y, z + 0.1, z + w - 0.1, M.pad); }
+  for (const zz of [z + 0.02, z + w - 0.06]) box(g, x + len - 0.08, x + len - 0.02, 0.18, 1.3, zz, zz + 0.04, M.darkSteel);
+  box(g, x + len - 0.12, x + len, 1.25, 1.33, z + 0.02, z + w - 0.02, M.darkSteel);
+  box(g, x + len - 0.1, x + len - 0.02, 1.33, 1.5, z + 0.3, z + w - 0.3, M.black);
+}
+function rowerZ(g, x, z) { const grp = new THREE.Group(); rower(grp, 0, 0); grp.rotation.y = -Math.PI / 2; grp.position.set(x, 0, z); g.add(grp); }
+function bikeZ(g, x, z) { const grp = new THREE.Group(); bike(grp, 0, 0); grp.rotation.y = -Math.PI / 2; grp.position.set(x, 0, z); g.add(grp); }
+function cableTower(g, x, z) {
+  const h = Math.min(2.3, H0 - 0.08);
+  box(g, x, x + 0.08, 0, h, z - 0.3, z - 0.22, M.black); box(g, x, x + 0.08, 0, h, z + 0.22, z + 0.3, M.black);
+  box(g, x, x + 0.08, h - 0.08, h, z - 0.3, z + 0.3, M.black);
+  box(g, x + 0.01, x + 0.07, 0.1, 0.9, z - 0.15, z + 0.15, M.darkSteel); // weight stack
+  cyl(g, 0.05, 0.04, [x + 0.04, h - 0.15, z], M.steel, 'x');
+}
+function storageRack(g, x0, x1, z) {
+  for (const y of [0.05, 0.5, 0.95]) box(g, x0, x1, y, y + 0.04, z, z + 0.5, M.black);
+  for (const x of [x0, x1 - 0.04]) box(g, x, x + 0.04, 0, 1.3, z, z + 0.5, M.black);
+  const kb = new THREE.SphereGeometry(0.12, 14, 10);
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(kb, M.plate); m.position.set(x0 + 0.15 + i * 0.22, 1.11, z + 0.25); g.add(m); }
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(kb, M.plate); m.position.set(x0 + 0.15 + i * 0.22, 0.66, z + 0.25); g.add(m); }
+  const ball = new THREE.SphereGeometry(0.17, 16, 12);
+  for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(ball, i < 4 ? M.matte : M.orange); m.position.set(x0 + 0.2 + i * 0.36, 0.26, z + 0.25); g.add(m); }
 }
 function rower(g, x, z) { box(g, x, x + 2.4, 0.15, 0.2, z - 0.05, z + 0.05, M.black); box(g, x + 1.5, x + 1.8, 0.2, 0.28, z - 0.12, z + 0.12, M.black); cyl(g, 0.28, 0.12, [x + 0.35, 0.45, z], M.black, 'z'); box(g, x + 0.05, x + 0.6, 0, 0.15, z - 0.25, z + 0.25, M.black); }
 function skierg(g, x, z) { box(g, x - 0.35, x + 0.35, 0, 0.04, z - 0.4, z + 0.4, M.black); box(g, x - 0.06, x + 0.06, 0, Math.min(2.15, H0 - 0.1), z - 0.08, z + 0.08, M.black); cyl(g, 0.13, 0.1, [x, Math.min(1.9, H0 - 0.4), z], M.darkSteel, 'x'); }
@@ -601,8 +632,8 @@ const STATIONS = [
   { id: 'reformer', t: '4 · Reformer studio (12)', p: [18.4, EG, 3.4], look: [8.0, EG + 1.0, 2.2], concept: ['3841ad4a'], real: ['37dc4fee'], note: 'Rooms 2 + 3 form one open space of ~14.5 m. 3 rows × 4 = 12 reformers along the exposed brick wall with warm LED, as in the render and the site photo.' },
   { id: 'pt', t: '5 · PT / Physio', p: [6.3, EG, 4.4], look: [1.0, EG + 1.0, 3.0], concept: [], real: ['v39', 'ff959844', 'db0b13fc'], note: 'Room 4 (6.79 × 4.99 m): treatment table + cable column, doors to the courtyard. The stair down to HYROBX runs along the brick wall.' },
   { id: 'escada', t: '6 · Stairs → HYROBX', p: [1.9, EG, 0.65], look: [6.4, 1.3, 0.65], concept: ['522976c3'], real: ['v35'], note: 'Existing stair 4.20 × 1.19 m (16 steps, 2.87 m): concrete steps between white walls, black door at the top next to the brick (video). Narrower than in the render: one person at a time.' },
-  { id: 'forca', t: '7 · HYROBX — Strength', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68', 'v9'], note: 'Storage room 2 (7.25 × 4.99 m). Logo on the façade wall under the high window — like the circled render. 2 racks + platforms, dumbbells, benches, live screen. Blue figures = 4 people of a 12-person class (3 zones × 4). Option: open the wall to the hybrid room (checkbox in the panel).' },
-  { id: 'hybrid', t: '8 · HYROBX — Hybrid (3+3+3)', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17', 'v2'], note: 'Plant room (6.91 × 5.64 m ≈ 39 m²): 3 treadmills facing the windows, 3 RowErgs, 3 SkiErgs. Yellow = 2 m free zone behind each treadmill (EN ISO 20957-6). In a 12-person class only 4 people are here at a time (~10 m² each) — comfortable, with spare machines. Live screen on the façade wall shows all cameras.' },
+  { id: 'forca', t: '7 · HYROBX — Strength', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68', 'v9'], note: 'Storage room 2 (7.25 × 4.99 m). Logo on the façade wall under the high window — like the circled render. 2 racks with built-in cable towers (BLK BOX-style) + platforms, 4 barbells, dumbbells, benches, storage rack (kettlebells, slam balls), 4 jump boxes, 4 heavy sandbags 20–50 kg, live screen. Blue figures = 4 people of a 12-person class (3 zones × 4). Option: open the wall to the hybrid room (checkbox in the panel).' },
+  { id: 'hybrid', t: '8 · HYROBX — Hybrid (3+3+3)', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17', 'v2'], note: 'Plant room (6.91 × 5.64 m ≈ 39 m²): 4 curved treadmills (Woodway Curve type) facing the windows, 2 RowErgs, 2 SkiErgs, 2 Assault bikes = 10 machines. Yellow = free zone behind each treadmill. In a 12-person class only 4 people are here at a time (~10 m² each) — comfortable, with spare machines. Live screen on the façade wall shows all cameras.' },
   { id: 'vest', t: '9 · Turf corridor · Lockers', p: [7.4, 0, 2.6], look: [14.3, 1.0, 1.0], concept: [], real: ['v13', 'v23', '2f1ad41f', '153961f7'], note: 'The dead corridor space becomes a 6.5 × 1.5 m turf lane (sled push/pull, lunges, carries) that leads straight into the strength room, with a screen at the end. 1.9 m walkway stays free as escape route. Lockers moved to the bay by the changing rooms. Women’s changing in the existing toilets, men’s in the staff changing room (already has a shower).' },
 ];
 function goStation(s) {
