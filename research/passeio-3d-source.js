@@ -59,6 +59,12 @@ const TEX = {
     }
     noise(ctx, w, h, 9000, 0.12); noise(ctx, w, h, 9000, 0.15, false);
   }),
+  whiteBrick: () => canvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#cfccc4'; ctx.fillRect(0, 0, w, h);
+    const bh = 32, bw = 96;
+    for (let r = 0; r < h / bh; r++) for (let c = -1; c < w / bw + 1; c++) { const x = c * bw + (r % 2) * bw / 2, y = r * bh; const k = rnd(0.95, 1.03); ctx.fillStyle = `rgb(${Math.floor(236 * k)},${Math.floor(234 * k)},${Math.floor(228 * k)})`; ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4); }
+    noise(ctx, w, h, 9000, 0.08, false);
+  }),
   oak: () => canvasTex(512, 512, (ctx, w, h) => {
     const pw = 64;
     for (let i = 0; i < w / pw; i++) for (let j = 0; j < 3; j++) {
@@ -128,12 +134,14 @@ const M = {
   ledWarm: new THREE.MeshBasicMaterial({ color: 0xffb070 }),
   ledWhite: new THREE.MeshBasicMaterial({ color: 0xfff3dd }),
 };
+const K = { dark: new THREE.MeshStandardMaterial({ color: 0x1d1d20, roughness: 0.85 }), anth: new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.9 }), grey: new THREE.MeshStandardMaterial({ color: 0x6b6a67, roughness: 0.9 }) };
 function texMat(tex, rep, opts = {}) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(...rep); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, ...opts }); }
+const STEP = new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: 0.9 });
 const base = { brick: TEX.brick(), oak: TEX.oak(), conc: TEX.concrete(118), concDark: TEX.concrete(70), rubber: TEX.rubber(), cobble: TEX.cobble(), plaster: TEX.plaster(), turf: TEX.turf() };
 
 // ---------- geometry helpers ----------
 const world = new THREE.Group(); scene.add(world);
-const L = { kgCeil: new THREE.Group(), kg: new THREE.Group(), eg: new THREE.Group(), egCeil: new THREE.Group(), upper: new THREE.Group(), out: new THREE.Group() };
+const L = { kgEquip: new THREE.Group(), kgToday: new THREE.Group(), kgCeil: new THREE.Group(), kg: new THREE.Group(), eg: new THREE.Group(), egCeil: new THREE.Group(), upper: new THREE.Group(), out: new THREE.Group() };
 Object.values(L).forEach((g) => world.add(g));
 const COLL = { 0: [], 1: [] }; // collision boxes per level
 
@@ -171,37 +179,37 @@ function floorTex(g, x0, x1, z0, z1, y, baseTex, scale, opts) { box(g, x0, x1, y
    BASEMENT (KG) — HYROBX + changing rooms
    ===================================================================== */
 function buildKG() {
-  const g = L.kg;
+  let g = L.kg;
   // floors
   for (const [a, b, c, d] of [[-2.47, 7.0, 0, 5.5], [7.0, 22.2, 0, 5.9], [9.6, 22.2, 5.8, 12.71]]) floorTex(g, a, b, c, d, 0, base.concDark, 3, { roughness: 0.6 });
-  floorTex(g, 14.95, 22.18, 0.35, 5.29, 0.012, base.rubber, 1, {});
-  floorTex(g, 16.54, 22.18, 5.8, 12.71, 0.012, base.rubber, 1, {});
+  floorTex(L.kgEquip, 14.95, 22.18, 0.35, 5.29, 0.012, base.rubber, 1, {});
+  floorTex(L.kgEquip, 16.54, 22.18, 5.8, 12.71, 0.012, base.rubber, 1, {});
   floorTex(g, 0, 7.0, 0, 4.7, 0.006, base.conc, 1.2, { color: 0xb8b4ac, roughness: 0.4 });
   floorTex(g, 9.84, 14.4, 3.88, 9.53, 0.006, base.conc, 1.2, { color: 0xb8b4ac, roughness: 0.4 });
   // turf lane (hybrid)
-  const turf = texMat(base.turf, [1, 1]); box(g, 20.55, 21.95, 0.012, 0.03, 6.0, 12.1, turf);
+  const turf = texMat(base.turf, [1, 1]); box(L.kgEquip, 20.55, 21.95, 0.012, 0.03, 6.0, 12.1, turf);
 
   const W = [
-    [-2.7, 14.95, -0.9, 0, M.wallAnth], [14.32, 23.0, -0.55, 0.35, M.wallDark],
-    [22.18, 23.0, 0.35, 2.06, M.wallDark], [22.56, 23.0, 2.06, 4.94, M.wallDark], [22.18, 23.0, 4.94, 6.65, M.wallDark], [22.56, 23.0, 6.65, 8.94, M.wallDark], [22.18, 23.0, 8.94, 13.3, M.wallDark],
-    [15.95, 23.0, 12.71, 13.3, M.wallDark], [15.95, 16.54, 5.8, 12.71, M.wallDark],
-    [13.25, 18.37, 5.23, 5.8, M.wallDark], [20.13, 22.18, 5.29, 5.8, M.wallDark],
-    [14.32, 14.95, 0, 1.24, M.wallDark], [14.4, 14.95, 3.48, 5.23, M.wallDark],
-    [10.2, 14.4, 3.48, 3.88, M.wallAnth], [10.2, 10.78, 3.88, 5.18, M.wallGrey], [12.07, 12.22, 3.88, 5.18, M.wallGrey], [12.9, 13.0, 3.88, 5.18, M.wallGrey],
-    [9.84, 12.13, 5.18, 5.8, M.wallGrey], [13.07, 13.25, 5.18, 5.8, M.wallGrey],
-    [9.6, 9.84, 5.3, 5.9, M.wallGrey], [9.6, 9.84, 6.9, 9.88, M.wallGrey], [11.66, 11.84, 6.94, 9.53, M.wallGrey], [13.84, 14.13, 7.06, 9.88, M.wallGrey], [13.13, 15.95, 7.06, 7.24, M.wallGrey], [9.6, 15.95, 9.53, 9.88, M.wallGrey],
-    [7.0, 9.84, 5.3, 5.9, M.wallAnth],
-    [7.0, 7.71, 0, 1.2, M.wallAnth],
-    [-2.1, 1.5, 4.7, 5.5, M.wallGrey], [1.5, 2.6, 5.1, 5.5, M.wallGrey], [2.6, 7.0, 4.7, 5.5, M.wallGrey],
-    [-0.4, 0, 0, 3.85, M.wallGrey], [-2.47, -0.4, 3.6, 3.85, M.wallGrey], [-2.47, -2.06, 3.85, 5.5, M.wallGrey],
-    [0, 2.65, 1.2, 1.35, M.wallGrey], [1.35, 1.5, 1.35, 3.6, M.wallGrey], [0, 1.35, 3.6, 3.75, M.wallGrey],
-    [3.25, 3.35, 1.35, 2.2, M.wallGrey], [3.25, 3.35, 3.0, 3.8, M.wallGrey],
+    [-2.7, 14.95, -0.9, 0, K.anth], [14.32, 23.0, -0.55, 0.35, K.dark],
+    [22.18, 23.0, 0.35, 2.06, K.dark], [22.56, 23.0, 2.06, 4.94, K.dark], [22.18, 23.0, 4.94, 6.65, K.dark], [22.56, 23.0, 6.65, 8.94, K.dark], [22.18, 23.0, 8.94, 13.3, K.dark],
+    [15.95, 23.0, 12.71, 13.3, K.dark], [15.95, 16.54, 5.8, 12.71, K.dark],
+    [13.25, 18.37, 5.23, 5.8, K.dark], [20.13, 22.18, 5.29, 5.8, K.dark],
+    [14.32, 14.95, 0, 1.24, K.dark], [14.4, 14.95, 3.48, 5.23, K.dark],
+    [10.2, 14.4, 3.48, 3.88, K.anth], [10.2, 10.78, 3.88, 5.18, K.grey], [12.07, 12.22, 3.88, 5.18, K.grey], [12.9, 13.0, 3.88, 5.18, K.grey],
+    [9.84, 12.13, 5.18, 5.8, K.grey], [13.07, 13.25, 5.18, 5.8, K.grey],
+    [9.6, 9.84, 5.3, 5.9, K.grey], [9.6, 9.84, 6.9, 9.88, K.grey], [11.66, 11.84, 6.94, 9.53, K.grey], [13.84, 14.13, 7.06, 9.88, K.grey], [13.13, 15.95, 7.06, 7.24, K.grey], [9.6, 15.95, 9.53, 9.88, K.grey],
+    [7.0, 9.84, 5.3, 5.9, K.anth],
+    [7.0, 7.71, 0, 1.2, K.anth],
+    [-2.1, 1.5, 4.7, 5.5, K.grey], [1.5, 2.6, 5.1, 5.5, K.grey], [2.6, 7.0, 4.7, 5.5, K.grey],
+    [-0.4, 0, 0, 3.85, K.grey], [-2.47, -0.4, 3.6, 3.85, K.grey], [-2.47, -2.06, 3.85, 5.5, K.grey],
+    [0, 2.65, 1.2, 1.35, K.grey], [1.35, 1.5, 1.35, 3.6, K.grey], [0, 1.35, 3.6, 3.75, K.grey],
+    [3.25, 3.35, 1.35, 2.2, K.grey], [3.25, 3.35, 3.0, 3.8, K.grey],
     [9.6, 15.95, 9.88, 12.1, M.grey], [14.13, 15.78, 7.41, 9.53, M.grey], // building corridor + lift (closed)
     [-2.47, -0.4, -0.2, 3.6, M.grey], // SF1 stair (building)
   ];
   for (const [x0, x1, z0, z1, mat] of W) wall(g, 0, x0, x1, z0, z1, 0, H0, mat);
   // under-stair storage wall (not walkable)
-  wall(g, 0, 2.6, 2.75, 0, 1.2, 0, H0, M.wallGrey);
+  wall(g, 0, 2.6, 2.75, 0, 1.2, 0, H0, K.grey);
 
   // Prussian cap vault ceiling (Kappendecke) with steel beams, painted black
   const rooms = [[-2.47, 7.0, 0, 5.3], [7.0, 14.95, 0, 5.3], [14.95, 22.18, 0.35, 5.29], [16.54, 22.18, 5.8, 12.71], [9.6, 16.0, 3.48, 9.88]];
@@ -222,12 +230,15 @@ function buildKG() {
   const nS = 16, run = (6.4 - 2.76) / nS, rise = EG / nS;
   for (let i = 0; i < nS; i++) {
     const xR = 6.4 - i * run;
-    box(g, xR - run, xR, rise * i, rise * (i + 1), 0.02, 1.17, M.darkSteel);
+    box(g, xR - run, xR, rise * i, rise * (i + 1), 0.02, 1.17, STEP);
     box(g, xR - run, xR - run + 0.02, rise * (i + 1) - 0.01, rise * (i + 1), 0.05, 1.14, M.ledWarm);
   }
-  // mesh balustrade
-  box(g, 2.76, 6.4, 0, EG + 1.0, 1.17, 1.2, new THREE.MeshStandardMaterial({ color: 0x18181a, transparent: true, opacity: 0.55, metalness: 0.7, roughness: 0.4 }));
+  // stair enclosure: white wall + handrail (as in the walk-through video)
+  box(g, 2.76, 6.4, 0, H0, 1.19, 1.3, M.wallWhite);
+  box(g, 2.76, 6.4, 0.9, 0.94, 1.15, 1.19, M.darkSteel);
 
+  // ---- everything below = PROJECT (hidden in 'Hoje' mode) ----
+  g = L.kgEquip;
   // ---- STRENGTH ROOM (Lagerraum 2) ----
   // logo wall under window — as in the circled render
   sign(g, ['HYROBX', 'STRENGTH FOR A BETTER TOMORROW'], 2.9, 0.95, [22.17, 1.25, 3.5], -Math.PI / 2, { bg: null, sizes: [150, 44], weights: [500, 400], spacing: [28, 6], emissive: true, glow: 18 });
@@ -270,6 +281,11 @@ function buildKG() {
   box(g, 12.25, 12.88, 0, 2.1, 3.9, 3.92, M.glass);
   sign(g, ['DAMEN · WOMEN'], 1.3, 0.25, [5.5, 2.1, 4.69], Math.PI, { bg: null, sizes: [70], emissive: true });
   sign(g, ['HERREN · MEN'], 1.3, 0.25, [11.0, 2.1, 5.81], 0, { bg: null, sizes: [70], emissive: true });
+
+  // ---- TODAY: fluorescent tubes + neutral light
+  const t = L.kgToday;
+  for (const [x, z] of [[17.5, 2.6], [20.5, 2.6], [19.3, 8.0], [19.3, 11.0], [4.0, 2.4], [10.5, 1.8], [11.8, 7.6]]) { box(t, x - 0.75, x + 0.75, H0 - 0.06, H0 - 0.02, z - 0.04, z + 0.04, M.ledWhite); light(t, x, H0 - 0.3, z, 0xf2f6ff, 5, 7); }
+  L.kgToday.visible = false;
 }
 
 function vaults(g, x0, x1, z0, z1) {
@@ -542,14 +558,14 @@ function tryMove(fwd, side) {
 // ---------- stations (guided tour) ----------
 const STATIONS = [
   { id: 'rua', t: '1 · Rua — fachada', p: [30.5, EG, 4.2], look: [22.5, EG + 2.4, 6.0], concept: ['1cd0ea04'], real: ['fdd2bfb3', '04300945'], note: 'Vitrine (2,98 m) à direita, porta recuada à esquerda — igual à fachada real. Letreiro em neon como no render.' },
-  { id: 'cafe', t: '2 · Entrada · Café', p: [21.4, EG, 7.4], look: [18.6, EG + 1.4, 9.4], concept: ['d8fad3a2', 'fee896b8'], real: ['02f5c6f9'], note: 'Balcão de inox (2,2 m) na sala 1 (5,12 × 4,09 m), cardápio na parede, prateleiras de merch. A cozinha existente atrás serve de apoio.' },
+  { id: 'cafe', t: '2 · Entrada · Café', p: [21.4, EG, 7.4], look: [18.6, EG + 1.4, 9.4], concept: ['d8fad3a2', 'fee896b8'], real: ['02f5c6f9', '4e1ea8a6'], note: 'Balcão de inox (2,2 m) na sala 1 (5,12 × 4,09 m), cardápio na parede, prateleiras de merch. A cozinha existente atrás serve de apoio.' },
   { id: 'lounge', t: '3 · Lounge na vitrine', p: [21.6, EG, 5.0], look: [19.0, EG + 1.2, 1.2], concept: ['5f696730', '89b3af27'], real: ['04300945'], note: 'Banco de couro, mesas redondas e balcão de janela, atrás da vitrine da Friedrichstraße.' },
   { id: 'reformer', t: '4 · Sala Reformer (12)', p: [18.4, EG, 3.4], look: [8.0, EG + 1.0, 2.2], concept: ['3841ad4a'], real: ['37dc4fee'], note: 'Salas 2 + 3 formam um espaço aberto de ~14,5 m. 3 fileiras × 4 = 12 reformers, parede de tijolo com LED quente (como no render e na foto do local).' },
-  { id: 'pt', t: '5 · PT / Fisio', p: [6.3, EG, 4.4], look: [1.0, EG + 1.0, 3.0], concept: [], real: ['db0b13fc'], note: 'Sala 4 (6,79 × 4,99 m): maca + coluna de cabo, portas para o pátio. A escada para o HYROBX fica junto à parede de tijolo.' },
-  { id: 'escada', t: '6 · Escada → HYROBX', p: [1.9, EG, 0.65], look: [6.4, 1.3, 0.65], concept: ['522976c3'], real: [], note: 'Escada existente 4,20 × 1,19 m (16 degraus, 2,87 m). Mais estreita do que no render: 1 pessoa por vez.' },
-  { id: 'forca', t: '7 · HYROBX — Força', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68'], note: 'Depósito 2 (7,25 × 4,99 m). Logo na parede da fachada, debaixo da janela alta — como no render circulado. 2 racks + plataformas, halteres, bancos.' },
-  { id: 'hybrid', t: '8 · HYROBX — Hybrid', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17'], note: 'Sala técnica (6,83 × 5,63 m): faixa de turf de ~6 m, 2 remos, 2 SkiErgs, 2 bikes, trenó. Teto abobadado (Kappendecke) — alvo vermelho de wall ball fica acima do teto.' },
-  { id: 'vest', t: '9 · Lockers · Vestiários', p: [7.6, 0, 3.6], look: [12.5, 1.2, 1.0], concept: [], real: ['2f1ad41f', '153961f7'], note: 'Corredor com lockers. Vestiário feminino nos sanitários existentes, masculino no vestiário de funcionários (já tem ducha).' },
+  { id: 'pt', t: '5 · PT / Fisio', p: [6.3, EG, 4.4], look: [1.0, EG + 1.0, 3.0], concept: [], real: ['v39', 'ff959844', 'db0b13fc'], note: 'Sala 4 (6,79 × 4,99 m): maca + coluna de cabo, portas para o pátio. A escada para o HYROBX fica junto à parede de tijolo.' },
+  { id: 'escada', t: '6 · Escada → HYROBX', p: [1.9, EG, 0.65], look: [6.4, 1.3, 0.65], concept: ['522976c3'], real: ['v35'], note: 'Escada existente 4,20 × 1,19 m (16 degraus, 2,87 m): degraus de concreto entre paredes brancas, porta preta no topo junto ao tijolo (vídeo). Mais estreita do que no render: 1 pessoa por vez.' },
+  { id: 'forca', t: '7 · HYROBX — Força', p: [15.4, 0, 3.9], look: [22.2, 1.3, 3.2], concept: ['0ce33225'], real: ['84baac68', 'v9'], note: 'Depósito 2 (7,25 × 4,99 m). Logo na parede da fachada, debaixo da janela alta — como no render circulado. 2 racks + plataformas, halteres, bancos.' },
+  { id: 'hybrid', t: '8 · HYROBX — Hybrid', p: [17.4, 0, 12.2], look: [21.0, 0.9, 6.3], concept: ['694dd872'], real: ['bd540d17', 'v2'], note: 'Sala técnica (6,83 × 5,63 m): faixa de turf de ~6 m, 2 remos, 2 SkiErgs, 2 bikes, trenó. Teto abobadado (Kappendecke) — alvo vermelho de wall ball fica acima do teto.' },
+  { id: 'vest', t: '9 · Lockers · Vestiários', p: [7.6, 0, 3.6], look: [12.5, 1.2, 1.0], concept: [], real: ['v13', 'v23', '2f1ad41f', '153961f7'], note: 'Corredor com lockers. Vestiário feminino nos sanitários existentes, masculino no vestiário de funcionários (já tem ducha).' },
 ];
 function goStation(s) {
   setMode('walk');
@@ -582,6 +598,18 @@ $('m-walk').onclick = () => goStation(STATIONS[0]);
 $('m-model').onclick = () => setMode('model');
 $('cut').onchange = () => { L.eg.visible = mode === 'walk' || !$('cut').checked; };
 $('toggle').onclick = () => document.body.classList.toggle('collapsed');
+const wb = base.whiteBrick = TEX.whiteBrick();
+let today = false;
+function setToday(v) {
+  today = v;
+  L.kgEquip.visible = !v; L.kgToday.visible = v;
+  const cols = v ? [0xf0eee8, 0xf0eee8, 0xe6e3dc] : [0x1d1d20, 0x2a2a2e, 0x6b6a67];
+  [K.dark, K.anth, K.grey].forEach((m, i) => { m.color.setHex(cols[i]); m.map = v ? wb : null; m.needsUpdate = true; });
+  M.vault.color.setHex(v ? 0xd8d4cb : 0x232326);
+  $('s-today').classList.toggle('on', v); $('s-proj').classList.toggle('on', !v);
+}
+$('s-today').onclick = () => setToday(true); $('s-proj').onclick = () => setToday(false);
+window.__today = setToday;
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
