@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Clock, Info, Play } from 'lucid
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
+import { TargetMusclesCard } from '../../components/MuscleCards'
 import { Empty, ErrorBox, PageHeader, Section, Spinner, fmtDate } from '../../components/ui'
 import { startSession } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
@@ -147,6 +148,8 @@ export function DayPreview() {
         <span className="chip">{pes.length} exercícios</span>
         {doneThisWeek && <span className="chip !border-ok/40 !text-ok">Concluído nesta semana</span>}
       </div>
+
+      <TargetMusclesCard pes={pes} />
 
       <div className="space-y-3">
         {pes.map((pe, i) => {

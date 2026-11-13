@@ -5,8 +5,9 @@ import { ExerciseImage } from '../../components/ExerciseImage'
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
-  WEEKDAYS_PT, avgWeight, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
+  WEEKDAYS_PT, avgWeight, exerciseHistory, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
 } from '../../lib/progression'
+import type { ProgramExercise } from '../../lib/types'
 
 export function ExerciseLibrary() {
   const { data, loading, error, reload, pesForDay } = useAthleteData()
@@ -103,6 +104,8 @@ export function ExerciseDetail() {
         )
       })}
 
+      {pes[0] && <WeekPlan exerciseId={ex.id} pe={pes[0]} />}
+
       <Section title="Execução correta">
         <ol className="card space-y-3 p-4">
           {ex.technique.map((t, i) => (
@@ -148,5 +151,44 @@ export function ExerciseDetail() {
       </Section>
       {ex.image_is_illustration && <p className="mt-4 text-xs text-mist-400">Imagem ilustrativa da posição correta.</p>}
     </div>
+  )
+}
+
+/** 8-week plan: target effort per week and what she actually logged. */
+function WeekPlan({ exerciseId, pe }: { exerciseId: string; pe: ProgramExercise }) {
+  const { data, week: current } = useAthleteData()
+  const d = data!
+  const ex = d.exercises.find((e) => e.id === exerciseId)!
+  const hist = exerciseHistory(exerciseId, d.sessions, d.sets)
+  const weeks = Array.from({ length: d.program?.weeks ?? 8 }, (_, i) => i + 1)
+  return (
+    <Section title="Plano semana a semana">
+      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+        {weeks.map((w) => {
+          const ph = d.phases.find((p) => w >= p.week_from && w <= p.week_to)
+          const logs = hist.filter((h) => h.week === w)
+          const last = logs[logs.length - 1]
+          const hit = last && last.topReps >= pe.reps_max
+          return (
+            <div key={w} className={`card w-28 shrink-0 snap-start p-3 ${w === current ? '!border-pink-brand/60' : ''}`}>
+              <p className="text-xs font-semibold">Semana {w}</p>
+              <p className="mt-0.5 text-[11px] text-pink-brand">{rirLabel(ph)}</p>
+              <p className="mt-2 text-[11px] text-mist-400">{pe.sets} × {pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}{ex.tracking === 'time' ? ' s' : ''}</p>
+              <div className="mt-2 flex items-center gap-1.5">
+                <span className={`h-2.5 w-2.5 rounded-full ${!last ? 'bg-ink-600' : hit ? 'bg-ok' : 'bg-violet-brand'}`} />
+                <span className="text-xs font-medium">
+                  {!last ? (w < current ? 'não feito' : '—') : ex.tracking === 'weight' ? `${fmtKg(last.topKg)}×${last.topReps}` : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`}
+                </span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-2 flex gap-3 text-[11px] text-mist-400">
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ok" />topo da faixa</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-violet-brand" />registrado</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ink-600" />sem registro</span>
+      </p>
+    </Section>
   )
 }

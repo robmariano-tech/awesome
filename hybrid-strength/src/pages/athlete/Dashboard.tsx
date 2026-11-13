@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarCheck2, CheckCircle2, Flame, MessageSquareQuote, Scale, Trophy } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
+import { WeeklyMuscleCard } from '../../components/MuscleCards'
 import { Empty, ErrorBox, ProgressRing, Section, Spinner, Stat, fmtDate } from '../../components/ui'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
@@ -116,6 +117,10 @@ export function Dashboard() {
           </div>
         </div>
       )}
+
+      <Section title="Seu corpo nesta semana">
+        <WeeklyMuscleCard week={week} />
+      </Section>
 
       <Section title="Agenda da semana">
         <div className="grid gap-3 md:grid-cols-3">

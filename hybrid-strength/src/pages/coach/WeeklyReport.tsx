@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, Circle, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { WeeklyMuscleCard } from '../../components/MuscleCards'
 import { Diff, Section, Stat, fmtDate } from '../../components/ui'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
@@ -75,6 +76,10 @@ export function WeeklyReport() {
             )
           })}
         </div>
+      </Section>
+
+      <Section title={`Volume por músculo · semana ${week}`}>
+        <WeeklyMuscleCard week={week} showRecovery={week === currentWeek} />
       </Section>
 
       <Section title="Adesão por semana">
