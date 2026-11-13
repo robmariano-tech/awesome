@@ -1,0 +1,153 @@
+export type Role = 'athlete' | 'coach'
+
+export interface Profile {
+  id: string
+  role: Role
+  full_name: string
+  created_at: string
+}
+
+export interface AthleteProfile {
+  id: string
+  coach_id: string | null
+  age: number | null
+  height_cm: number | null
+  training_level: string | null
+  injuries: string | null
+  goal: string | null
+}
+
+export type Tracking = 'weight' | 'bodyweight' | 'time'
+
+export interface Exercise {
+  id: string
+  slug: string
+  name_pt: string
+  name_en: string
+  description: string
+  technique: string[]
+  muscles_primary: string[]
+  muscles_secondary: string[]
+  common_mistakes: string[]
+  images: string[]
+  image_is_illustration: boolean
+  equipment: string
+  tracking: Tracking
+  load_increment_kg: number
+}
+
+export interface Program {
+  id: string
+  athlete_id: string
+  name: string
+  start_date: string
+  weeks: number
+  active: boolean
+}
+
+export interface ProgramPhase {
+  id: string
+  program_id: string
+  week_from: number
+  week_to: number
+  rir_min: number
+  rir_max: number
+  label: string
+}
+
+export interface ProgramDay {
+  id: string
+  program_id: string
+  position: number
+  code: string
+  name: string
+  focus: string
+  weekday: number
+}
+
+export interface ProgramExercise {
+  id: string
+  day_id: string
+  exercise_id: string
+  position: number
+  sets: number
+  reps_min: number
+  reps_max: number
+  per_side: boolean
+  rest_seconds: number
+  target_load_kg: number | null
+  coach_notes: string
+}
+
+export interface WorkoutSession {
+  id: string
+  athlete_id: string
+  program_id: string
+  program_day_id: string
+  week_number: number
+  status: 'in_progress' | 'completed'
+  started_at: string
+  completed_at: string | null
+  athlete_notes: string
+}
+
+export interface SetRecord {
+  id: string
+  session_id: string
+  athlete_id: string
+  program_exercise_id: string
+  exercise_id: string
+  set_number: number
+  weight_kg: number | null
+  reps: number | null
+  completed: boolean
+  updated_at?: string
+}
+
+export interface ExerciseFeedback {
+  id: string
+  session_id: string
+  athlete_id: string
+  program_exercise_id: string
+  rir: number | null
+  technique_ok: boolean
+}
+
+export interface BodyMeasurement {
+  id: string
+  athlete_id: string
+  measured_on: string
+  weight_kg: number | null
+  waist_cm: number | null
+  hip_cm: number | null
+  thigh_cm: number | null
+  photo_path: string | null
+  notes: string
+  created_at: string
+}
+
+export interface CoachNote {
+  id: string
+  athlete_id: string
+  coach_id: string
+  week_number: number | null
+  body: string
+  created_at: string
+}
+
+/** Everything about one athlete that the screens need. */
+export interface AthleteData {
+  athleteId: string
+  profile: Profile
+  athlete: AthleteProfile
+  program: Program | null
+  phases: ProgramPhase[]
+  days: ProgramDay[]
+  programExercises: ProgramExercise[]
+  exercises: Exercise[]
+  sessions: WorkoutSession[]
+  sets: SetRecord[]
+  feedback: ExerciseFeedback[]
+  measurements: BodyMeasurement[]
+  notes: CoachNote[]
+}
