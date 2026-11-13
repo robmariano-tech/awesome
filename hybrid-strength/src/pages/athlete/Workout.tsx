@@ -11,7 +11,8 @@ import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   avgWeight, feedbackFor, fmtKg, formatRest, previousPerformance, recommend, repsLabel, rirLabel,
 } from '../../lib/progression'
-import { enqueue, fbKey, flush, hasPending, pendingForSession, setKey, subscribeSync, type SyncState } from '../../lib/syncQueue'
+import { confirmDialog } from '../../components/ConfirmDialog'
+import { dropSession, enqueue, fbKey, flush, hasPending, pendingForSession, setKey, subscribeSync, type SyncState } from '../../lib/syncQueue'
 import type { Exercise, ProgramExercise, SetRecord } from '../../lib/types'
 
 interface Cell { weight: string; reps: string; completed: boolean }
@@ -54,13 +55,18 @@ function Tracker({ sessionId }: { sessionId: string }) {
     for (const pe of pes) {
       const ex = exerciseById(pe.exercise_id)
       const prev = ex ? previousPerformance(ex.id, data!.sessions, data!.sets, sessionId) : null
+      let lastThisSession: number | null = null
       for (let n = 1; n <= pe.sets; n++) {
         const k = `${pe.id}:${n}`
         const p = pending.find((w) => w.kind === 'set' && w.row.program_exercise_id === pe.id && (w.row as SetRecord).set_number === n)
         const r = (p?.row as SetRecord | undefined) ?? server.find((s) => s.program_exercise_id === pe.id && s.set_number === n)
-        if (r) { cells[k] = { weight: showNum(r.weight_kg), reps: showNum(r.reps), completed: r.completed }; continue }
+        if (r) {
+          cells[k] = { weight: showNum(r.weight_kg), reps: showNum(r.reps), completed: r.completed }
+          if (r.weight_kg != null) lastThisSession = r.weight_kg
+          continue
+        }
         const prevSet = prev?.sets.find((s) => s.set_number === n) ?? prev?.sets[prev.sets.length - 1]
-        const w = ex?.tracking === 'weight' ? (pe.target_load_kg ?? prevSet?.weight_kg ?? null) : null
+        const w = ex?.tracking === 'weight' ? (lastThisSession ?? pe.target_load_kg ?? prevSet?.weight_kg ?? null) : null
         cells[k] = { weight: showNum(w), reps: '', completed: false }
       }
       const pf = pending.find((w) => w.kind === 'fb' && w.row.program_exercise_id === pe.id)?.row as Fb | undefined
@@ -128,12 +134,10 @@ function Tracker({ sessionId }: { sessionId: string }) {
   }
 
   async function discard() {
-    if (!confirm('Descartar este treino? Todas as séries registradas nesta sessão serão apagadas.')) return
+    if (!(await confirmDialog('Descartar este treino? Todas as séries registradas nesta sessão serão apagadas.', 'Descartar'))) return
     try {
       await deleteSession(sessionId)
-      const m = JSON.parse(localStorage.getItem('hs.pendingWrites.v1') || '{}') as Record<string, { row: { session_id: string } }>
-      for (const k of Object.keys(m)) if (m[k].row.session_id === sessionId) delete m[k]
-      localStorage.setItem('hs.pendingWrites.v1', JSON.stringify(m))
+      dropSession(sessionId)
       timer.stop()
       await reload()
       nav('/treinos', { replace: true })

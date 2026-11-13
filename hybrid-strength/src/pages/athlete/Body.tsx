@@ -1,6 +1,7 @@
 import { Camera, ImageIcon, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { confirmDialog } from '../../components/ConfirmDialog'
 import { Diff, Empty, ErrorBox, PageHeader, Section, Spinner, fmtDate } from '../../components/ui'
 import { addMeasurement, deleteMeasurement, signedPhotoUrl, uploadProgressPhoto } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
@@ -140,7 +141,7 @@ function MeasurementRow({ m }: { m: BodyMeasurement }) {
         <button
           className="flex h-10 w-10 items-center justify-center rounded-full text-mist-400 hover:bg-red-500/10 hover:text-red-300" aria-label="Excluir medida"
           onClick={async () => {
-            if (!confirm('Excluir este registro?')) return
+            if (!(await confirmDialog('Excluir este registro?', 'Excluir'))) return
             await deleteMeasurement(m)
             setData((d) => ({ ...d, measurements: d.measurements.filter((x) => x.id !== m.id) }))
           }}

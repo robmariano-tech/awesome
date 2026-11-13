@@ -3,6 +3,7 @@
 // then pushed to Supabase. The database remains the source of truth; this only
 // buffers writes that have not been confirmed yet.
 import { upsertFeedback, upsertSet } from './api'
+import { store } from './storage'
 import type { ExerciseFeedback, SetRecord } from './types'
 
 const KEY = 'hs.pendingWrites.v1'
@@ -18,10 +19,10 @@ let state: SyncState = { pending: 0, syncing: false, error: null, lastSyncedAt: 
 const listeners = new Set<Listener>()
 
 function read(): Record<string, PendingWrite> {
-  try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} }
+  try { return JSON.parse(store.get(KEY) || '{}') } catch { return {} }
 }
 function write(m: Record<string, PendingWrite>) {
-  localStorage.setItem(KEY, JSON.stringify(m))
+  store.set(KEY, JSON.stringify(m))
 }
 function emit(patch: Partial<SyncState>) {
   state = { ...state, ...patch, pending: Object.keys(read()).length }
@@ -83,6 +84,14 @@ export function flush(): Promise<void> {
     if (error) scheduleFlush(5000)
   })().finally(() => { flushing = null })
   return flushing
+}
+
+/** Drop queued writes of a deleted session. */
+export function dropSession(sessionId: string) {
+  const m = read()
+  for (const k of Object.keys(m)) if (m[k].row.session_id === sessionId) delete m[k]
+  write(m)
+  emit({})
 }
 
 export function hasPending(): boolean {

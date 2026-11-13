@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ConfirmHost } from './components/ConfirmDialog'
+import { IS_ARTIFACT } from './lib/storage'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { LoginPage, NotConfigured, UpdatePasswordPage } from './auth/AuthPages'
 import { Layout } from './components/Layout'
@@ -97,14 +99,17 @@ function Gate() {
   return profile.role === 'coach' ? <CoachApp /> : <AthleteApp athleteId={profile.id} />
 }
 
+const Router = IS_ARTIFACT ? MemoryRouter : BrowserRouter
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <AuthProvider>
         <RestTimerProvider>
           <Gate />
+          <ConfirmHost />
         </RestTimerProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </Router>
   )
 }

@@ -1,4 +1,5 @@
 import { Minus, Pause, Play, Plus, Timer, X } from 'lucide-react'
+import { store } from '../lib/storage'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface TimerState { endsAt: number | null; total: number; label: string; pausedLeft: number | null }
@@ -31,12 +32,12 @@ function beep() {
 export function RestTimerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<TimerState>(() => {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY) || 'null') as TimerState | null
+      const s = JSON.parse(store.get(KEY) || 'null') as TimerState | null
       if (s && (s.pausedLeft != null || (s.endsAt && s.endsAt > Date.now()))) return s
     } catch { /* ignore */ }
     return { endsAt: null, total: 0, label: '', pausedLeft: null }
   })
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)) }, [state])
+  useEffect(() => { store.set(KEY, JSON.stringify(state)) }, [state])
 
   const start = useCallback((seconds: number, label = 'Descanso') => {
     setState({ endsAt: Date.now() + seconds * 1000, total: seconds, label, pausedLeft: null })

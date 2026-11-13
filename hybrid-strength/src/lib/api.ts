@@ -38,6 +38,10 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
   return data as Profile | null
 }
 
+export async function getAthleteProfile(id: string): Promise<AthleteProfile> {
+  return check(await supabase.from('athlete_profiles').select('*').eq('id', id).single()) as AthleteProfile
+}
+
 export async function listMyAthletes(coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile }[]> {
   const athletes = check(await supabase.from('athlete_profiles').select('*').eq('coach_id', coachId)) as AthleteProfile[]
   if (!athletes.length) return []

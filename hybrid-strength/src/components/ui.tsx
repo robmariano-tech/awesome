@@ -6,7 +6,7 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const cls = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-base' : 'text-xl'
   return (
     <div className="flex items-center gap-2.5">
-      <img src="/icon.svg" alt="" className={size === 'lg' ? 'h-12 w-12' : 'h-8 w-8'} />
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className={size === 'lg' ? 'h-12 w-12' : 'h-8 w-8'} />
       <div className="leading-none">
         <div className={`h-display font-semibold tracking-[0.12em] ${cls}`}>
           HYBRID <span className="text-gradient">STRENGTH</span>

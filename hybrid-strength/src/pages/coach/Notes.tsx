@@ -1,6 +1,7 @@
 import { Send, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
+import { confirmDialog } from '../../components/ConfirmDialog'
 import { Empty, Section, fmtDate } from '../../components/ui'
 import { addCoachNote, deleteCoachNote } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
@@ -48,7 +49,7 @@ export function NotesPanel({ week, compact = false }: { week?: number; compact?:
                 <button
                   className="no-print flex h-9 w-9 items-center justify-center rounded-full text-mist-400 hover:text-red-300" aria-label="Excluir nota"
                   onClick={async () => {
-                    if (!confirm('Excluir esta nota?')) return
+                    if (!(await confirmDialog('Excluir esta nota?', 'Excluir'))) return
                     await deleteCoachNote(n.id)
                     setData((d) => ({ ...d, notes: d.notes.filter((x) => x.id !== n.id) }))
                   }}

@@ -9,6 +9,7 @@ import {
 } from '../../lib/progression'
 import { chartTheme } from '../athlete/Progress'
 import { NotesPanel } from './Notes'
+import { IS_ARTIFACT } from '../../lib/storage'
 
 export function WeeklyReport() {
   const { data, week: currentWeek, pesForDay, exerciseById } = useAthleteData()
@@ -47,7 +48,7 @@ export function WeeklyReport() {
         <select className="input !min-h-10 !w-auto py-1" value={week} onChange={(e) => setWeek(Number(e.target.value))} aria-label="Semana">
           {weeks.map((w) => <option key={w} value={w}>Semana {w}</option>)}
         </select>
-        <button className="btn btn-ghost no-print ml-auto min-h-10 px-3 text-sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> Imprimir</button>
+        {!IS_ARTIFACT && <button className="btn btn-ghost no-print ml-auto min-h-10 px-3 text-sm" onClick={() => window.print()}><Printer className="h-4 w-4" /> Imprimir</button>}
       </div>
       <p className="mb-4 text-sm text-mist-400">
         {d.profile.full_name} · {fmtDate(weekStart.toISOString(), { day: '2-digit', month: 'short' })} – {fmtDate(weekEnd.toISOString(), { day: '2-digit', month: 'short' })} · {phase?.label} · <span className="text-pink-brand">{rirLabel(phase)}</span>

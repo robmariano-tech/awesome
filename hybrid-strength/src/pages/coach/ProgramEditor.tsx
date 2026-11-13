@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { alertDialog, confirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox, Section } from '../../components/ui'
 import {
   addProgramExercise, deleteProgramExercise, updateProgram, updateProgramDay, updateProgramExercise,
@@ -142,7 +143,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
     const sets = Number(f.sets), rmin = Number(f.reps_min), rmax = Number(f.reps_max), rest = Number(f.rest_seconds)
     const load = f.target_load_kg.trim() === '' ? null : Number(f.target_load_kg.replace(',', '.'))
     if (!(sets >= 1 && sets <= 10) || !(rmin >= 1) || !(rmax >= rmin) || !(rest >= 0 && rest <= 600) || (load != null && !(load >= 0))) {
-      alert('Valores inválidos: séries 1–10, reps mín ≤ máx, descanso 0–600 s.'); return
+      void alertDialog('Valores inválidos: séries 1–10, reps mín ≤ máx, descanso 0–600 s.'); return
     }
     await run(`pe-${pe.id}`, async () => {
       const row = await updateProgramExercise(pe.id, { exercise_id: f.exercise_id, sets, reps_min: rmin, reps_max: rmax, rest_seconds: rest, target_load_kg: load, per_side: f.per_side, coach_notes: f.coach_notes })
@@ -176,7 +177,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
         <button className="btn btn-primary min-h-10 flex-1 text-sm" disabled={!dirty} onClick={save}><Check className="h-4 w-4" /> Salvar</button>
         {saved && <span className="text-xs text-ok">✓ Salvo</span>}
         <button className="btn btn-danger min-h-10 px-3" aria-label="Remover exercício" onClick={async () => {
-          if (!confirm(hasLogs ? 'Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?' : 'Remover exercício do treino?')) return
+          if (!(await confirmDialog(hasLogs ? 'Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?' : 'Remover exercício do treino?', 'Remover'))) return
           await run(`pe-${pe.id}`, async () => {
             await deleteProgramExercise(pe.id)
             setData((x) => ({ ...x, programExercises: x.programExercises.filter((p) => p.id !== pe.id), sets: x.sets.filter((s) => s.program_exercise_id !== pe.id) }))
