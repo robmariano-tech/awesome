@@ -83,10 +83,13 @@ export async function getAthleteProfile(_id: string): Promise<AthleteProfile> {
   return toAthleteProfile((await readProfileDoc()) ?? DEFAULT_PROFILE)
 }
 
-export async function listMyAthletes(_coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile }[]> {
-  const p = await readProfileDoc()
-  if (!p?.athleteUserId) return []
-  return [{ athlete: toAthleteProfile(p), profile: toProfile(p) }]
+export async function listMyAthletes(_coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile; pending?: boolean }[]> {
+  // Single-athlete app: always list her, so the coach can set up the program before she joins.
+  const p = (await readProfileDoc()) ?? DEFAULT_PROFILE
+  const pending = !p.athleteUserId
+  const profile = toProfile(p)
+  if (pending && !p.full_name) profile.full_name = 'Sua atleta'
+  return [{ athlete: toAthleteProfile(p), profile, pending }]
 }
 
 export async function updateFullName(id: string, full_name: string): Promise<void> {

@@ -42,7 +42,7 @@ export async function getAthleteProfile(id: string): Promise<AthleteProfile> {
   return check(await supabase.from('athlete_profiles').select('*').eq('id', id).single()) as AthleteProfile
 }
 
-export async function listMyAthletes(coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile }[]> {
+export async function listMyAthletes(coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile; pending?: boolean }[]> {
   const athletes = check(await supabase.from('athlete_profiles').select('*').eq('coach_id', coachId)) as AthleteProfile[]
   if (!athletes.length) return []
   const profiles = check(await supabase.from('profiles').select('*').in('id', athletes.map((a) => a.id))) as Profile[]
