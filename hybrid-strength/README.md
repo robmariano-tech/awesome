@@ -2,7 +2,7 @@
 **Strength. Shape. Performance.**
 
 Web app (PWA) de treino de força para treinadores e as pessoas que eles treinam — em **português e inglês**.
-A cliente abre um link no navegador (iPhone, Android ou computador), cria o login e já começa a treinar.
+Quem você treina abre um link no navegador (iPhone, Android ou computador), cria o login e já começa a treinar.
 
 ## O que o app faz
 
