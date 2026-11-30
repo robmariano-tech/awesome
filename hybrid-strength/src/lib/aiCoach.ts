@@ -60,8 +60,8 @@ export function ruleTips(d: AthleteData, week: number): Tip[] {
 function contextText(d: AthleteData, week: number): string {
   const { ready, stalled, phase } = progressSignals(d, week)
   const last = [...d.sessions].filter((s) => s.status === 'completed').slice(-3).map((s) => {
-    const day = d.days.find((x) => x.id === s.program_day_id)
-    const ex = d.programExercises.filter((p) => p.day_id === s.program_day_id).map((pe) => {
+    const day = d.days.find((x) => x.id === s.program_day_id) ?? d.archivedDays?.find((x) => x.id === s.program_day_id)
+    const ex = [...d.programExercises, ...(d.archivedProgramExercises ?? [])].filter((p) => p.day_id === s.program_day_id).map((pe) => {
       const e = d.exercises.find((x) => x.id === pe.exercise_id)
       const ss = setsFor(d.sets, s.id, pe.id).filter((x) => x.completed)
       return ss.length ? `${e?.name_en ?? pe.exercise_id}: ${ss.map((x) => `${x.weight_kg ?? 0}kg×${x.reps}`).join(', ')}` : null

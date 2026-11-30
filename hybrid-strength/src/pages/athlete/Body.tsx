@@ -1,6 +1,7 @@
 import { Camera, ImageIcon, Plus, Trash2, X } from 'lucide-react'
 import { ProgressTabs } from '../../components/Layout'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { Diff, Empty, ErrorBox, PageHeader, Section, Spinner, fmtDate } from '../../components/ui'
@@ -11,12 +12,14 @@ import type { BodyMeasurement } from '../../lib/types'
 import { chartTheme } from './Progress'
 import { tr } from '../../lib/i18n'
 
-type Metric = 'weight_kg' | 'waist_cm' | 'hip_cm' | 'thigh_cm'
+type Metric = 'weight_kg' | 'waist_cm' | 'hip_cm' | 'thigh_cm' | 'chest_cm' | 'arm_cm'
 const METRICS: { key: Metric; label: string; unit: string }[] = [
   { key: 'weight_kg', label: 'Peso', unit: 'kg' },
   { key: 'waist_cm', label: 'Cintura', unit: 'cm' },
   { key: 'hip_cm', label: 'Quadril', unit: 'cm' },
   { key: 'thigh_cm', label: 'Coxa', unit: 'cm' },
+  { key: 'chest_cm', label: 'Peito', unit: 'cm' },
+  { key: 'arm_cm', label: 'Braço', unit: 'cm' },
 ]
 
 /** Value of `metric` from the latest entry on or before `date`. */
@@ -38,7 +41,8 @@ export function comparison(ms: BodyMeasurement[], metric: Metric, days: number) 
 export function BodyPage() {
   const { data, loading, error, reload, readOnly, setData } = useAthleteData()
   const [metric, setMetric] = useState<Metric>('weight_kg')
-  const [showForm, setShowForm] = useState(false)
+  const [params] = useSearchParams()
+  const [showForm, setShowForm] = useState(params.get('novo') === '1')
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const ms = [...data.measurements].sort((a, b) => a.measured_on.localeCompare(b.measured_on) || a.created_at.localeCompare(b.created_at))
@@ -74,8 +78,8 @@ export function BodyPage() {
                 <button key={x.key} onClick={() => setMetric(x.key)} className={`card p-4 text-left transition ${metric === x.key ? 'border-violet-brand/60' : ''}`} aria-pressed={metric === x.key}>
                   <p className="text-[11px] tracking-wide text-mist-400 uppercase">{tr(x.label)}</p>
                   <p className="h-display mt-1 text-2xl font-semibold">{w ? `${fmtNum(w.latest)} ${x.unit}` : '—'}</p>
-                  <p className="mt-1 text-xs text-mist-400">{tr('Semana:')} <Diff value={w?.diff} unit={x.unit} invert neutral={x.key === 'thigh_cm' || x.key === 'hip_cm'} /></p>
-                  <p className="text-xs text-mist-400">{tr('Mês:')} <Diff value={mo?.diff} unit={x.unit} invert neutral={x.key === 'thigh_cm' || x.key === 'hip_cm'} /></p>
+                  <p className="mt-1 text-xs text-mist-400">{tr('Semana:')} <Diff value={w?.diff} unit={x.unit} invert neutral={x.key !== 'weight_kg' && x.key !== 'waist_cm'} /></p>
+                  <p className="text-xs text-mist-400">{tr('Mês:')} <Diff value={mo?.diff} unit={x.unit} invert neutral={x.key !== 'weight_kg' && x.key !== 'waist_cm'} /></p>
                 </button>
               )
             })}
@@ -136,7 +140,7 @@ function MeasurementRow({ m }: { m: BodyMeasurement }) {
       <div className="min-w-0 flex-1 text-sm">
         <p className="text-xs text-mist-400">{fmtDate(m.measured_on, { day: '2-digit', month: 'long', year: 'numeric' })}</p>
         <p className="mt-0.5">
-          {[m.weight_kg != null && `${fmtNum(m.weight_kg)} kg`, m.waist_cm != null && tr('cintura {v}', { v: fmtNum(m.waist_cm) }), m.hip_cm != null && tr('quadril {v}', { v: fmtNum(m.hip_cm) }), m.thigh_cm != null && tr('coxa {v}', { v: fmtNum(m.thigh_cm) })].filter(Boolean).join(' · ')}
+          {[m.weight_kg != null && `${fmtNum(m.weight_kg)} kg`, m.waist_cm != null && tr('cintura {v}', { v: fmtNum(m.waist_cm) }), m.hip_cm != null && tr('quadril {v}', { v: fmtNum(m.hip_cm) }), m.thigh_cm != null && tr('coxa {v}', { v: fmtNum(m.thigh_cm) }), m.chest_cm != null && tr('peito {v}', { v: fmtNum(m.chest_cm) }), m.arm_cm != null && tr('braço {v}', { v: fmtNum(m.arm_cm) })].filter(Boolean).join(' · ')}
         </p>
         {m.notes && <p className="truncate text-xs text-mist-400">{m.notes}</p>}
       </div>
@@ -162,7 +166,7 @@ function MeasurementRow({ m }: { m: BodyMeasurement }) {
 
 function MeasurementForm({ onClose, onSaved }: { onClose: () => void; onSaved: (m: BodyMeasurement) => void }) {
   const { data } = useAthleteData()
-  const [f, setF] = useState({ measured_on: toISODate(new Date()), weight_kg: '', waist_cm: '', hip_cm: '', thigh_cm: '', notes: '' })
+  const [f, setF] = useState({ measured_on: toISODate(new Date()), weight_kg: '', waist_cm: '', hip_cm: '', thigh_cm: '', chest_cm: '', arm_cm: '', notes: '' })
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -170,7 +174,7 @@ function MeasurementForm({ onClose, onSaved }: { onClose: () => void; onSaved: (
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const vals = { weight_kg: n(f.weight_kg), waist_cm: n(f.waist_cm), hip_cm: n(f.hip_cm), thigh_cm: n(f.thigh_cm) }
+    const vals = { weight_kg: n(f.weight_kg), waist_cm: n(f.waist_cm), hip_cm: n(f.hip_cm), thigh_cm: n(f.thigh_cm), chest_cm: n(f.chest_cm), arm_cm: n(f.arm_cm) }
     if (Object.values(vals).every((v) => v == null) && !file) { setErr(tr('Preencha pelo menos uma medida ou adicione uma foto.')); return }
     if (Object.values(vals).some((v) => v != null && !Number.isFinite(v))) { setErr(tr('Use apenas números (ex.: 62,5).')); return }
     setBusy(true); setErr(null)
@@ -185,7 +189,7 @@ function MeasurementForm({ onClose, onSaved }: { onClose: () => void; onSaved: (
     }
   }
 
-  const field = (k: 'weight_kg' | 'waist_cm' | 'hip_cm' | 'thigh_cm', label: string, unit: string) => (
+  const field = (k: Metric, label: string, unit: string) => (
     <div>
       <label className="label" htmlFor={k}>{label} ({unit})</label>
       <input id={k} inputMode="decimal" className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^\d.,]/g, '') })} placeholder="—" />
@@ -207,6 +211,8 @@ function MeasurementForm({ onClose, onSaved }: { onClose: () => void; onSaved: (
         {field('waist_cm', tr('Cintura'), 'cm')}
         {field('hip_cm', tr('Quadril'), 'cm')}
         {field('thigh_cm', tr('Coxa'), 'cm')}
+        {field('chest_cm', tr('Peito'), 'cm')}
+        {field('arm_cm', tr('Braço'), 'cm')}
       </div>
       <div>
         <label className="label" htmlFor="photo">{tr('Foto de progresso (opcional, privada)')}</label>

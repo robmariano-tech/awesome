@@ -24,6 +24,7 @@ import { CoachHome } from './pages/coach/CoachHome'
 import { NotesPage } from './pages/coach/Notes'
 import { ProgramEditor } from './pages/coach/ProgramEditor'
 import { WeeklyReport } from './pages/coach/WeeklyReport'
+import { ClientProfile } from './pages/coach/ClientProfile'
 import { ProfilePage } from './pages/Profile'
 import { AiCoachPage } from './pages/athlete/AiCoach'
 import { AthleteMessagesPage, ChatPanel, CoachBoardPage } from './pages/Messages'
@@ -92,7 +93,8 @@ function CoachApp() {
       <Route element={<Layout />}>
         <Route path="coach" element={<CoachHome />} />
         <Route path="coach/atleta/:athleteId" element={<CoachAthleteLayout />}>
-          <Route index element={<WeeklyReport />} />
+          <Route index element={<ClientProfile />} />
+          <Route path="relatorio" element={<WeeklyReport />} />
           <Route path="historico" element={<SessionHistory title={tr('Todos os treinos')} />} />
           <Route path="historico/:sessionId" element={<SessionDetail />} />
           <Route path="evolucao" element={<ProgressPage />} />

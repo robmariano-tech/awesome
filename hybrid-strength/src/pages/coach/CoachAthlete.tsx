@@ -7,7 +7,8 @@ import { AthleteDataProvider, useAthleteData } from '../../lib/AthleteDataContex
 import { tr } from '../../lib/i18n'
 
 const tabs = [
-  { to: '', label: 'Relatório', end: true },
+  { to: '', label: 'Perfil', end: true },
+  { to: 'relatorio', label: 'Relatório' },
   { to: 'historico', label: 'Histórico' },
   { to: 'evolucao', label: 'Evolução' },
   { to: 'corpo', label: 'Medidas' },

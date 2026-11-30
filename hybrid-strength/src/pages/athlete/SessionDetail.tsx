@@ -21,8 +21,11 @@ export function SessionDetail() {
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const session = data.sessions.find((s) => s.id === sessionId)
   if (!session) return <ErrorBox message={tr('Treino não encontrado.')} />
-  const day = data.days.find((d) => d.id === session.program_day_id)
-  const pes = day ? pesForDay(day.id) : []
+  const archived = !!data.program && session.program_id !== data.program.id
+  const day = data.days.find((d) => d.id === session.program_day_id) ?? data.archivedDays?.find((d) => d.id === session.program_day_id)
+  const pes = !day ? [] : archived
+    ? (data.archivedProgramExercises ?? []).filter((p) => p.day_id === day.id).sort((a, b) => a.position - b.position)
+    : pesForDay(day.id)
   const phase = phaseForWeek(session.week_number, data.phases)
   const all = data.sets.filter((s) => s.session_id === session.id && s.completed)
   const isSummary = params.get('resumo') === '1'
@@ -136,7 +139,7 @@ export function SessionDetail() {
 
       {err && <div className="mt-4"><ErrorBox message={err} /></div>}
 
-      {!readOnly && session.status === 'completed' && (
+      {!readOnly && !archived && session.status === 'completed' && (
         <button className="btn btn-ghost mt-5 w-full" onClick={reopen} disabled={busy === 'reopen'}>
           <Pencil className="h-4 w-4" /> {tr('Reabrir para editar')}
         </button>

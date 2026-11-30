@@ -1,5 +1,6 @@
 import { Check, LayoutTemplate } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { confirmDialog } from './ConfirmDialog'
 import { applyProgramTemplate } from '../lib/api'
 import { useAthleteData } from '../lib/AthleteDataContext'
@@ -8,8 +9,8 @@ import { PROGRAM_TEMPLATES, templateDescription, templateLevel, templateName, ty
 import { exName } from '../lib/exerciseText'
 
 export function sessionsBlockTemplate(msg: string) {
-  return msg.includes('PROGRAM_HAS_SESSIONS')
-    ? tr('Já há treinos registrados neste programa. Para mudar, edite os exercícios abaixo — o histórico fica salvo.')
+  return msg.includes('PROGRAM_IN_PROGRESS')
+    ? tr('Há um treino em andamento neste programa. Peça para o cliente concluir ou descartar o treino e tente de novo.')
     : msg
 }
 
@@ -20,23 +21,31 @@ export function TemplatePicker() {
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const locked = !!d.program && d.sessions.some((s) => s.program_id === d.program!.id)
+  const loc = useLocation()
+  const box = useRef<HTMLDetailsElement>(null)
+  useEffect(() => { if (loc.hash === '#modelos' && box.current) { box.current.open = true; box.current.scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, [loc.hash])
+  const used = !!d.program && d.sessions.some((s) => s.program_id === d.program!.id)
+  const [done, setDone] = useState<string | null>(null)
   const exById = (id: string) => d.exercises.find((e) => e.id === id)
 
   async function apply(t: ProgramTemplate) {
-    if (!(await confirmDialog(tr('Trocar o programa por "{name}"? Os exercícios atuais serão substituídos.', { name: templateName(t) }), tr('Aplicar')))) return
-    setBusy(t.id); setErr(null)
-    try { await applyProgramTemplate(d.athleteId, t.id); await reload() }
+    const msg = used
+      ? tr('Trocar o plano por "{name}"? O plano atual será arquivado (o histórico de treinos fica salvo) e o novo começa nesta semana, na semana 1.', { name: templateName(t) })
+      : tr('Trocar o programa por "{name}"? Os exercícios atuais serão substituídos.', { name: templateName(t) })
+    if (!(await confirmDialog(msg, tr('Aplicar')))) return
+    setBusy(t.id); setErr(null); setDone(null)
+    try { await applyProgramTemplate(d.athleteId, t.id); await reload(); setDone(templateName(t)) }
     catch (e) { setErr(sessionsBlockTemplate(e instanceof Error ? e.message : String(e))) }
     finally { setBusy(null) }
   }
 
   return (
-    <details className="card mb-4 p-4" open={!locked}>
-      <summary className="flex cursor-pointer items-center gap-2 font-semibold"><LayoutTemplate className="h-5 w-5 text-pink-brand" />{tr('Modelos de programa')}{locked && <span className="ml-auto text-xs font-normal text-mist-400">{tr('já há treinos registrados')}</span>}</summary>
+    <details ref={box} className="card mb-4 p-4" open={!used} id="modelos">
+      <summary className="flex cursor-pointer items-center gap-2 font-semibold"><LayoutTemplate className="h-5 w-5 text-pink-brand" />{tr('Modelos de programa')}{used && <span className="ml-auto text-xs font-normal text-mist-400">{tr('trocar plano')}</span>}</summary>
       <p className="mt-2 text-sm text-mist-400">
-        {locked ? tr('Já há treinos registrados neste programa. Para mudar, edite os exercícios abaixo — o histórico fica salvo.') : tr('Escolha um programa pronto de 8 ou 12 semanas. Depois você ainda pode editar cada exercício.')}
+        {used ? tr('Troque o plano por um programa pronto: o atual é arquivado com todo o histórico e o novo começa nesta semana. Para ajustes pequenos, edite os exercícios abaixo.') : tr('Escolha um programa pronto de 8 ou 12 semanas. Depois você ainda pode editar cada exercício.')}
       </p>
+      {done && <p className="mt-2 rounded-xl bg-ok/10 px-3 py-2 text-sm text-ok" role="status">{tr('✓ Novo plano aplicado: {name}', { name: done })}</p>}
       {err && <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-200" role="alert">{err}</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {PROGRAM_TEMPLATES.map((t) => {
@@ -63,7 +72,7 @@ export function TemplatePicker() {
                   ))}
                 </ul>
               )}
-              {!locked && !current && (
+              {!current && (
                 <button className="btn btn-ghost mt-3 min-h-9 w-full text-sm" disabled={!!busy} onClick={() => void apply(t)}>
                   {busy === t.id ? tr('Aguarde…') : tr('Aplicar este programa')}
                 </button>

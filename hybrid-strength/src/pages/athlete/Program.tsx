@@ -94,7 +94,7 @@ export function SessionHistory({ title = tr('Histórico de treinos') }: { title?
       ) : (
         <div className="space-y-2">
           {done.map((s) => {
-            const day = data.days.find((d) => d.id === s.program_day_id)
+            const day = data.days.find((d) => d.id === s.program_day_id) ?? data.archivedDays?.find((d) => d.id === s.program_day_id)
             const ss = data.sets.filter((r) => r.session_id === s.id && r.completed)
             return (
               <Link key={s.id} to={`${base}/historico/${s.id}`} className="card flex items-center gap-3 p-4 transition hover:border-violet-brand/50">

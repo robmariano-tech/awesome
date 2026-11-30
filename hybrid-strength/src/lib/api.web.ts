@@ -138,3 +138,6 @@ export function uploadExerciseVideo(exerciseId: string, file: File, title: strin
     xhr.send(file)
   })
 }
+
+/** Coach: e-mail and sign-up date of a client. */
+export async function getClientOverview(athleteId: string): Promise<{ email: string | null; joined_at: string | null }> { return call('getClientOverview', athleteId) }

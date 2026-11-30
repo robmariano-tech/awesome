@@ -300,7 +300,7 @@ async function signUp(db: Db, body: Row) {
     stmts.push(insert(db, 'profiles', { id: userId, role: 'athlete', full_name: fullName, created_at: ts }))
     stmts.push(insert(db, 'athlete_profiles', {
       id: userId, coach_id: (coach?.id as string) ?? null, age: null, height_cm: null,
-      training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null, goal_type: null, created_at: ts,
+      training_level: 'Iniciante / Intermediário', injuries: 'Nenhuma relatada', goal: null, goal_type: null, created_at: ts,
     }))
     const tpl = coach ? (await first(db, 'SELECT default_template FROM coach_settings WHERE coach_id = ?', coach.id))?.default_template as string | undefined : undefined
     stmts.push(...defaultProgramStatements(db, userId, tpl && TEMPLATE_IDS.includes(tpl) ? tpl : DEFAULT_TEMPLATE))
@@ -355,6 +355,8 @@ const BM_SPEC: Record<string, (v: unknown) => unknown> = {
   waist_cm: (v) => num(v, 30, 250),
   hip_cm: (v) => num(v, 30, 250),
   thigh_cm: (v) => num(v, 20, 150),
+  chest_cm: (v) => num(v, 50, 250),
+  arm_cm: (v) => num(v, 15, 80),
   notes: (v) => str(v ?? '', 2000),
 }
 
@@ -418,6 +420,12 @@ const rpc: Record<string, Handler> = {
           WHERE d.program_id = ? ORDER BY pe.position`, program.id),
       ])
     }
+    // days / exercises of previous (archived) plans, so old workouts still show in the history
+    const [archivedDays, archivedProgramExercises] = await Promise.all([
+      all(db, `SELECT d.* FROM program_days d JOIN programs p ON p.id = d.program_id WHERE p.athlete_id = ? AND p.active = 0`, athleteId),
+      all(db, `SELECT pe.* FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id JOIN programs p ON p.id = d.program_id
+        WHERE p.athlete_id = ? AND p.active = 0`, athleteId),
+    ])
     const [sessions, sets, feedback, measurements, notes, water] = await Promise.all([
       all(db, 'SELECT * FROM workout_sessions WHERE athlete_id = ? ORDER BY started_at', athleteId),
       all(db, 'SELECT * FROM set_records WHERE athlete_id = ? ORDER BY id', athleteId),
@@ -429,6 +437,7 @@ const rpc: Record<string, Handler> = {
     return {
       athleteId, profile, athlete, program: program ? out(program) : null, phases, days, programExercises: outAll(pes),
       sessions, sets: outAll(sets), feedback: outAll(feedback), measurements, notes, water,
+      archivedDays, archivedProgramExercises: outAll(archivedProgramExercises),
     }
   },
 
@@ -504,7 +513,7 @@ const rpc: Record<string, Handler> = {
     const o = obj(r)
     if (o.athlete_id !== me.id) throw forbidden()
     const row: Row = { id: uuid(), athlete_id: me.id, created_at: now(), photo_path: await readMeasurementPhotoPath(db, me, o.photo_path), measured_on: date(o.measured_on ?? now().slice(0, 10)), notes: '' }
-    for (const k of ['weight_kg', 'waist_cm', 'hip_cm', 'thigh_cm', 'notes']) row[k] = BM_SPEC[k](o[k])
+    for (const k of ['weight_kg', 'waist_cm', 'hip_cm', 'thigh_cm', 'chest_cm', 'arm_cm', 'notes']) row[k] = BM_SPEC[k](o[k])
     await insert(db, 'body_measurements', row).run()
     return row
   },
@@ -611,6 +620,14 @@ const rpc: Record<string, Handler> = {
     return pw
   },
 
+  /** Coach: contact + account info of one of their clients. */
+  async getClientOverview(db, me, [a]) {
+    const athleteId = id(a)
+    await mustCoach(db, me, athleteId)
+    const u = await first(db, 'SELECT email, created_at FROM users WHERE id = ?', athleteId)
+    return { email: (u?.email as string) ?? null, joined_at: (u?.created_at as string) ?? null }
+  },
+
   // ---------------------------------------------------------------- program templates
   async getDefaultTemplate(db, me) {
     if (me.role !== 'coach') throw forbidden()
@@ -629,11 +646,13 @@ const rpc: Record<string, Handler> = {
     const athleteId = id(a), tid = templateId(t)
     await mustCoach(db, me, athleteId)
     const prog = await first(db, 'SELECT id FROM programs WHERE athlete_id = ? AND active = 1', athleteId)
-    if (prog && await first(db, 'SELECT 1 AS x FROM workout_sessions WHERE program_id = ? LIMIT 1', prog.id)) {
-      throw bad('PROGRAM_HAS_SESSIONS')
+    if (prog && await first(db, "SELECT 1 AS x FROM workout_sessions WHERE program_id = ? AND status = 'in_progress' LIMIT 1", prog.id)) {
+      throw bad('PROGRAM_IN_PROGRESS')
     }
+    const used = prog ? await first(db, 'SELECT 1 AS x FROM workout_sessions WHERE program_id = ? LIMIT 1', prog.id) : null
+    // unused plan: replace it; plan with workouts: archive it (history stays) and start the new one this week
     await db.batch([
-      ...(prog ? [db.prepare('DELETE FROM programs WHERE id = ?').bind(prog.id)] : []),
+      ...(prog && !used ? [db.prepare('DELETE FROM programs WHERE id = ?').bind(prog.id)] : []),
       ...defaultProgramStatements(db, athleteId, tid),
     ])
     return tid

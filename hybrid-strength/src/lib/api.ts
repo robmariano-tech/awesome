@@ -31,7 +31,7 @@ function normPE(r: ProgramExercise): ProgramExercise {
   return { ...r, target_load_kg: num(r.target_load_kg) }
 }
 function normBM(r: BodyMeasurement): BodyMeasurement {
-  return { ...r, weight_kg: num(r.weight_kg), waist_cm: num(r.waist_cm), hip_cm: num(r.hip_cm), thigh_cm: num(r.thigh_cm) }
+  return { ...r, weight_kg: num(r.weight_kg), waist_cm: num(r.waist_cm), hip_cm: num(r.hip_cm), thigh_cm: num(r.thigh_cm), chest_cm: num(r.chest_cm), arm_cm: num(r.arm_cm) }
 }
 
 export async function getMyProfile(userId: string): Promise<Profile | null> {
@@ -286,3 +286,6 @@ export async function loadExercises(): Promise<Exercise[]> {
   const rows = check(await supabase.from('exercises').select('*').order('name_pt')) as Exercise[]
   return rows.map((e) => ({ ...e, load_increment_kg: Number(e.load_increment_kg) }))
 }
+
+/** Coach: e-mail and sign-up date of a client (self-hosted version only). */
+export async function getClientOverview(_athleteId: string): Promise<{ email: string | null; joined_at: string | null }> { return { email: null, joined_at: null } }

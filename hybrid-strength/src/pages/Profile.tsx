@@ -7,7 +7,7 @@ import { IS_ARTIFACT } from '../lib/storage'
 import type { AthleteProfile, GoalType } from '../lib/types'
 import { getLang, setLang, tr, type Lang } from '../lib/i18n'
 
-const GOALS: [GoalType, string][] = [
+export const GOALS: [GoalType, string][] = [
   ['lose_fat', 'Perder gordura'], ['gain_muscle', 'Ganhar músculo'], ['recomp', 'Definir (recomposição)'], ['performance', 'Performance / força'],
 ]
 

@@ -237,7 +237,7 @@ describe('program templates', () => {
     expect(d.programExercises.some((x: { exercise_id: string }) => x.exercise_id === 'barbell-bench-press-medium-grip')).toBe(true)
     expect(d.phases).toHaveLength(4)
   })
-  it('coach applies a template before the first workout; refused afterwards and for others', async () => {
+  it('coach applies a template; switching later archives the old plan; refused during a workout and for others', async () => {
     const fresh = (await rpc(coach, 'getInviteCode')).data
     const n = await signUp('casa@test.dev', { invite: fresh })
     expect((await rpc(other, 'applyProgramTemplate', n.id, 'home')).status).toBe(403)
@@ -249,12 +249,22 @@ describe('program templates', () => {
     // only one program row remains for this client
     const c = await db.prepare('SELECT count(*) AS n FROM programs WHERE athlete_id = ?').bind(n.id).first<{ n: number }>()
     expect(Number(c!.n)).toBe(1)
-    // once a workout exists, switching is refused (history must stay intact)
-    await rpc(n, 'startSession', { athleteId: n.id, programId: d.program.id, dayId: d.days[0].id, week: 1 })
+    // while a workout is in progress the switch is refused
+    const sess = (await rpc(n, 'startSession', { athleteId: n.id, programId: d.program.id, dayId: d.days[0].id, week: 1 })).data
     const r = await rpc(coach, 'applyProgramTemplate', n.id, 'strength')
     expect(r.status).toBe(400)
-    expect(r.error).toBe('PROGRAM_HAS_SESSIONS')
-    expect((await rpc(n, 'loadAthleteData', n.id)).data.program.name).toBe('Em Casa · 8 semanas')
+    expect(r.error).toBe('PROGRAM_IN_PROGRESS')
+    // after the workout is finished, the old plan is archived (history kept) and the new one starts
+    await rpc(n, 'updateSession', sess.id, { status: 'completed', completed_at: new Date().toISOString() })
+    expect((await rpc(coach, 'applyProgramTemplate', n.id, 'strength')).status).toBe(200)
+    const after = (await rpc(n, 'loadAthleteData', n.id)).data
+    expect(after.program.name).toBe('Força Base · 8 semanas')
+    expect(after.days.map((x: { name: string }) => x.name)).toEqual(['Força A', 'Força B', 'Força C'])
+    expect(after.sessions.map((x: { id: string }) => x.id)).toContain(sess.id)
+    expect(after.archivedDays.map((x: { id: string }) => x.id)).toContain(d.days[0].id)
+    expect(after.archivedProgramExercises.length).toBeGreaterThan(0)
+    const progs = await db.prepare('SELECT count(*) AS n, sum(active) AS a FROM programs WHERE athlete_id = ?').bind(n.id).first<{ n: number; a: number }>()
+    expect([Number(progs!.n), Number(progs!.a)]).toEqual([2, 1])
   })
   it('12-week templates create a 12-week program with a deload week', async () => {
     const fresh = (await rpc(coach, 'getInviteCode')).data
@@ -322,5 +332,25 @@ describe('coach exercise videos', () => {
     expect((await rpc(athlete, 'deleteExerciseVideo', vids[0].id)).status).toBe(403)
     expect((await rpc(coach, 'deleteExerciseVideo', vids[0].id)).status).toBe(200)
     expect((await rpc(athlete, 'listExerciseVideos', null)).data).toHaveLength(4)
+  })
+})
+
+describe('weekly check-in and client overview', () => {
+  it('chest and arm circumferences are stored and validated', async () => {
+    const r = await rpc(athlete, 'addMeasurement', { athlete_id: athlete.id, measured_on: '2026-12-01', weight_kg: 63, waist_cm: 70, chest_cm: 92.5, arm_cm: 28 })
+    expect(r.data).toMatchObject({ chest_cm: 92.5, arm_cm: 28 })
+    expect((await rpc(athlete, 'addMeasurement', { athlete_id: athlete.id, measured_on: '2026-12-01', arm_cm: 500 })).status).toBe(400)
+    const m = (await rpc(coach, 'loadAthleteData', athlete.id)).data.measurements.find((x: { id: string }) => x.id === r.data.id)
+    expect(m).toMatchObject({ chest_cm: 92.5, arm_cm: 28 })
+  })
+  it('coach sees the e-mail and sign-up date of own clients only; can edit their profile', async () => {
+    const o = (await rpc(coach, 'getClientOverview', athlete.id)).data
+    expect(o.email).toBe('cliente@test.dev')
+    expect(o.joined_at).toMatch(/^\d{4}-/)
+    expect((await rpc(other, 'getClientOverview', athlete.id)).status).toBe(403)
+    expect((await rpc(athlete, 'getClientOverview', athlete.id)).status).toBe(403)
+    expect((await rpc(coach, 'updateAthleteProfile', athlete.id, { injuries: 'Joelho direito', goal_type: 'gain_muscle' })).status).toBe(200)
+    expect((await rpc(athlete, 'getAthleteProfile', athlete.id)).data).toMatchObject({ injuries: 'Joelho direito', goal_type: 'gain_muscle' })
+    expect((await rpc(other, 'updateAthleteProfile', athlete.id, { injuries: 'x' })).status).toBe(403)
   })
 })

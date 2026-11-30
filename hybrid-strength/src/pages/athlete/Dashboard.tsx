@@ -113,6 +113,8 @@ export function Dashboard() {
         <Stat label={tr('Meta de esforço')} value={rirLabel(phase)} hint={tr('repetições em reserva')} />
       </div>
 
+      <WeeklyCheckIn last={data.measurements.length ? [...data.measurements].sort((x, y) => x.measured_on.localeCompare(y.measured_on)).at(-1)!.measured_on : null} />
+
       {lastNote && (
         <div className="card flex gap-3 border-violet-brand/30 p-4">
           <MessageSquareQuote className="h-5 w-5 shrink-0 text-violet-brand" />
@@ -174,13 +176,6 @@ export function Dashboard() {
         )}
       </Section>
 
-      {!latestBM && (
-        <Link to="/corpo" className="card flex items-center gap-3 p-4">
-          <Scale className="h-5 w-5 text-violet-brand" />
-          <p className="flex-1 text-sm">{tr('Registre seu peso e medidas iniciais para acompanhar a composição corporal.')}</p>
-          <ArrowRight className="h-4 w-4 text-mist-400" />
-        </Link>
-      )}
     </div>
   )
 }
@@ -197,6 +192,22 @@ function LatestNotice() {
         <p className="mt-0.5 font-semibold">{a.title}</p>
         {a.body && <p className="mt-0.5 line-clamp-2 text-sm text-mist-300">{a.body}</p>}
       </div>
+    </Link>
+  )
+}
+
+/** Weekly check-in: weight + circumferences, once every 7 days. */
+function WeeklyCheckIn({ last }: { last: string | null }) {
+  const days = last ? Math.floor((Date.now() - new Date(`${last}T12:00:00`).getTime()) / 86_400_000) : null
+  if (days != null && days < 7) return null
+  return (
+    <Link to="/corpo?novo=1" className="card-glow flex items-center gap-3 p-4" data-testid="weekly-checkin">
+      <Scale className="h-6 w-6 shrink-0 text-pink-brand" />
+      <div className="flex-1">
+        <p className="font-semibold">{tr('Check-in semanal')}</p>
+        <p className="text-sm text-mist-300">{days == null ? tr('Registre seu peso e suas medidas iniciais (cintura, quadril, coxa, peito, braço).') : tr('Já faz {n} dias desde a última medida. Registre peso e medidas desta semana.', { n: days })}</p>
+      </div>
+      <ArrowRight className="h-4 w-4 text-mist-400" />
     </Link>
   )
 }

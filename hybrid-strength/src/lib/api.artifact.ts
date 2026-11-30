@@ -51,7 +51,7 @@ const clean = <T extends object>(o: T) => JSON.parse(JSON.stringify(o)) as Recor
 
 export const DEFAULT_PROFILE: ProfileDoc = {
   athleteUserId: null, full_name: '', coach_name: '',
-  age: 27, height_cm: 160, training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null, goal_type: null,
+  age: 27, height_cm: 160, training_level: 'Iniciante / Intermediário', injuries: 'Nenhuma relatada', goal: null, goal_type: null,
 }
 
 export async function readProfileDoc(): Promise<ProfileDoc | null> {
@@ -506,3 +506,6 @@ export async function uploadExerciseVideo(_exerciseId: string, _file: File, _tit
 export async function deleteExerciseVideo(_id: string): Promise<void> { throw new Error('Indisponível nesta versão') }
 
 export async function loadExercises(): Promise<Exercise[]> { return exercises }
+
+/** Coach: e-mail and sign-up date of a client (self-hosted version only). */
+export async function getClientOverview(_athleteId: string): Promise<{ email: string | null; joined_at: string | null }> { return { email: null, joined_at: null } }

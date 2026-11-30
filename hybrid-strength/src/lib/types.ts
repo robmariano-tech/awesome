@@ -145,6 +145,8 @@ export interface BodyMeasurement {
   waist_cm: number | null
   hip_cm: number | null
   thigh_cm: number | null
+  chest_cm?: number | null
+  arm_cm?: number | null
   photo_path: string | null
   notes: string
   created_at: string
@@ -198,6 +200,9 @@ export interface AthleteData {
   sets: SetRecord[]
   feedback: ExerciseFeedback[]
   measurements: BodyMeasurement[]
+  /** Days / exercises of previous plans (kept so old workouts still show in the history) */
+  archivedDays?: ProgramDay[]
+  archivedProgramExercises?: ProgramExercise[]
   notes: CoachNote[]
   water: WaterLog[]
 }
