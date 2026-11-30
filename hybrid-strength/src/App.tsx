@@ -3,12 +3,12 @@ import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-rout
 import { ConfirmHost } from './components/ConfirmDialog'
 import { IS_ARTIFACT } from './lib/storage'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
-import { LoginPage, NotConfigured, UpdatePasswordPage } from './auth/AuthPages'
+import { LoginPage, NotConfigured, UpdatePasswordPage, clearInvite, pendingInvite } from './auth/AuthPages'
 import { Layout } from './components/Layout'
 import { RestTimerProvider } from './components/RestTimer'
 import { ErrorBox, Spinner } from './components/ui'
 import { AthleteDataProvider } from './lib/AthleteDataContext'
-import { listMyAthletes } from './lib/api'
+import { joinCoach, listMyAthletes } from './lib/api'
 import { isConfigured } from './lib/supabase'
 import { flush } from './lib/syncQueue'
 import { BodyPage } from './pages/athlete/Body'
@@ -24,6 +24,11 @@ import { NotesPage } from './pages/coach/Notes'
 import { ProgramEditor } from './pages/coach/ProgramEditor'
 import { WeeklyReport } from './pages/coach/WeeklyReport'
 import { ProfilePage } from './pages/Profile'
+import { AiCoachPage } from './pages/athlete/AiCoach'
+import { AthleteMessagesPage, ChatPanel, CoachBoardPage } from './pages/Messages'
+import { useAthleteData } from './lib/AthleteDataContext'
+import { getLang, onLangChange } from './lib/i18n'
+import { tr } from './lib/i18n'
 
 function AthleteApp({ athleteId }: { athleteId: string }) {
   return (
@@ -39,6 +44,8 @@ function AthleteApp({ athleteId }: { athleteId: string }) {
           <Route path="corpo" element={<BodyPage />} />
           <Route path="exercicios" element={<ExerciseLibrary />} />
           <Route path="exercicios/:slug" element={<ExerciseDetail />} />
+          <Route path="ia" element={<AiCoachPage />} />
+          <Route path="mensagens" element={<AthleteMessagesPage athleteId={athleteId} />} />
           <Route path="perfil" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
@@ -53,8 +60,13 @@ function CoachLibrary({ detail }: { detail?: boolean }) {
   const [id, setId] = useState<string | null | undefined>(undefined)
   useEffect(() => { if (profile) void listMyAthletes(profile.id).then((l) => setId(l[0]?.athlete.id ?? null)).catch(() => setId(null)) }, [profile])
   if (id === undefined) return <Spinner />
-  if (id === null) return <ErrorBox message="Vincule uma atleta para ver a biblioteca com o programa." />
+  if (id === null) return <ErrorBox message={tr('Vincule uma atleta para ver a biblioteca com o programa.')} />
   return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
+}
+
+function CoachChat() {
+  const { data } = useAthleteData()
+  return data ? <ChatPanel athleteId={data.athleteId} me="coach" otherName={data.profile.full_name} /> : null
 }
 
 function CoachApp() {
@@ -64,13 +76,15 @@ function CoachApp() {
         <Route path="coach" element={<CoachHome />} />
         <Route path="coach/atleta/:athleteId" element={<CoachAthleteLayout />}>
           <Route index element={<WeeklyReport />} />
-          <Route path="historico" element={<SessionHistory title="Todos os treinos" />} />
+          <Route path="historico" element={<SessionHistory title={tr('Todos os treinos')} />} />
           <Route path="historico/:sessionId" element={<SessionDetail />} />
           <Route path="evolucao" element={<ProgressPage />} />
           <Route path="corpo" element={<BodyPage />} />
           <Route path="programa" element={<ProgramEditor />} />
           <Route path="notas" element={<NotesPage />} />
+          <Route path="chat" element={<CoachChat />} />
         </Route>
+        <Route path="coach/mural" element={<CoachBoardPage />} />
         <Route path="exercicios" element={<CoachLibrary />} />
         <Route path="exercicios/:slug" element={<CoachLibrary detail />} />
         <Route path="perfil" element={<ProfilePage />} />
@@ -83,16 +97,24 @@ function CoachApp() {
 function Gate() {
   const { session, profile, loading, error, recovery, signOut } = useAuth()
   useEffect(() => { if (session) void flush() }, [session])
+  // Supabase version: an existing account that opened an invite link joins that coach
+  const [joining, setJoining] = useState(false)
+  useEffect(() => {
+    const code = IS_ARTIFACT ? null : pendingInvite()
+    if (!session || profile?.role !== 'athlete' || !code) return
+    setJoining(true)
+    void joinCoach(code).catch(() => false).finally(() => { clearInvite(); setJoining(false) })
+  }, [session, profile])
   if (!isConfigured) return <NotConfigured />
-  if (loading) return <Spinner />
+  if (loading || joining) return <Spinner />
   if (recovery && session) return <UpdatePasswordPage />
   if (!session) return <LoginPage />
   if (error) return <div className="p-6"><ErrorBox message={error} onRetry={() => location.reload()} /></div>
   if (!profile) {
     return (
       <div className="p-6">
-        <ErrorBox message="Perfil não encontrado para esta conta." />
-        <button className="btn btn-ghost mt-4" onClick={() => void signOut()}>Sair</button>
+        <ErrorBox message={tr('Perfil não encontrado para esta conta.')} />
+        <button className="btn btn-ghost mt-4" onClick={() => void signOut()}>{tr('Sair')}</button>
       </div>
     )
   }
@@ -102,11 +124,15 @@ function Gate() {
 const Router = IS_ARTIFACT ? MemoryRouter : BrowserRouter
 
 export default function App() {
+  // Changing the language re-renders every screen (the router keeps the current page).
+  const [lang, setLangState] = useState(getLang())
+  useEffect(() => onLangChange(setLangState), [])
+  useEffect(() => { document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR' }, [lang])
   return (
     <Router>
       <AuthProvider>
         <RestTimerProvider>
-          <Gate />
+          <Gate key={lang} />
           <ConfirmHost />
         </RestTimerProvider>
       </AuthProvider>

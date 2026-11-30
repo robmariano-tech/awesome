@@ -1,4 +1,6 @@
 import { AlertCircle, Trophy, TrendingUp } from 'lucide-react'
+import { ProgressTabs } from '../../components/Layout'
+import { exName } from '../../lib/exerciseText'
 import { useState, type ReactNode } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Diff, Empty, ErrorBox, PageHeader, Section, Spinner, Stat, fmtDate } from '../../components/ui'
@@ -7,6 +9,7 @@ import {
   completedSessions, exerciseHistory, feedbackFor, fmtKg, isStalled, personalRecord, recommend, repsLabel, setsFor,
 } from '../../lib/progression'
 import type { Exercise, ProgramExercise } from '../../lib/types'
+import { locale, tr } from '../../lib/i18n'
 
 export const chartTheme = {
   grid: '#2a2235',
@@ -15,9 +18,9 @@ export const chartTheme = {
 }
 
 export function ProgressPage() {
-  const { data, loading, error, reload, pesForDay } = useAthleteData()
+  const { data, loading, error, reload, pesForDay, readOnly } = useAthleteData()
   if (loading) return <Spinner />
-  if (error || !data) return <ErrorBox message={error ?? 'Sem dados'} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const days = [...data.days].sort((a, b) => a.position - b.position)
   const sessions = completedSessions(data.sessions)
   const prs = data.exercises.filter((e) => e.tracking === 'weight')
@@ -27,17 +30,18 @@ export function ProgressPage() {
 
   return (
     <div className="animate-in">
-      <PageHeader title="Evolução de força" subtitle="Cargas, repetições, recordes e sugestões de progressão" />
+      {!readOnly && <ProgressTabs />}
+      <PageHeader title={tr('Evolução de força')} subtitle={tr('Cargas, repetições, recordes e sugestões de progressão')} />
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="Treinos" value={sessions.length} accent />
-        <Stat label="Recordes" value={prs.length} />
-        <Stat label="Volume total" value={`${(totalVol / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t`} />
+        <Stat label={tr('Treinos')} value={sessions.length} accent />
+        <Stat label={tr('Recordes')} value={prs.length} />
+        <Stat label={tr('Volume total')} value={`${(totalVol / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })} t`} />
       </div>
 
-      {sessions.length === 0 && <div className="mt-5"><Empty icon={<TrendingUp className="h-7 w-7" />} title="Sem dados ainda">Complete seu primeiro treino para ver a evolução.</Empty></div>}
+      {sessions.length === 0 && <div className="mt-5"><Empty icon={<TrendingUp className="h-7 w-7" />} title={tr('Sem dados ainda')}>{tr('Complete seu primeiro treino para ver a evolução.')}</Empty></div>}
 
       {days.map((d) => (
-        <Section key={d.id} title={d.name}>
+        <Section key={d.id} title={tr(d.name)}>
           <div className="space-y-3">
             {pesForDay(d.id).map((pe) => {
               const ex = data.exercises.find((e) => e.id === pe.exercise_id)
@@ -66,23 +70,23 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
       <button className="w-full text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-semibold">{ex.name_pt}</p>
-            <p className="text-xs text-mist-400">{pe.sets} × {repsLabel(pe, ex.tracking)} · {hist.length} sessões</p>
+            <p className="font-semibold">{exName(ex)}</p>
+            <p className="text-xs text-mist-400">{pe.sets} × {repsLabel(pe, ex.tracking)} · {hist.length} {tr('sessões')}</p>
           </div>
           <div className="flex shrink-0 gap-1.5">
-            {stalled && <span className="chip !border-warn/40 !text-warn"><AlertCircle className="h-3 w-3" /> Estagnado</span>}
+            {stalled && <span className="chip !border-warn/40 !text-warn"><AlertCircle className="h-3 w-3" /> {tr('Estagnado')}</span>}
             {isW && pr.maxKg != null && last?.topKg === pr.maxKg && hist.length > 1 && <span className="chip !border-pink-brand/40 !text-pink-brand"><Trophy className="h-3 w-3" /> PR</span>}
           </div>
         </div>
 
         {last ? (
           <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-            <Mini label="Anterior" value={isW ? fmtKg(prev?.topKg) : prev ? `${prev.topReps}` : '—'} />
-            <Mini label="Atual" value={isW ? fmtKg(last.topKg) : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`} strong />
-            <Mini label="Diferença" value={isW ? <Diff value={prev && last.topKg != null && prev.topKg != null ? last.topKg - prev.topKg : null} /> : <Diff value={prev ? last.topReps - prev.topReps : null} unit={ex.tracking === 'time' ? 's' : 'reps'} />} />
-            <Mini label="Reps totais" value={<>{last.reps}{prev && <span className="block text-[10px]"><Diff value={last.reps - prev.reps} unit="" /></span>}</>} />
+            <Mini label={tr('Anterior')} value={isW ? fmtKg(prev?.topKg) : prev ? `${prev.topReps}` : '—'} />
+            <Mini label={tr('Atual')} value={isW ? fmtKg(last.topKg) : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`} strong />
+            <Mini label={tr('Diferença')} value={isW ? <Diff value={prev && last.topKg != null && prev.topKg != null ? last.topKg - prev.topKg : null} /> : <Diff value={prev ? last.topReps - prev.topReps : null} unit={ex.tracking === 'time' ? 's' : tr('reps')} />} />
+            <Mini label={tr('Reps totais')} value={<>{last.reps}{prev && <span className="block text-[10px]"><Diff value={last.reps - prev.reps} unit="" /></span>}</>} />
           </div>
-        ) : <p className="mt-2 text-sm text-mist-400">Sem registros ainda.</p>}
+        ) : <p className="mt-2 text-sm text-mist-400">{tr('Sem registros ainda.')}</p>}
       </button>
 
       {rec && rec.kind !== 'none' && (
@@ -106,13 +110,13 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
                     <Line type="monotone" dataKey="e1rm" name="1RM estimado (kg)" stroke="#f08cc0" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                   </>
                 ) : (
-                  <Line type="monotone" dataKey="reps" name={ex.tracking === 'time' ? 'Segundos' : 'Reps'} stroke="#a66cff" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="reps" name={ex.tracking === 'time' ? 'Segundos' : tr('Reps')} stroke="#a66cff" strokeWidth={2.5} dot={{ r: 3 }} />
                 )}
               </LineChart>
             </ResponsiveContainer>
           </div>
           <table className="mt-3 w-full text-left text-xs">
-            <thead className="text-mist-400"><tr><th className="py-1">Data</th><th>Sem.</th><th>{isW ? 'Carga máx.' : 'Melhor'}</th><th>Média</th><th>Reps</th></tr></thead>
+            <thead className="text-mist-400"><tr><th className="py-1">{tr('Data')}</th><th>{tr('Sem.')}</th><th>{isW ? tr('Carga máx.') : 'Melhor'}</th><th>{tr('Média')}</th><th>{tr('Reps')}</th></tr></thead>
             <tbody>
               {[...hist].reverse().map((p) => (
                 <tr key={p.sessionId} className="border-t border-ink-700/60">
@@ -122,7 +126,7 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
               ))}
             </tbody>
           </table>
-          {isW && pr.maxKg != null && <p className="mt-2 text-xs text-mist-400">Recorde: <b className="text-pink-brand">{fmtKg(pr.maxKg)} × {pr.maxKgReps}</b>{pr.maxKgDate && ` em ${fmtDate(pr.maxKgDate)}`}</p>}
+          {isW && pr.maxKg != null && <p className="mt-2 text-xs text-mist-400">{tr('Recorde:')} <b className="text-pink-brand">{fmtKg(pr.maxKg)} × {pr.maxKgReps}</b>{pr.maxKgDate && ` em ${fmtDate(pr.maxKgDate)}`}</p>}
         </div>
       )}
     </div>

@@ -1,77 +1,79 @@
 # HYBRID STRENGTH – WOMEN
 **Strength. Shape. Performance.**
 
-Web app (PWA) de treino de força e acompanhamento de evolução, 100% em português (pt-BR), para uma atleta e o(a) treinador(a).
+Web app (PWA) de treino de força para treinadores e suas clientes — em **português e inglês**.
+A cliente abre um link no navegador (iPhone, Android ou computador), cria o login e já começa a treinar.
 
-- **Stack:** React + TypeScript + Vite · Tailwind CSS v4 · Supabase (Auth + PostgreSQL + Storage) com Row Level Security · Recharts · PWA instalável (vite-plugin-pwa).
-- **Programa:** 3 dias/semana (Seg: Inferiores A · Qua: Inferiores B · Sex: Corpo Inteiro), 8 semanas, modelo RIR 3 → 2–3 → 2 → 1–2. Exercícios, séries, reps e descansos exatamente como especificado.
+## O que o app faz
 
-## Funcionalidades
+**Cliente / atleta**
+- Programa de 8 semanas (Seg: Inferiores A · Qua: Inferiores B · Sex: Corpo Inteiro), modelo RIR 3 → 2–3 → 2 → 1–2.
+- Registro de treino: carga e repetições por série, ✓ por série, cronômetro de descanso, desempenho anterior, salvamento automático (funciona sem sinal e sobrevive a fechar o app).
+- Sugestão de aumento de carga — só aplica depois que ela confirma.
+- **Trocar ou adicionar exercícios** no plano (alternativas do mesmo músculo); o treinador vê e aprova.
+- **Biblioteca com 200 exercícios** com fotos: 100 de academia + 100 de peso corporal, funcional e em casa — técnica, músculos e erros comuns.
+- **Coach IA**: meta de água pelo peso, objetivo e dia de treino, com lembretes no app; dicas personalizadas; perguntas à IA (na versão aberta pelo Claude).
+- Corpo: peso, cintura, quadril, coxa, fotos privadas, gráficos e comparações semanais/mensais. Mapa muscular e recuperação.
+- **Mensagens**: chat com o treinador e mural de avisos.
 
-| Atleta | Treinador(a) |
-|---|---|
-| Painel: semana atual (1–8), adesão semanal, próximo treino, total de treinos, peso atual, destaques de força, recado do treinador | Lista de atletas e relatório semanal (adesão, cargas semana × semana anterior, exercícios estagnados, medidas, observações da atleta), imprimível |
-| Registro de treino: carga (kg) e reps por série, ✓ por série, prescrição visível, cronômetro de descanso automático, desempenho anterior, salvamento automático (sobrevive a refresh/fechar o app/sem sinal), edição antes de finalizar, reabrir treino finalizado | Histórico completo de treinos e séries |
-| Progressão: sugestão de aumento de carga quando atinge o topo da faixa com técnica boa e RIR da semana — **só aplica após confirmação** | Gráficos de evolução e recordes |
-| Evolução de força: carga anterior/atual/diferença, reps, recordes pessoais, 1RM estimado, gráficos | Medidas corporais (somente leitura) |
-| Corpo: peso, cintura, quadril, coxa, foto opcional (privada), gráficos, comparação semanal e mensal | Editor do programa: trocar exercício, séries, reps, descanso, carga planejada, observação, ordem, dia da semana, data de início |
-| Biblioteca de exercícios: imagens de posição inicial/final, explicação, execução correta, músculos, erros comuns, seu desempenho | Notas de coaching (a atleta vê no painel) |
+**Treinador**
+- **Link de convite**: quem cria a conta pelo link entra automaticamente na sua lista (botão de WhatsApp incluso).
+- Relatório semanal, histórico, evolução, medidas, editor do programa, notas, chat por cliente e mural de avisos.
 
-**Imagens dos exercícios:** fotos de domínio público (licença Unlicense) do projeto [free-exercise-db](https://github.com/yuhonas/free-exercise-db), mostrando o exercício correto em posição inicial e final. Para o Agachamento Búlgaro não havia foto fiel (pé de trás no banco), então foi usada uma **ilustração** própria, marcada como “Ilustração”.
+**Idioma:** português ou inglês, escolhido por cada pessoa no Perfil (e na tela de login).
 
-## Segurança
-
-- Toda conta nova é criada como **atleta**; o papel não pode ser escolhido nem alterado pelo app. O treinador é promovido via SQL.
-- RLS em todas as tabelas: a atleta só vê os próprios dados; o treinador só vê atletas vinculadas a ele; usuários anônimos não acessam nada.
-- Fotos de progresso em bucket **privado**, acessadas só por URLs assinadas temporárias.
-- Coberto por testes de integração com JWTs reais (`tests/db.integration.test.ts`).
+**Segurança:** banco privado com Row Level Security — cada cliente só vê os próprios dados; cada treinador só vê as clientes vinculadas a ele. Coberto por testes automáticos.
 
 ---
 
-## Publicar (deploy) — passo a passo
+## Publicar com link próprio (gratuito) — ~10 minutos
 
-### 1. Supabase (banco + login)
-1. Crie um projeto gratuito em <https://supabase.com> (região **South America (São Paulo)** é a mais rápida para o Brasil).
-2. Aplique o banco — escolha **uma** opção:
-   - **SQL Editor:** cole e execute, nesta ordem, `supabase/migrations/20261113000000_schema.sql` e depois `supabase/migrations/20261113000001_exercise_library.sql`.
-   - **CLI:** `npx supabase link --project-ref SEU_REF && npx supabase db push`
-3. **Authentication → URL Configuration:** em *Site URL* coloque a URL final do app (ex.: `https://hybrid-strength.vercel.app`).
-4. Copie em **Project Settings → API** a *Project URL* e a chave *anon/publishable*.
+### 1. Banco de dados e login — Supabase
+1. Crie uma conta em <https://supabase.com> → **New project** (região *South America (São Paulo)*).
+2. Abra **SQL Editor** → **New query** → cole todo o conteúdo de [`supabase/setup_all.sql`](supabase/setup_all.sql) → **Run**.
+3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email** (assim a cliente entra direto, sem esperar e-mail; o envio de e-mails gratuito do Supabase é limitado).
+4. **Project Settings → API**: copie a **Project URL** e a chave **anon / publishable**.
 
-### 2. Hospedagem (HTTPS)
-**Vercel** (recomendado): importe o repositório → *Root Directory* = `hybrid-strength` → Framework *Vite* → adicione as variáveis:
-```
-VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-VITE_SUPABASE_ANON_KEY=sua-chave-anon
-```
-→ Deploy. (`vercel.json` já faz o roteamento SPA.)
-**Netlify** também funciona: base `hybrid-strength`, build `npm run build`, publish `dist` (o `public/_redirects` já está incluído).
+### 2. Hospedagem — Vercel
+1. Crie uma conta em <https://vercel.com> com **Continue with GitHub**.
+2. **Add New → Project** → importe o repositório `robmariano-tech/awesome` (branch `claude/hybrid-strength-women-app-76qv78`).
+3. **Root Directory**: `hybrid-strength` · Framework: **Vite**.
+4. **Environment Variables**:
+   ```
+   VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+   VITE_SUPABASE_ANON_KEY=sua-chave-anon
+   ```
+5. **Deploy**. O link fica algo como `https://hybrid-strength.vercel.app`.
+6. Volte ao Supabase → **Authentication → URL Configuration** → *Site URL* = o link da Vercel.
 
-### 3. Criar as contas e vincular
-1. Abra o link do app: a atleta e o treinador clicam em **Criar conta** (cada um com seu e-mail).
-2. No Supabase → SQL Editor, edite os e-mails em `supabase/setup.sql` e execute (promove o treinador, vincula a atleta, define idade 27 e altura 160 cm — o peso **não** é inventado; ela registra no app).
-3. Recomendado: desative novos cadastros em *Authentication → Sign In / Providers → Allow new users to sign up*.
+### 3. Começar a usar
+1. **Você cria a primeira conta no app** — a primeira conta de uma instalação nova vira automaticamente o **treinador**.
+2. No painel, em **Convide clientes**, copie o link (ou envie pelo WhatsApp).
+3. A cliente abre o link, cria o login e já cai no programa dela, vinculada a você.
 
-### 4. Instalar no celular
-- **iPhone:** Safari → Compartilhar → *Adicionar à Tela de Início*.
-- **Android:** Chrome → ⋮ → *Instalar app*.
+> Instalar no celular: iPhone → Safari → Compartilhar → *Adicionar à Tela de Início*. Android → Chrome → ⋮ → *Instalar app*.
 
 ---
 
-## Desenvolvimento local
+## Versão no Claude (alternativa)
+`npm run build -- --mode artifact` gera a mesma interface usando login e banco do claude.ai (uma atleta por página, compartilhada como *Editor*).
+
+## Desenvolvimento
 
 ```bash
 cd hybrid-strength
 npm install
 npx supabase start            # Postgres + Auth + Storage locais (Docker)
-cp .env.example .env.local    # use a URL/anon key que o comando acima mostra
+cp .env.example .env.local    # URL/anon key que o comando acima mostra
 npm run dev
 ```
 
 ### Testes
 ```bash
-npm test            # lógica de progressão (unitário)
-npm run test:db     # auth, persistência e RLS contra o Supabase local
+npm test            # lógica: progressão, músculos, água, traduções
+npm run test:db     # auth, persistência e segurança (RLS) contra o Supabase local
 npm run dev &       # depois:
-npm run test:e2e    # fluxo completo no navegador (iPhone, Android, desktop)
+npm run test:e2e    # fluxo completo no navegador (iPhone, Android, desktop), incluindo convite e chat
 ```
+
+Imagens dos exercícios: fotos de domínio público do projeto [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense); o agachamento búlgaro usa ilustração própria.

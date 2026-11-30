@@ -1,20 +1,23 @@
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from 'lucide-react'
+import { exName } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { alertDialog, confirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox, Section } from '../../components/ui'
 import {
+  acknowledgeAthleteChange,
   addProgramExercise, deleteProgramExercise, updateProgram, updateProgramDay, updateProgramExercise,
 } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
-import { WEEKDAYS_PT } from '../../lib/progression'
+import { WEEKDAYS_PT, weekdayName } from '../../lib/progression'
 import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramDay, type ProgramExercise } from '../../lib/types'
+import { tr } from '../../lib/i18n'
 
 export function ProgramEditor() {
   const { data, setData } = useAthleteData()
   const [err, setErr] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const d = data!
-  if (!d.program) return <ErrorBox message="Sem programa ativo." />
+  if (!d.program) return <ErrorBox message={tr('Sem programa ativo.')} />
   const program = d.program
   const days = [...d.days].sort((a, b) => a.position - b.position)
 
@@ -26,12 +29,12 @@ export function ProgramEditor() {
 
   return (
     <div className="animate-in">
-      <h1 className="h-display mb-4 text-2xl font-semibold">Editar programa</h1>
+      <h1 className="h-display mb-4 text-2xl font-semibold">{tr('Editar programa')}</h1>
       {err && <div className="mb-4"><ErrorBox message={err} /></div>}
 
       <div className="card grid gap-3 p-4 md:grid-cols-2">
         <div>
-          <label className="label" htmlFor="pname">Nome do programa</label>
+          <label className="label" htmlFor="pname">{tr('Nome do programa')}</label>
           <input id="pname" className="input" defaultValue={program.name}
             onBlur={(e) => e.target.value !== program.name && run('prog', async () => {
               await updateProgram(program.id, { name: e.target.value })
@@ -39,14 +42,14 @@ export function ProgramEditor() {
             })} />
         </div>
         <div>
-          <label className="label" htmlFor="pstart">Data de início (semana 1)</label>
+          <label className="label" htmlFor="pstart">{tr('Data de início (semana 1)')}</label>
           <input id="pstart" type="date" className="input" defaultValue={program.start_date}
             onChange={(e) => e.target.value && run('prog', async () => {
               await updateProgram(program.id, { start_date: e.target.value })
               setData((x) => ({ ...x, program: { ...x.program!, start_date: e.target.value } }))
             })} />
         </div>
-        {saved === 'prog' && <p className="text-xs text-ok md:col-span-2">✓ Salvo</p>}
+        {saved === 'prog' && <p className="text-xs text-ok md:col-span-2">{tr('✓ Salvo')}</p>}
       </div>
 
       {days.map((day) => <DayEditor key={day.id} day={day} run={run} saved={saved} />)}
@@ -79,15 +82,15 @@ function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: 
     <Section title={`Dia ${day.position}`}>
       <div className="card space-y-4 p-4">
         <div className="grid gap-3 md:grid-cols-3">
-          <div><label className="label">Nome</label><input className="input" defaultValue={day.name} onBlur={(e) => e.target.value !== day.name && patchDay({ name: e.target.value })} /></div>
-          <div><label className="label">Foco</label><input className="input" defaultValue={day.focus} onBlur={(e) => e.target.value !== day.focus && patchDay({ focus: e.target.value })} /></div>
-          <div><label className="label">Dia da semana</label>
+          <div><label className="label">{tr('Nome')}</label><input className="input" defaultValue={tr(day.name)} onBlur={(e) => e.target.value !== day.name && patchDay({ name: e.target.value })} /></div>
+          <div><label className="label">{tr('Foco')}</label><input className="input" defaultValue={tr(day.focus)} onBlur={(e) => e.target.value !== day.focus && patchDay({ focus: e.target.value })} /></div>
+          <div><label className="label">{tr('Dia da semana')}</label>
             <select className="input" value={day.weekday} onChange={(e) => patchDay({ weekday: Number(e.target.value) })}>
-              {WEEKDAYS_PT.map((w, i) => <option key={i} value={i}>{w}</option>)}
+              {WEEKDAYS_PT.map((_, i) => <option key={i} value={i}>{weekdayName(i)}</option>)}
             </select>
           </div>
         </div>
-        {saved === `day-${day.id}` && <p className="text-xs text-ok">✓ Salvo</p>}
+        {saved === `day-${day.id}` && <p className="text-xs text-ok">{tr('✓ Salvo')}</p>}
 
         <div className="space-y-3">
           {pes.map((pe, i) => (
@@ -96,8 +99,8 @@ function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: 
         </div>
 
         <div className="flex gap-2">
-          <select className="input" value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Adicionar exercício">
-            <option value="">+ Adicionar exercício…</option>
+          <select className="input" value={adding} onChange={(e) => setAdding(e.target.value)} aria-label={tr('Adicionar exercício')}>
+            <option value="">{tr('+ Adicionar exercício…')}</option>
             <ExerciseOptions exercises={data!.exercises} />
           </select>
           <button className="btn btn-ghost px-4" disabled={!adding} onClick={() => run(`day-${day.id}`, async () => {
@@ -133,7 +136,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
     <div>
       <label className="label !text-[10px]">{label}</label>
       <div className="relative">
-        <input inputMode="decimal" className="input !min-h-11 !px-3 text-center" value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^\d,.]/g, '') })} aria-label={`${label} ${ex?.name_pt}`} />
+        <input inputMode="decimal" className="input !min-h-11 !px-3 text-center" value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^\d,.]/g, '') })} aria-label={`${label} ${ex ? exName(ex) : ''}`} />
         {suffix && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-mist-400">{suffix}</span>}
       </div>
     </div>
@@ -143,7 +146,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
     const sets = Number(f.sets), rmin = Number(f.reps_min), rmax = Number(f.reps_max), rest = Number(f.rest_seconds)
     const load = f.target_load_kg.trim() === '' ? null : Number(f.target_load_kg.replace(',', '.'))
     if (!(sets >= 1 && sets <= 10) || !(rmin >= 1) || !(rmax >= rmin) || !(rest >= 0 && rest <= 600) || (load != null && !(load >= 0))) {
-      void alertDialog('Valores inválidos: séries 1–10, reps mín ≤ máx, descanso 0–600 s.'); return
+      void alertDialog(tr('Valores inválidos: séries 1–10, reps mín ≤ máx, descanso 0–600 s.')); return
     }
     await run(`pe-${pe.id}`, async () => {
       const row = await updateProgramExercise(pe.id, { exercise_id: f.exercise_id, sets, reps_min: rmin, reps_max: rmax, rest_seconds: rest, target_load_kg: load, per_side: f.per_side, coach_notes: f.coach_notes })
@@ -152,32 +155,45 @@ function PERow({ pe, first, last, onMove, run, saved }: {
   }
 
   return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-950/40 p-3">
+    <div className={`rounded-2xl border bg-ink-950/40 p-3 ${pe.athlete_change ? 'border-warn/50' : 'border-ink-700'}`}>
+      {pe.athlete_change && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">
+          <span className="flex-1">
+            {pe.athlete_change === 'swapped'
+              ? tr('A atleta trocou {from} por este exercício.', { from: pe.original_exercise_id ? (exerciseById(pe.original_exercise_id) ? exName(exerciseById(pe.original_exercise_id)!) : '—') : '—' })
+              : tr('A atleta adicionou este exercício.')}
+          </span>
+          <button className="rounded-lg bg-warn/20 px-2.5 py-1.5 font-semibold" onClick={() => run(`pe-${pe.id}`, async () => {
+            await acknowledgeAthleteChange(pe.id)
+            setData((x) => ({ ...x, programExercises: x.programExercises.map((p) => (p.id === pe.id ? { ...p, athlete_change: null, original_exercise_id: null } : p)) }))
+          })}>{tr('Aprovar')}</button>
+        </div>
+      )}
       <div className="flex items-center gap-2">
-        <select className="input !min-h-11 flex-1 font-medium" value={f.exercise_id} onChange={(e) => setF({ ...f, exercise_id: e.target.value })} aria-label="Exercício">
+        <select className="input !min-h-11 flex-1 font-medium" value={f.exercise_id} onChange={(e) => setF({ ...f, exercise_id: e.target.value })} aria-label={tr('Exercício')}>
           <ExerciseOptions exercises={data!.exercises} />
         </select>
-        <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={first} onClick={() => onMove(-1)} aria-label="Subir"><ArrowUp className="h-4 w-4" /></button>
-        <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={last} onClick={() => onMove(1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></button>
+        <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={first} onClick={() => onMove(-1)} aria-label={tr('Subir')}><ArrowUp className="h-4 w-4" /></button>
+        <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={last} onClick={() => onMove(1)} aria-label={tr('Descer')}><ArrowDown className="h-4 w-4" /></button>
       </div>
       <div className="mt-3 grid grid-cols-5 gap-2">
-        {num('sets', 'Séries')}
-        {num('reps_min', ex?.tracking === 'time' ? 'Seg mín' : 'Reps mín')}
-        {num('reps_max', ex?.tracking === 'time' ? 'Seg máx' : 'Reps máx')}
+        {num('sets', tr('Séries'))}
+        {num('reps_min', ex?.tracking === 'time' ? tr('Seg mín') : tr('Reps mín'))}
+        {num('reps_max', ex?.tracking === 'time' ? tr('Seg máx') : tr('Reps máx'))}
         {num('rest_seconds', 'Desc.', 's')}
-        {num('target_load_kg', 'Carga', 'kg')}
+        {num('target_load_kg', tr('Carga'), 'kg')}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-mist-300">
-          <input type="checkbox" checked={f.per_side} onChange={(e) => setF({ ...f, per_side: e.target.checked })} className="h-5 w-5 accent-violet-500" /> Cada lado
+          <input type="checkbox" checked={f.per_side} onChange={(e) => setF({ ...f, per_side: e.target.checked })} className="h-5 w-5 accent-violet-500" /> {tr('Cada lado')}
         </label>
-        <input className="input !min-h-10 flex-1 text-sm" placeholder="Observação para a atleta" value={f.coach_notes} onChange={(e) => setF({ ...f, coach_notes: e.target.value })} aria-label="Observação" />
+        <input className="input !min-h-10 flex-1 text-sm" placeholder={tr('Observação para a atleta')} value={f.coach_notes} onChange={(e) => setF({ ...f, coach_notes: e.target.value })} aria-label={tr('Observação')} />
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <button className="btn btn-primary min-h-10 flex-1 text-sm" disabled={!dirty} onClick={save}><Check className="h-4 w-4" /> Salvar</button>
-        {saved && <span className="text-xs text-ok">✓ Salvo</span>}
-        <button className="btn btn-danger min-h-10 px-3" aria-label="Remover exercício" onClick={async () => {
-          if (!(await confirmDialog(hasLogs ? 'Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?' : 'Remover exercício do treino?', 'Remover'))) return
+        <button className="btn btn-primary min-h-10 flex-1 text-sm" disabled={!dirty} onClick={save}><Check className="h-4 w-4" /> {tr('Salvar')}</button>
+        {saved && <span className="text-xs text-ok">{tr('✓ Salvo')}</span>}
+        <button className="btn btn-danger min-h-10 px-3" aria-label={tr('Remover exercício')} onClick={async () => {
+          if (!(await confirmDialog(hasLogs ? tr('Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?') : tr('Remover exercício do treino?'), 'Remover'))) return
           await run(`pe-${pe.id}`, async () => {
             await deleteProgramExercise(pe.id)
             setData((x) => ({ ...x, programExercises: x.programExercises.filter((p) => p.id !== pe.id), sets: x.sets.filter((s) => s.program_exercise_id !== pe.id) }))
@@ -194,11 +210,11 @@ function ExerciseOptions({ exercises }: { exercises: Exercise[] }) {
   return (
     <>
       {cats.map((c) => {
-        const list = exercises.filter((e) => (e.category ?? 'gym') === c).sort((a, b) => a.name_pt.localeCompare(b.name_pt, 'pt-BR'))
+        const list = exercises.filter((e) => (e.category ?? 'gym') === c).sort((a, b) => exName(a).localeCompare(exName(b)))
         if (!list.length) return null
         return (
-          <optgroup key={c} label={`${CATEGORY_LABEL[c]} (${list.length})`}>
-            {list.map((e) => <option key={e.id} value={e.id}>{e.name_pt}</option>)}
+          <optgroup key={c} label={`${tr(CATEGORY_LABEL[c])} (${list.length})`}>
+            {list.map((e) => <option key={e.id} value={e.id}>{exName(e)}</option>)}
           </optgroup>
         )
       })}

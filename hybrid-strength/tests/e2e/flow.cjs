@@ -23,9 +23,16 @@ async function signup(page, u) {
 }
 
 ;(async () => {
+  // a fresh install makes its first account the coach — make sure one exists first
+  {
+    const { createClient } = require('@supabase/supabase-js')
+    const sb = createClient(process.env.SUPABASE_URL || 'http://127.0.0.1:54321', process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0', { auth: { persistSession: false } })
+    await sb.auth.signUp({ email: `bootstrap-${stamp}@test.dev`, password: 'senha-forte-123' })
+  }
   const browser = await chromium.launch()
   const errors = []
   const ctx = await browser.newContext({ ...devices['iPhone 13'] })
+  await ctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push(m.text()) })
@@ -136,6 +143,7 @@ async function signup(page, u) {
   log('exercise pages')
 
   // 7. Body measurements
+  await page.getByRole('navigation').getByRole('link', { name: 'Progresso' }).click()
   await page.getByRole('link', { name: 'Corpo', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.getByLabel('Data').fill('2026-10-30')
@@ -156,7 +164,7 @@ async function signup(page, u) {
   await page.getByText('63,1 kg', { exact: true }).first().waitFor()
 
   // 8. Dashboard reflects data
-  await page.getByRole('link', { name: 'Início' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Início' }).click()
   await page.getByText('63,1 kg').first().waitFor()
   await page.getByText('Seu corpo nesta semana').waitFor()
   await page.getByText('dias desde o último treino').waitFor()
@@ -165,7 +173,7 @@ async function signup(page, u) {
   await page.getByText(/Glúteos: 6 de [0-9,]+ séries/).waitFor()
   log('dashboard muscle map: glutes 6 sets done this week + recovery')
   await page.screenshot({ path: `${OUT}/09-dashboard-dados.png`, fullPage: true })
-  await page.getByRole('link', { name: 'Evolução' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Progresso' }).click()
   await page.getByText('Evolução de força').waitFor()
   await page.getByRole('button', { name: /Elevação Pélvica/ }).click()
   await page.screenshot({ path: `${OUT}/10-evolucao.png`, fullPage: true })
@@ -173,13 +181,44 @@ async function signup(page, u) {
 
   // 9. Coach
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 } })
+  await cctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
   const cp = await cctx.newPage()
   cp.on('pageerror', (e) => errors.push(String(e)))
   await signup(cp, coach)
   await cp.getByText('Olá,').waitFor()
-  sql(`select public.promote_to_coach('${coach.email}'); select public.link_athlete('${athlete.email}', '${coach.email}');`)
+  sql(`select public.promote_to_coach('${coach.email}');`)
   await cp.reload()
   await cp.getByText('Painel do treinador').waitFor()
+  // invite link: the existing athlete opens it while signed in and joins this coach
+  await cp.getByText('Convide clientes').waitFor()
+  const invite = (await cp.getByTestId('invite-link').textContent()).trim()
+  assert.match(invite, /\?convite=[0-9a-f]{10}$/)
+  await page.goto(invite)
+  await page.getByText('Semana atual').waitFor()
+  await cp.reload()
+  await cp.getByText(athlete.name).waitFor()
+  log('existing athlete joined the coach through the invite link')
+  // a brand-new client signs up through the link (no SQL)
+  const nctx = await browser.newContext({ ...devices['Pixel 7'] })
+  await nctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
+  const np = await nctx.newPage()
+  await np.goto(invite)
+  await np.getByText('Você recebeu um convite do seu treinador', { exact: false }).waitFor()
+  await np.getByLabel('Nome').fill('Cliente Nova')
+  await np.getByLabel('E-mail').fill(`nova-${stamp}@test.dev`)
+  await np.getByLabel('Senha').fill('senha-forte-123')
+  await np.getByRole('button', { name: 'Criar conta' }).click()
+  await np.getByText('Semana atual').waitFor()
+  await np.getByRole('navigation').getByRole('link', { name: 'Mensagens' }).click()
+  await np.getByLabel('Mensagem').fill('Oi coach, acabei de entrar!')
+  await np.getByRole('button', { name: 'Enviar' }).click()
+  await np.getByText('Oi coach, acabei de entrar!').waitFor()
+  await np.screenshot({ path: `${OUT}/15-cliente-convite.png` })
+  await cp.reload()
+  await cp.getByText('Cliente Nova').waitFor()
+  await cp.getByLabel('1 mensagens não lidas').waitFor()
+  log('new client signed up via invite link, sent a message; coach sees her + unread badge')
+  await cp.screenshot({ path: `${OUT}/16-coach-convite.png` })
   await cp.getByText(athlete.name).click()
   await cp.getByText('Relatório semanal').waitFor()
   await cp.getByText('Me senti forte hoje!').waitFor()
@@ -222,12 +261,14 @@ async function signup(page, u) {
 
   // 10. Desktop screenshot of athlete
   const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: await ctx.storageState() })
+  await dctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
   const dp = await dctx.newPage()
   await dp.goto(BASE)
   await dp.getByText('Semana atual').waitFor()
   await dp.screenshot({ path: `${OUT}/13-desktop.png` })
   // Android viewport
   const actx = await browser.newContext({ ...devices['Pixel 7'], storageState: await ctx.storageState() })
+  await actx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
   const ap = await actx.newPage()
   await ap.goto(`${BASE}/treinos`)
   await ap.getByText('Meu programa').waitFor()

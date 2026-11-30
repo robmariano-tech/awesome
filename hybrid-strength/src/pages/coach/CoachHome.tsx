@@ -1,11 +1,13 @@
-import { ChevronRight, Share2, UserPlus } from 'lucide-react'
+import { Check, ChevronRight, Copy, MessageCircle, RefreshCw, Share2, UserPlus } from 'lucide-react'
+import { unreadFor, useMessages } from '../Messages'
 import { IS_ARTIFACT } from '../../lib/storage'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { Empty, ErrorBox, PageHeader, Spinner } from '../../components/ui'
-import { listMyAthletes } from '../../lib/api'
+import { getInviteCode, listMyAthletes, resetInviteCode } from '../../lib/api'
 import type { AthleteProfile, Profile } from '../../lib/types'
+import { tr } from '../../lib/i18n'
 
 export function CoachHome() {
   const { profile } = useAuth()
@@ -19,22 +21,22 @@ export function CoachHome() {
   if (!list) return <Spinner />
   return (
     <div className="animate-in">
-      <PageHeader title="Painel do treinador" subtitle={`Olá, ${profile?.full_name?.split(' ')[0] ?? ''}. Acompanhe suas atletas.`} />
+      <PageHeader title={tr('Painel do treinador')} subtitle={tr('Olá, {name}. Acompanhe suas atletas.', { name: profile?.full_name?.split(' ')[0] ?? '' })} />
       {IS_ARTIFACT && list.some((x) => x.pending) && (
         <div className="card-glow mb-4 p-5">
-          <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">Convide sua atleta</p></div>
+          <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">{tr('Convide sua atleta')}</p></div>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-mist-300">
-            <li>Toque no botão <b className="text-white">Compartilhar</b> (no topo desta página do Claude).</li>
-            <li>Adicione o e-mail dela com a permissão <b className="text-white">Editor</b>. Não ative o link público.</li>
-            <li>Ela cria uma conta Claude gratuita com esse e-mail e abre este mesmo link.</li>
+            <li>{tr('Toque no botão')} <b className="text-white">{tr('Compartilhar')}</b> {tr('(no topo desta página do Claude).')}</li>
+            <li>{tr('Adicione o e-mail dela com a permissão')} <b className="text-white">{tr('Editor')}</b>{tr('. Não ative o link público.')}</li>
+            <li>{tr('Ela cria uma conta Claude gratuita com esse e-mail e abre este mesmo link.')}</li>
           </ol>
-          <p className="mt-3 text-xs text-mist-400">Quando ela entrar pela primeira vez, o painel dela é ativado. Enquanto isso, você já pode revisar e ajustar o programa abaixo.</p>
+          <p className="mt-3 text-xs text-mist-400">{tr('Quando ela entrar pela primeira vez, o painel dela é ativado. Enquanto isso, você já pode revisar e ajustar o programa abaixo.')}</p>
         </div>
       )}
+      {!IS_ARTIFACT && <InviteCard />}
       {list.length === 0 ? (
-        <Empty icon={<UserPlus className="h-7 w-7" />} title="Nenhuma atleta vinculada">
-          Peça para a atleta criar a conta no app e depois vincule-a no Supabase (SQL Editor):<br />
-          <code className="mt-2 block rounded-lg bg-ink-950 p-2 text-left text-xs">select public.link_athlete('email-da-atleta', 'seu-email');</code>
+        <Empty icon={<UserPlus className="h-7 w-7" />} title={tr('Nenhuma atleta vinculada')}>
+          {tr('Envie o seu link de convite: quem criar a conta por ele entra automaticamente na sua lista.')}
         </Empty>
       ) : (
         <div className="space-y-3">
@@ -45,15 +47,55 @@ export function CoachHome() {
               </div>
               <div className="flex-1">
                 <p className="font-semibold">{p.full_name}</p>
-                {pending && <p className="text-xs text-warn">Aguardando o primeiro acesso dela</p>}
+                {pending && <p className="text-xs text-warn">{tr('Aguardando o primeiro acesso dela')}</p>}
                 <p className="text-xs text-mist-400">
-                  {[athlete.age && `${athlete.age} anos`, athlete.height_cm && `${athlete.height_cm} cm`, athlete.training_level].filter(Boolean).join(' · ')}
+                  {[athlete.age && tr('{n} anos', { n: athlete.age }), athlete.height_cm && `${athlete.height_cm} cm`, athlete.training_level && tr(athlete.training_level)].filter(Boolean).join(' · ')}
                 </p>
               </div>
+              <UnreadBadge athleteId={athlete.id} />
               <ChevronRight className="h-5 w-5 text-mist-400" />
             </Link>
           ))}
         </div>
+      )}
+    </div>
+  )
+}
+
+function UnreadBadge({ athleteId }: { athleteId: string }) {
+  const { msgs } = useMessages(athleteId)
+  const n = unreadFor(msgs, 'coach')
+  if (!n) return null
+  return <span className="flex items-center gap-1 rounded-full bg-pink-brand px-2 py-0.5 text-xs font-bold text-ink-950" aria-label={tr('{n} mensagens não lidas', { n })}><MessageCircle className="h-3.5 w-3.5" />{n}</span>
+}
+
+/** Personal invite link: clients who sign up through it are linked to this coach. */
+function InviteCard() {
+  const [code, setCode] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => { getInviteCode().then(setCode).catch((e) => setErr(String(e?.message ?? e))) }, [])
+  const link = code ? `${window.location.origin}/?convite=${code}` : ''
+  const msg = tr('Oi! Este é o seu app de treino HYBRID STRENGTH. Crie sua conta por este link para acessar seu programa: {link}', { link })
+  return (
+    <div className="card-glow mb-4 p-5">
+      <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">{tr('Convide clientes')}</p></div>
+      <p className="mt-1 text-sm text-mist-300">{tr('Envie este link. A cliente cria o login (e-mail e senha) e já entra vinculada a você, com o programa de 8 semanas pronto.')}</p>
+      {err && <p className="mt-2 text-sm text-red-200">{err}</p>}
+      {code && (
+        <>
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-black/30 p-2">
+            <code className="min-w-0 flex-1 truncate text-xs text-mist-100" data-testid="invite-link">{link}</code>
+            <button className="btn btn-ghost min-h-9 px-3 text-xs" onClick={async () => {
+              try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setErr(tr('Não foi possível copiar. Selecione o link e copie manualmente.')) }
+            }}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? tr('Copiado') : tr('Copiar')}</button>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <a className="btn btn-primary min-h-10 flex-1 text-sm" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">{tr('Enviar no WhatsApp')}</a>
+            <button className="btn btn-ghost min-h-10 px-3 text-xs" title={tr('Gerar novo link (o antigo deixa de funcionar)')} aria-label={tr('Gerar novo link')}
+              onClick={async () => { try { setCode(await resetInviteCode()) } catch (e) { setErr(String((e as Error).message)) } }}><RefreshCw className="h-4 w-4" /></button>
+          </div>
+        </>
       )}
     </div>
   )

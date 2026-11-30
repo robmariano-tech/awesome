@@ -15,7 +15,10 @@ export interface AthleteProfile {
   training_level: string | null
   injuries: string | null
   goal: string | null
+  goal_type?: GoalType | null
 }
+
+export type GoalType = 'lose_fat' | 'gain_muscle' | 'recomp' | 'performance'
 
 export type Tracking = 'weight' | 'bodyweight' | 'time'
 export type ExerciseCategory = 'gym' | 'bodyweight' | 'functional' | 'home'
@@ -41,6 +44,17 @@ export interface Exercise {
   load_increment_kg: number
   category?: ExerciseCategory
   level?: string
+  /** English version of the text fields (library data) */
+  en?: {
+    name: string
+    description: string
+    technique: string[]
+    common_mistakes: string[]
+    muscles_primary: string[]
+    muscles_secondary: string[]
+    equipment: string
+    level?: string
+  }
 }
 
 export interface Program {
@@ -84,6 +98,9 @@ export interface ProgramExercise {
   rest_seconds: number
   target_load_kg: number | null
   coach_notes: string
+  /** Set when the athlete changed the coach's plan */
+  athlete_change?: 'swapped' | 'added' | null
+  original_exercise_id?: string | null
 }
 
 export interface WorkoutSession {
@@ -142,6 +159,31 @@ export interface CoachNote {
   created_at: string
 }
 
+export interface ChatMessage {
+  id: string
+  athlete_id: string
+  sender: 'coach' | 'athlete'
+  body: string
+  created_at: string
+  read_at: string | null
+}
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  pinned: boolean
+  created_at: string
+}
+
+export interface WaterLog {
+  id: string
+  athlete_id: string
+  day: string
+  ml: number
+  updated_at?: string
+}
+
 /** Everything about one athlete that the screens need. */
 export interface AthleteData {
   athleteId: string
@@ -157,4 +199,5 @@ export interface AthleteData {
   feedback: ExerciseFeedback[]
   measurements: BodyMeasurement[]
   notes: CoachNote[]
+  water: WaterLog[]
 }

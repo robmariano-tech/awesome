@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MuscleKey } from '../lib/muscles'
+import { tr } from '../lib/i18n'
 
 const BASE = '#2a2236'
 const NEUTRAL = '#3a3048'
@@ -77,7 +78,7 @@ function Back({ values, onSelect }: { values: Partial<Record<MuscleKey, number>>
 
 export function MuscleMap({ values, onSelect, className = '' }: { values: Partial<Record<MuscleKey, number>>; onSelect?: (k: MuscleKey) => void; className?: string }) {
   return (
-    <svg viewBox="0 0 420 400" className={className} role="img" aria-label="Mapa muscular (frente e costas)">
+    <svg viewBox="0 0 420 400" className={className} role="img" aria-label={tr('Mapa muscular (frente e costas)')}>
       <g transform="translate(0 4)"><Front values={values} onSelect={onSelect} /></g>
       <g transform="translate(220 4)"><Back values={values} onSelect={onSelect} /></g>
       <text x="100" y="398" textAnchor="middle" fontSize="11" fill="#8f86a0">Frente</text>

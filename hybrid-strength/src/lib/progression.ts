@@ -4,6 +4,8 @@ import type {
   SetRecord, WorkoutSession,
 } from './types'
 
+import { locale, tr } from './i18n'
+
 const DAY_MS = 86_400_000
 
 export function parseLocalDate(iso: string): Date {
@@ -40,11 +42,12 @@ export function rirLabel(p?: Pick<ProgramPhase, 'rir_min' | 'rir_max'>): string 
 }
 
 export const WEEKDAYS_PT = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+export const weekdayName = (i: number): string => tr(WEEKDAYS_PT[i])
 
 export function repsLabel(pe: Pick<ProgramExercise, 'reps_min' | 'reps_max' | 'per_side'>, tracking: Exercise['tracking'] = 'weight'): string {
   const range = pe.reps_min === pe.reps_max ? `${pe.reps_min}` : `${pe.reps_min}–${pe.reps_max}`
   if (tracking === 'time') return `${range} s`
-  return `${range} reps${pe.per_side ? ' cada lado' : ''}`
+  return `${range} reps${pe.per_side ? ' ' + tr('cada lado') : ''}`
 }
 
 export function formatRest(sec: number): string {
@@ -55,12 +58,12 @@ export function formatRest(sec: number): string {
 
 export function fmtKg(n: number | null | undefined): string {
   if (n == null) return '—'
-  return `${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`
+  return `${Number(n).toLocaleString(locale(), { maximumFractionDigits: 2 })} kg`
 }
 
 export function fmtNum(n: number | null | undefined, digits = 1): string {
   if (n == null) return '—'
-  return Number(n).toLocaleString('pt-BR', { maximumFractionDigits: digits })
+  return Number(n).toLocaleString(locale(), { maximumFractionDigits: digits })
 }
 
 // ---------------------------------------------------------------------
@@ -178,7 +181,7 @@ export function recommend(
 ): Recommendation {
   const done = lastSets.filter((s) => s.completed)
   if (!done.length) {
-    return { kind: 'none', title: 'Sem registro anterior', detail: 'Escolha uma carga que permita completar as repetições com a técnica correta e o RIR da semana.' }
+    return { kind: 'none', title: tr('Sem registro anterior'), detail: tr('Escolha uma carga que permita completar as repetições com a técnica correta e o RIR da semana.') }
   }
   const allSets = done.length >= pe.sets
   const allTop = allSets && done.every((s) => (s.reps ?? 0) >= pe.reps_max)
@@ -186,37 +189,37 @@ export function recommend(
 
   if (exercise.tracking === 'time') {
     return allTop
-      ? { kind: 'progress_time', title: 'Aumente o tempo', detail: `Você atingiu ${pe.reps_max} s em todas as séries. Na próxima, tente +5 s mantendo a postura perfeita.` }
-      : { kind: 'add_reps', title: 'Continue evoluindo', detail: `Busque chegar a ${pe.reps_max} s em todas as séries.` }
+      ? { kind: 'progress_time', title: tr('Aumente o tempo'), detail: tr('Você atingiu {n} s em todas as séries. Na próxima, tente +5 s mantendo a postura perfeita.', { n: pe.reps_max }) }
+      : { kind: 'add_reps', title: tr('Continue evoluindo'), detail: tr('Busque chegar a {n} s em todas as séries.', { n: pe.reps_max }) }
   }
   if (exercise.tracking === 'bodyweight') {
     return allTop
-      ? { kind: 'progress_bw', title: 'Deixe mais difícil', detail: 'Faça o movimento mais lento (3 s na volta) ou adicione uma carga leve.' }
-      : { kind: 'add_reps', title: 'Continue evoluindo', detail: `Busque ${pe.reps_max} repetições com controle total.` }
+      ? { kind: 'progress_bw', title: tr('Deixe mais difícil'), detail: tr('Faça o movimento mais lento (3 s na volta) ou adicione uma carga leve.') }
+      : { kind: 'add_reps', title: tr('Continue evoluindo'), detail: tr('Busque {n} repetições com controle total.', { n: pe.reps_max }) }
   }
 
   const current = maxWeight(done) ?? 0
   if (feedback && !feedback.technique_ok) {
-    return { kind: 'technique', title: 'Mantenha a carga', detail: 'A técnica não ficou boa na última sessão. Repita a carga e foque na execução.', currentKg: current }
+    return { kind: 'technique', title: tr('Mantenha a carga'), detail: tr('A técnica não ficou boa na última sessão. Repita a carga e foque na execução.'), currentKg: current }
   }
   if (feedback?.rir != null && phase && feedback.rir < phase.rir_min) {
-    return { kind: 'too_hard', title: 'Mantenha a carga', detail: `O esforço foi além do planejado (RIR ${feedback.rir}, meta ${rirLabel(phase)}). Repita a carga antes de subir.`, currentKg: current }
+    return { kind: 'too_hard', title: tr('Mantenha a carga'), detail: tr('O esforço foi além do planejado (RIR {rir}, meta {target}). Repita a carga antes de subir.', { rir: feedback.rir, target: rirLabel(phase) }), currentKg: current }
   }
   if (allTop) {
     const inc = Number(exercise.load_increment_kg) || 2.5
     const suggested = roundToIncrement(current + inc, inc)
     return {
       kind: 'increase',
-      title: `Sugestão: subir para ${fmtKg(suggested)}`,
-      detail: `Você completou ${pe.reps_max} reps em todas as séries${feedback?.rir != null ? ` com RIR ${feedback.rir}` : ''}. Confirme para usar ${fmtKg(suggested)} no próximo treino.`,
+      title: tr('Sugestão: subir para {kg}', { kg: fmtKg(suggested) }),
+      detail: tr('Você completou {n} reps em todas as séries{rir}. Confirme para usar {kg} no próximo treino.', { n: pe.reps_max, rir: feedback?.rir != null ? tr(' com RIR {r}', { r: feedback.rir }) : '', kg: fmtKg(suggested) }),
       suggestedKg: suggested,
       currentKg: current,
     }
   }
   if (anyBelowMin) {
-    return { kind: 'hold', title: 'Mantenha a carga', detail: `Algumas séries ficaram abaixo de ${pe.reps_min} reps. Repita ${fmtKg(current)} até completar a faixa.`, currentKg: current }
+    return { kind: 'hold', title: tr('Mantenha a carga'), detail: tr('Algumas séries ficaram abaixo de {n} reps. Repita {kg} até completar a faixa.', { n: pe.reps_min, kg: fmtKg(current) }), currentKg: current }
   }
-  return { kind: 'add_reps', title: 'Busque +1 repetição', detail: `Mantenha ${fmtKg(current)} e tente chegar a ${pe.reps_max} reps em todas as séries.`, currentKg: current }
+  return { kind: 'add_reps', title: tr('Busque +1 repetição'), detail: tr('Mantenha {kg} e tente chegar a {n} reps em todas as séries.', { kg: fmtKg(current), n: pe.reps_max }), currentKg: current }
 }
 
 // ---------------------------------------------------------------------

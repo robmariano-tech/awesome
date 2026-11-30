@@ -2,7 +2,7 @@
 // owner shares it with as Editor is the athlete (claimed on her first visit).
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ATHLETE_ID, COACH_ID, DEFAULT_PROFILE, readProfileDoc, writeProfileDoc } from '../lib/api.artifact'
+import { ATHLETE_ID, COACH_ID, DEFAULT_PROFILE, alignProgramStartIfUnused, readProfileDoc, writeProfileDoc } from '../lib/api.artifact'
 import { getDb, getUser, newId, db as dbOrThrow } from '../lib/claudeRuntime'
 import type { Profile } from '../lib/types'
 
@@ -41,6 +41,7 @@ async function resolveIdentity(): Promise<{ profile: Profile; email: string }> {
     if (lease.acquired && !p?.athleteUserId) {
       p = { ...(p ?? DEFAULT_PROFILE), athleteUserId: me.id, full_name: p?.full_name || me.name || '' }
       await writeProfileDoc(p)
+      try { await alignProgramStartIfUnused() } catch { /* not critical */ }
     } else if (!p?.athleteUserId) {
       throw new Error('Configurando seu acesso… recarregue a página em alguns segundos.')
     }

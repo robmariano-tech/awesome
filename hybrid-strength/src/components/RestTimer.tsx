@@ -1,6 +1,7 @@
 import { Minus, Pause, Play, Plus, Timer, X } from 'lucide-react'
 import { store } from '../lib/storage'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { tr } from '../lib/i18n'
 
 interface TimerState { endsAt: number | null; total: number; label: string; pausedLeft: number | null }
 interface TimerCtx {
@@ -39,7 +40,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
   })
   useEffect(() => { store.set(KEY, JSON.stringify(state)) }, [state])
 
-  const start = useCallback((seconds: number, label = 'Descanso') => {
+  const start = useCallback((seconds: number, label = tr('Descanso')) => {
     setState({ endsAt: Date.now() + seconds * 1000, total: seconds, label, pausedLeft: null })
   }, [])
   const stop = useCallback(() => setState({ endsAt: null, total: 0, label: '', pausedLeft: null }), [])
@@ -54,7 +55,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
 
 export function useRestTimer(): TimerCtx {
   const c = useContext(C)
-  if (!c) throw new Error('useRestTimer outside provider')
+  if (!c) throw new Error(tr('useRestTimer outside provider'))
   return c
 }
 
@@ -99,16 +100,16 @@ function RestTimerBar({ state, setState, stop }: { state: TimerState; setState: 
         <div className="flex items-center gap-3 px-4 py-3">
           <Timer className={`h-5 w-5 shrink-0 ${done ? 'text-ok' : 'text-violet-brand'}`} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xs text-mist-400">{done ? 'Descanso concluído — próxima série!' : state.label}</div>
+            <div className="truncate text-xs text-mist-400">{done ? tr('Descanso concluído — próxima série!') : state.label}</div>
             <div className="h-display text-2xl font-semibold tabular-nums">{mm}:{ss}</div>
           </div>
           {!done && (
             <>
-              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={() => adjust(-15)} aria-label="Menos 15 segundos"><Minus className="h-4 w-4" /></button>
-              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={() => adjust(15)} aria-label="Mais 15 segundos"><Plus className="h-4 w-4" /></button>
+              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={() => adjust(-15)} aria-label={tr('Menos 15 segundos')}><Minus className="h-4 w-4" /></button>
+              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={() => adjust(15)} aria-label={tr('Mais 15 segundos')}><Plus className="h-4 w-4" /></button>
               <button
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100"
-                aria-label={state.pausedLeft != null ? 'Continuar' : 'Pausar'}
+                aria-label={state.pausedLeft != null ? tr('Continuar') : 'Pausar'}
                 onClick={() => state.pausedLeft != null
                   ? setState({ ...state, endsAt: Date.now() + state.pausedLeft * 1000, pausedLeft: null })
                   : setState({ ...state, pausedLeft: left, endsAt: null })}
@@ -117,7 +118,7 @@ function RestTimerBar({ state, setState, stop }: { state: TimerState; setState: 
               </button>
             </>
           )}
-          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={stop} aria-label="Fechar cronômetro"><X className="h-4 w-4" /></button>
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-700 text-mist-100" onClick={stop} aria-label={tr('Fechar cronômetro')}><X className="h-4 w-4" /></button>
         </div>
       </div>
     </div>

@@ -5,8 +5,9 @@ import {
 } from '../lib/muscles'
 import type { ProgramExercise } from '../lib/types'
 import { HeatLegend, MuscleMap, heat } from './MuscleMap'
+import { locale, tr } from '../lib/i18n'
 
-const fmt = (n: number | undefined) => (n ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+const fmt = (n: number | undefined) => (n ?? 0).toLocaleString(locale(), { maximumFractionDigits: 1 })
 
 /** Weekly body map: completed vs planned sets per muscle, plus recovery %. */
 export function WeeklyMuscleCard({ week, showRecovery = true }: { week: number; showRecovery?: boolean }) {
@@ -28,11 +29,11 @@ export function WeeklyMuscleCard({ week, showRecovery = true }: { week: number; 
         <div className="mb-2 grid grid-cols-2 gap-3 text-center">
           <div>
             <p className="h-display text-3xl font-semibold">{days ?? '—'}</p>
-            <p className="text-[10px] tracking-wider text-mist-400 uppercase">dias desde o último treino</p>
+            <p className="text-[10px] tracking-wider text-mist-400 uppercase">{tr('dias desde o último treino')}</p>
           </div>
           <div>
             <p className="h-display text-3xl font-semibold">{fresh}</p>
-            <p className="text-[10px] tracking-wider text-mist-400 uppercase">grupos musculares descansados</p>
+            <p className="text-[10px] tracking-wider text-mist-400 uppercase">{tr('grupos musculares descansados')}</p>
           </div>
         </div>
       )}
@@ -40,12 +41,12 @@ export function WeeklyMuscleCard({ week, showRecovery = true }: { week: number; 
         <MuscleMap values={values} onSelect={setSel} className="w-full" />
         {sel && (
           <button onClick={() => setSel(null)} className="absolute top-1 left-1/2 -translate-x-1/2 rounded-full border border-violet-brand/40 bg-ink-900/95 px-3 py-1.5 text-xs whitespace-nowrap shadow-lg">
-            <b>{MUSCLE_LABEL[sel]}</b>: {fmt(done[sel])} de {fmt(planned[sel])} séries
-            {rec[sel] && <> · {rec[sel]!.pct}% recuperado</>}
+            <b>{tr(MUSCLE_LABEL[sel])}</b>: {fmt(done[sel])} {tr('de')} {fmt(planned[sel])} {tr('séries')}
+            {rec[sel] && <> · {rec[sel]!.pct}{tr('% recuperado')}</>}
           </button>
         )}
       </div>
-      <div className="mt-1 flex justify-center"><HeatLegend low="0%" high="meta da semana" /></div>
+      <div className="mt-1 flex justify-center"><HeatLegend low="0%" high={tr('meta da semana')} /></div>
 
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
         {keys.map((k) => {
@@ -53,7 +54,7 @@ export function WeeklyMuscleCard({ week, showRecovery = true }: { week: number; 
           return (
             <button key={k} onClick={() => setSel(k)} className="text-left">
               <div className="flex items-baseline justify-between text-xs">
-                <span className={sel === k ? 'font-semibold text-white' : 'text-mist-300'}>{MUSCLE_LABEL[k]}</span>
+                <span className={sel === k ? 'font-semibold text-white' : 'text-mist-300'}>{tr(MUSCLE_LABEL[k])}</span>
                 <span className="text-mist-400 tabular-nums">{fmt(done[k])}/{fmt(planned[k])}</span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink-700">
@@ -66,11 +67,11 @@ export function WeeklyMuscleCard({ week, showRecovery = true }: { week: number; 
 
       {showRecovery && trained.length > 0 && (
         <div className="mt-4 border-t border-ink-700/70 pt-3">
-          <p className="mb-2 text-[11px] tracking-wider text-mist-400 uppercase">Recuperação</p>
+          <p className="mb-2 text-[11px] tracking-wider text-mist-400 uppercase">{tr('Recuperação')}</p>
           <div className="flex flex-wrap gap-1.5">
             {trained.map((k) => (
               <span key={k} className={`chip ${rec[k]!.pct >= 90 ? '!border-ok/40 !text-ok' : rec[k]!.pct < 50 ? '!border-pink-brand/40 !text-pink-brand' : ''}`}>
-                {MUSCLE_LABEL[k]} {rec[k]!.pct}%
+                {tr(MUSCLE_LABEL[k])} {rec[k]!.pct}%
               </span>
             ))}
           </div>
@@ -92,13 +93,13 @@ export function TargetMusclesCard({ pes }: { pes: ProgramExercise[] }) {
     <div className="card mb-4 flex items-center gap-3 p-3">
       <MuscleMap values={values} className="w-28 shrink-0 sm:w-40" />
       <div className="min-w-0 flex-1">
-        <p className="mb-2 text-[11px] tracking-wider text-mist-400 uppercase">Músculos-alvo</p>
+        <p className="mb-2 text-[11px] tracking-wider text-mist-400 uppercase">{tr('Músculos-alvo')}</p>
         <div className="space-y-1.5">
           {keys.slice(0, 6).map((k) => (
             <div key={k} className="flex items-center gap-2 text-xs">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: heat(values[k]) }} />
-              <span className="flex-1 truncate text-mist-100">{MUSCLE_LABEL[k]}</span>
-              <span className="text-mist-400 tabular-nums">{exCount(k) > 0 && `${exCount(k)} ex · `}{fmt(planned[k])} séries</span>
+              <span className="flex-1 truncate text-mist-100">{tr(MUSCLE_LABEL[k])}</span>
+              <span className="text-mist-400 tabular-nums">{exCount(k) > 0 && `${exCount(k)} ex · `}{fmt(planned[k])} {tr('séries')}</span>
             </div>
           ))}
         </div>

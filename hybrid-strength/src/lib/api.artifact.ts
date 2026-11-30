@@ -6,6 +6,7 @@ import template from '../data/programTemplate.json'
 import { call, db, getAll, getAssets, newId } from './claudeRuntime'
 import { toISODate } from './progression'
 import type {
+  Announcement, ChatMessage, GoalType, WaterLog,
   AthleteData, AthleteProfile, BodyMeasurement, CoachNote, Exercise, ExerciseFeedback, Profile,
   Program, ProgramDay, ProgramExercise, ProgramPhase, SetRecord, WorkoutSession,
 } from './types'
@@ -26,6 +27,7 @@ interface ProfileDoc {
   training_level: string | null
   injuries: string | null
   goal: string | null
+  goal_type?: GoalType | null
 }
 interface ProgramDoc {
   program: Program
@@ -48,7 +50,7 @@ const clean = <T extends object>(o: T) => JSON.parse(JSON.stringify(o)) as Recor
 
 export const DEFAULT_PROFILE: ProfileDoc = {
   athleteUserId: null, full_name: '', coach_name: '',
-  age: 27, height_cm: 160, training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null,
+  age: 27, height_cm: 160, training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null, goal_type: null,
 }
 
 export async function readProfileDoc(): Promise<ProfileDoc | null> {
@@ -68,7 +70,7 @@ async function patchProfile(patch: Partial<ProfileDoc>) {
 }
 
 function toAthleteProfile(p: ProfileDoc): AthleteProfile {
-  return { id: ATHLETE_ID, coach_id: COACH_ID, age: p.age, height_cm: p.height_cm, training_level: p.training_level, injuries: p.injuries, goal: p.goal }
+  return { id: ATHLETE_ID, coach_id: COACH_ID, age: p.age, height_cm: p.height_cm, training_level: p.training_level, injuries: p.injuries, goal: p.goal, goal_type: p.goal_type ?? null }
 }
 function toProfile(p: ProfileDoc): Profile {
   return { id: ATHLETE_ID, role: 'athlete', full_name: p.full_name || 'Atleta', created_at: '' }
@@ -97,7 +99,7 @@ export async function updateFullName(id: string, full_name: string): Promise<voi
   else await patchProfile({ full_name })
 }
 
-export async function updateAthleteProfile(_id: string, patch: Partial<Pick<AthleteProfile, 'age' | 'height_cm' | 'training_level' | 'injuries' | 'goal'>>): Promise<void> {
+export async function updateAthleteProfile(_id: string, patch: Partial<Pick<AthleteProfile, 'age' | 'height_cm' | 'training_level' | 'injuries' | 'goal' | 'goal_type'>>): Promise<void> {
   await patchProfile(patch)
 }
 
@@ -202,7 +204,7 @@ export async function acceptLoad(programExerciseId: string, kg: number): Promise
 // ------------------------------------------------------------- load all
 
 export async function loadAthleteData(_athleteId: string): Promise<AthleteData> {
-  const [prof, prog, sessions, sets, feedback, measurements, notes] = await Promise.all([
+  const [prof, prog, sessions, sets, feedback, measurements, notes, water] = await Promise.all([
     readProfileDoc(),
     ensureProgram(),
     getAll<WorkoutSession>('sessions'),
@@ -210,6 +212,7 @@ export async function loadAthleteData(_athleteId: string): Promise<AthleteData> 
     getAll<ExerciseFeedback>('feedback'),
     getAll<BodyMeasurement>('measurements'),
     getAll<CoachNote>('notes'),
+    getAll<WaterLog>('water'),
   ])
   const p = prof ?? DEFAULT_PROFILE
   return {
@@ -226,6 +229,7 @@ export async function loadAthleteData(_athleteId: string): Promise<AthleteData> 
     feedback,
     measurements: measurements.sort((a, b) => a.measured_on.localeCompare(b.measured_on) || a.created_at.localeCompare(b.created_at)),
     notes: notes.sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    water,
   }
 }
 
@@ -354,3 +358,132 @@ export async function deleteCoachNote(id: string): Promise<void> {
   const d = await db()
   await call(() => d.doc(`notes/${id}`).delete())
 }
+
+// ------------------------------------------------------------- athlete plan changes
+
+/** Athlete swaps an exercise of the coach's plan for another one (coach sees it flagged). */
+export async function athleteSwapExercise(programExerciseId: string, newExerciseId: string): Promise<ProgramExercise> {
+  let row: ProgramExercise | undefined
+  await mutateProgram((p) => {
+    p.programExercises = p.programExercises.map((x) => {
+      if (x.id !== programExerciseId) return x
+      const original = x.athlete_change === 'added' ? null : (x.original_exercise_id ?? x.exercise_id)
+      row = {
+        ...x, exercise_id: newExerciseId, target_load_kg: null,
+        athlete_change: x.athlete_change === 'added' ? 'added' : (original === newExerciseId ? null : 'swapped'),
+        original_exercise_id: original === newExerciseId ? null : original,
+      }
+      return row
+    })
+    return p
+  })
+  if (!row) throw new Error('Exercício do programa não encontrado.')
+  return row
+}
+
+/** Athlete adds an exercise to a day of the plan. */
+export async function athleteAddExercise(dayId: string, exerciseId: string): Promise<ProgramExercise> {
+  let row: ProgramExercise | undefined
+  await mutateProgram((p) => {
+    const pos = Math.max(0, ...p.programExercises.filter((x) => x.day_id === dayId).map((x) => x.position)) + 1
+    row = {
+      id: `${dayId}-${newId()}`, day_id: dayId, exercise_id: exerciseId, position: pos, sets: 3, reps_min: 10, reps_max: 12,
+      per_side: false, rest_seconds: 90, target_load_kg: null, coach_notes: '', athlete_change: 'added', original_exercise_id: null,
+    }
+    p.programExercises.push(row)
+    return p
+  })
+  return row!
+}
+
+/** Athlete removes an exercise she added herself. */
+export async function athleteRemoveAddedExercise(programExerciseId: string): Promise<void> {
+  await mutateProgram((p) => {
+    p.programExercises = p.programExercises.filter((x) => !(x.id === programExerciseId && x.athlete_change === 'added'))
+    return p
+  })
+}
+
+/** Coach accepts the athlete's change (clears the flag). */
+export async function acknowledgeAthleteChange(programExerciseId: string): Promise<void> {
+  await updateProgramExercise(programExerciseId, { athlete_change: null, original_exercise_id: null })
+}
+
+// ------------------------------------------------------------- chat & board
+
+export async function listMessages(_athleteId: string): Promise<ChatMessage[]> {
+  return (await getAll<ChatMessage>('messages')).sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+export async function sendMessage(_athleteId: string, sender: 'coach' | 'athlete', body: string): Promise<ChatMessage> {
+  const text = body.trim().slice(0, 4000)
+  if (!text) throw new Error('Mensagem vazia')
+  const row: ChatMessage = { id: `${Date.now().toString(36)}-${newId().slice(0, 8)}`, athlete_id: ATHLETE_ID, sender, body: text, created_at: new Date().toISOString(), read_at: null }
+  const d = await db()
+  await call(() => d.doc(`messages/${row.id}`).set(clean(row)))
+  return row
+}
+
+export async function markMessagesRead(_athleteId: string, reader: 'coach' | 'athlete', msgs: ChatMessage[]): Promise<void> {
+  const d = await db()
+  const now = new Date().toISOString()
+  for (const m of msgs) {
+    if (m.sender === reader || m.read_at) continue
+    await call(() => d.doc(`messages/${m.id}`).set(clean({ ...m, read_at: now })))
+  }
+}
+
+/** Live updates for the chat (falls back to polling inside the runtime). */
+export function subscribeMessages(_athleteId: string, onChange: (m: ChatMessage[]) => void): () => void {
+  let unsub: (() => void) | null = null
+  let stopped = false
+  void db().then((d) => {
+    if (stopped) return
+    const coll = d.collection('messages') as unknown as { onSnapshot?: (n: (s: { docs: { id: string; data(): unknown }[] }) => void, e?: (err: unknown) => void) => () => void }
+    if (!coll.onSnapshot) return
+    unsub = coll.onSnapshot((snap) => {
+      onChange(snap.docs.map((x) => ({ ...(x.data() as ChatMessage), id: x.id })).sort((a, b) => a.created_at.localeCompare(b.created_at)))
+    }, () => undefined)
+  }).catch(() => undefined)
+  return () => { stopped = true; unsub?.() }
+}
+
+export async function listAnnouncements(): Promise<Announcement[]> {
+  return (await getAll<Announcement>('board')).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at))
+}
+
+export async function addAnnouncement(r: { title: string; body: string; pinned: boolean }): Promise<Announcement> {
+  const row: Announcement = { id: newId(), title: r.title.trim().slice(0, 200), body: r.body.trim().slice(0, 5000), pinned: r.pinned, created_at: new Date().toISOString() }
+  const d = await db()
+  await call(() => d.doc(`board/${row.id}`).set(clean(row)))
+  return row
+}
+
+export async function deleteAnnouncement(id: string): Promise<void> {
+  const d = await db()
+  await call(() => d.doc(`board/${id}`).delete())
+}
+
+// ------------------------------------------------------------- water
+
+export async function setWater(_athleteId: string, day: string, ml: number): Promise<WaterLog> {
+  const row: WaterLog = { id: day, athlete_id: ATHLETE_ID, day, ml: Math.max(0, Math.min(10000, Math.round(ml))), updated_at: new Date().toISOString() }
+  const d = await db()
+  await serial(`water/${day}`, () => call(() => d.doc(`water/${day}`).set(clean(row))))
+  return row
+}
+
+/** On the athlete's first visit: if no workout was ever logged, week 1 starts this week. */
+export async function alignProgramStartIfUnused(): Promise<void> {
+  const d = await db()
+  const any = await call(() => d.collection('sessions').limit(1).get())
+  if (any.docs.length) return
+  const prog = await readProgram()
+  const monday = mondayOfThisWeek()
+  if (prog && prog.program.start_date < monday) await updateProgram(prog.program.id, { start_date: monday })
+}
+
+// Invite links only exist in the web (Supabase) version.
+export async function getInviteCode(): Promise<string | null> { return null }
+export async function resetInviteCode(): Promise<string | null> { return null }
+export async function joinCoach(_code: string): Promise<boolean> { return false }

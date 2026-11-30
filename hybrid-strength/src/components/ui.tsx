@@ -1,6 +1,7 @@
 import { ChevronLeft, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { locale, tr } from '../lib/i18n'
 
 export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const cls = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-base' : 'text-xl'
@@ -29,9 +30,9 @@ export function Spinner({ label = 'Carregando…' }: { label?: string }) {
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="card border-red-400/30 p-4 text-sm text-red-200" role="alert">
-      <p className="font-semibold">Algo deu errado</p>
+      <p className="font-semibold">{tr('Algo deu errado')}</p>
       <p className="mt-1 text-red-200/80">{message}</p>
-      {onRetry && <button className="btn btn-ghost mt-3 min-h-10" onClick={onRetry}>Tentar novamente</button>}
+      {onRetry && <button className="btn btn-ghost mt-3 min-h-10" onClick={onRetry}>{tr('Tentar novamente')}</button>}
     </div>
   )
 }
@@ -42,7 +43,7 @@ export function PageHeader({ title, subtitle, back, right }: { title: ReactNode;
     <header className="mb-5 flex items-start gap-3">
       {back && (
         <button
-          aria-label="Voltar"
+          aria-label={tr('Voltar')}
           className="no-print -ml-1 mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink-600 bg-ink-800/70 text-mist-300 hover:text-white"
           onClick={() => (back === true ? nav(-1) : nav(back))}
         >
@@ -108,7 +109,7 @@ export function Diff({ value, unit = 'kg', invert = false, neutral = false }: { 
   const v = Math.round(value * 100) / 100
   const good = invert ? v < 0 : v > 0
   const cls = v === 0 || neutral ? 'text-mist-300' : good ? 'text-ok' : 'text-warn'
-  return <span className={cls}>{v > 0 ? '+' : ''}{v.toLocaleString('pt-BR')} {unit}</span>
+  return <span className={cls}>{v > 0 ? '+' : ''}{v.toLocaleString(locale())} {unit}</span>
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -125,5 +126,5 @@ export function Section({ title, action, children }: { title: string; action?: R
 
 export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short' }) {
   const d = iso.length === 10 ? new Date(iso + 'T12:00:00') : new Date(iso)
-  return d.toLocaleDateString('pt-BR', opts).replace('.', '')
+  return d.toLocaleDateString(locale(), opts).replace('.', '')
 }

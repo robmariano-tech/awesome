@@ -26,6 +26,8 @@ let A: { c: SupabaseClient; id: string }, B: { c: SupabaseClient; id: string }, 
 let programId: string, dayId: string, peId: string, exerciseId: string, otherPeId: string
 
 beforeAll(async () => {
+  // a fresh install makes its first account the coach — make sure one exists first
+  await client().auth.signUp({ email: `bootstrap-${stamp}@test.dev`, password: PASS })
   A = await signUp(emails.athlete, 'Ana Atleta')
   B = await signUp(emails.other, 'Bia Outra')
   C = await signUp(emails.coach, 'Carlos Coach')
@@ -48,7 +50,7 @@ describe('signup bootstraps the athlete', () => {
     const { data: days } = await A.c.from('program_days').select('*').eq('program_id', programId).order('position')
     expect(days!.map((d) => [d.code, d.weekday])).toEqual([['LOWER_A', 1], ['LOWER_B', 3], ['FULL_BODY', 5]])
     dayId = days![0].id
-    const { data: pes } = await A.c.from('program_exercises').select('*, exercises(slug)').in('day_id', days!.map((d) => d.id)).order('position')
+    const { data: pes } = await A.c.from('program_exercises').select('*, exercises!program_exercises_exercise_id_fkey(slug)').in('day_id', days!.map((d) => d.id)).order('position')
     expect(pes).toHaveLength(18)
     const byDay = (id: string) => pes!.filter((p) => p.day_id === id).sort((a, b) => a.position - b.position)
       .map((p) => `${(p.exercises as { slug: string }).slug}:${p.sets}x${p.reps_min}-${p.reps_max}${p.per_side ? 'ps' : ''}/${p.rest_seconds}`)

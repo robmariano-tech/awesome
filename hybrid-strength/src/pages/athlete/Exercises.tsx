@@ -1,4 +1,6 @@
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Search, Target } from 'lucide-react'
+import { TrainingTabs } from '../../components/Layout'
+import { exMuscles, exName, exText } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
@@ -6,9 +8,10 @@ import { Empty, ErrorBox, PageHeader, Section, Spinner } from '../../components/
 import { MUSCLE_LABEL, MUSCLE_ORDER, muscleKey, type MuscleKey } from '../../lib/muscles'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
-  WEEKDAYS_PT, avgWeight, exerciseHistory, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
+  weekdayName, avgWeight, exerciseHistory, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
 } from '../../lib/progression'
 import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramExercise } from '../../lib/types'
+import { locale, tr } from '../../lib/i18n'
 
 type LibTab = 'program' | 'library'
 type CatFilter = 'all' | ExerciseCategory
@@ -16,17 +19,17 @@ type CatFilter = 'all' | ExerciseCategory
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export function ExerciseLibrary() {
-  const { data, loading, error, reload, pesForDay } = useAthleteData()
+  const { data, loading, error, reload, pesForDay, readOnly } = useAthleteData()
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<LibTab>('program')
   const [cat, setCat] = useState<CatFilter>('all')
   const [muscle, setMuscle] = useState<MuscleKey | 'all'>('all')
   if (loading) return <Spinner />
-  if (error || !data) return <ErrorBox message={error ?? 'Sem dados'} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const days = [...data.days].sort((a, b) => a.position - b.position)
   const inProgram = new Set(data.programExercises.map((p) => p.exercise_id))
   const match = (s: string) => norm(s).includes(norm(q))
-  const matchEx = (ex: Exercise) => !q || match(ex.name_pt) || match(ex.name_en) || match(ex.equipment) || ex.muscles_primary.some(match)
+  const matchEx = (ex: Exercise) => !q || match(ex.name_pt) || match(ex.name_en) || match(exName(ex)) || match(ex.equipment) || match(exMuscles(ex).equipment) || ex.muscles_primary.some(match) || exMuscles(ex).primary.some(match)
   const searching = q.trim().length > 0
   const showLibrary = tab === 'library' || searching
 
@@ -39,14 +42,15 @@ export function ExerciseLibrary() {
 
   return (
     <div className="animate-in">
-      <PageHeader title="Exercícios" subtitle={`${data.exercises.length} exercícios com técnica, músculos e erros comuns`} />
+      {!readOnly && <TrainingTabs />}
+      <PageHeader title={tr('Exercícios')} subtitle={tr('{n} exercícios com técnica, músculos e erros comuns', { n: data.exercises.length })} />
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-mist-400" />
-        <input className="input pl-11" placeholder="Buscar exercício, músculo ou equipamento" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar exercício" />
+        <input className="input pl-11" placeholder={tr('Buscar exercício, músculo ou equipamento')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Buscar exercício')} />
       </div>
       {!searching && (
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-ink-800 p-1" role="tablist">
-          {([['program', 'Meu treino'], ['library', `Biblioteca (${data.exercises.length})`]] as const).map(([k, l]) => (
+          {([['program', tr('Meu treino')], ['library', tr('Biblioteca ({n})', { n: data.exercises.length })]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`min-h-11 rounded-xl text-sm font-semibold transition ${tab === k ? 'bg-violet-brand text-white' : 'text-mist-300'}`}>{l}</button>
           ))}
@@ -57,7 +61,7 @@ export function ExerciseLibrary() {
         const list = pesForDay(d.id).map((pe) => ({ pe, ex: data.exercises.find((e) => e.id === pe.exercise_id) })).filter((x): x is { pe: ProgramExercise; ex: Exercise } => !!x.ex)
         if (!list.length) return null
         return (
-          <Section key={d.id} title={`${d.name} · ${WEEKDAYS_PT[d.weekday]}`}>
+          <Section key={d.id} title={`${tr(d.name)} · ${weekdayName(d.weekday)}`}>
             <div className="space-y-2">
               {list.map(({ pe, ex }) => (
                 <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking)}`} />
@@ -73,7 +77,7 @@ export function ExerciseLibrary() {
             {(['all', 'gym', 'bodyweight', 'functional', 'home'] as CatFilter[]).map((c) => (
               <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
                 className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap ${cat === c ? 'bg-pink-brand text-ink-950' : 'bg-ink-800 text-mist-300'}`}>
-                {c === 'all' ? 'Todos' : CATEGORY_LABEL[c]} <span className="opacity-70">{counts[c]}</span>
+                {c === 'all' ? tr('Todos') : CATEGORY_LABEL[c]} <span className="opacity-70">{counts[c]}</span>
               </button>
             ))}
           </div>
@@ -81,17 +85,17 @@ export function ExerciseLibrary() {
             {(['all', ...MUSCLE_ORDER] as (MuscleKey | 'all')[]).map((m) => (
               <button key={m} onClick={() => setMuscle(m)} aria-pressed={muscle === m}
                 className={`shrink-0 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap ${muscle === m ? 'border-violet-brand bg-violet-brand/20 text-white' : 'border-ink-600 text-mist-400'}`}>
-                {m === 'all' ? 'Todos os músculos' : MUSCLE_LABEL[m]}
+                {m === 'all' ? tr('Todos os músculos') : tr(MUSCLE_LABEL[m])}
               </button>
             ))}
           </div>
-          <p className="mb-2 text-xs text-mist-400">{libList.length} exercício(s)</p>
+          <p className="mb-2 text-xs text-mist-400">{libList.length} {tr('exercício(s)')}</p>
           {libList.length === 0 ? (
-            <Empty title="Nenhum exercício encontrado">Tente outro filtro ou outra palavra.</Empty>
+            <Empty title={tr('Nenhum exercício encontrado')}>{tr('Tente outro filtro ou outra palavra.')}</Empty>
           ) : (
             <div className="space-y-2">
               {libList.map((ex) => (
-                <ExerciseRow key={ex.id} ex={ex} sub={`${CATEGORY_LABEL[ex.category ?? 'gym']} · ${ex.equipment}${ex.level ? ` · ${ex.level}` : ''}`} badge={inProgram.has(ex.id) ? 'No seu treino' : undefined} />
+                <ExerciseRow key={ex.id} ex={ex} sub={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} badge={inProgram.has(ex.id) ? tr('No seu treino') : undefined} />
               ))}
             </div>
           )}
@@ -106,8 +110,8 @@ function ExerciseRow({ ex, sub, badge }: { ex: Exercise; sub: string; badge?: st
     <Link to={`/exercicios/${ex.slug}`} className="card flex items-center gap-3 p-3 transition hover:border-violet-brand/50">
       <ExerciseImage exercise={ex} compact />
       <div className="min-w-0 flex-1">
-        <p className="leading-tight font-semibold">{ex.name_pt}</p>
-        <p className="mt-0.5 truncate text-xs text-mist-400">{ex.muscles_primary.join(' · ')}</p>
+        <p className="leading-tight font-semibold">{exName(ex)}</p>
+        <p className="mt-0.5 truncate text-xs text-mist-400">{exMuscles(ex).primary.join(' · ')}</p>
         <p className="mt-1 truncate text-xs text-mist-300">{sub}</p>
         {badge && <span className="mt-1 inline-block rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">{badge}</span>}
       </div>
@@ -120,45 +124,45 @@ export function ExerciseDetail() {
   const { slug } = useParams()
   const { data, loading, error, reload, phase } = useAthleteData()
   if (loading) return <Spinner />
-  if (error || !data) return <ErrorBox message={error ?? 'Sem dados'} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const ex = data.exercises.find((e) => e.slug === slug)
-  if (!ex) return <ErrorBox message="Exercício não encontrado." />
+  if (!ex) return <ErrorBox message={tr('Exercício não encontrado.')} />
   const pes = data.programExercises.filter((p) => p.exercise_id === ex.id)
   const prev = previousPerformance(ex.id, data.sessions, data.sets)
   const pr = personalRecord(ex.id, data.sessions, data.sets)
 
   return (
     <div className="animate-in">
-      <PageHeader back title={ex.name_pt} subtitle={[CATEGORY_LABEL[ex.category ?? 'gym'], ex.equipment, ex.level].filter(Boolean).join(' · ')} />
+      <PageHeader back title={exName(ex)} subtitle={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} />
       <ExerciseImage exercise={ex} />
-      {ex.images.length > 1 && <p className="mt-2 text-center text-xs text-mist-400">Toque na imagem para alternar entre posição inicial e final.</p>}
+      {ex.images.length > 1 && <p className="mt-2 text-center text-xs text-mist-400">{tr('Toque na imagem para alternar entre posição inicial e final.')}</p>}
 
-      <p className="mt-5 text-[15px] leading-relaxed text-mist-100">{ex.description}</p>
+      <p className="mt-5 text-[15px] leading-relaxed text-mist-100">{exText(ex).description}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {ex.muscles_primary.map((m) => <span key={m} className="chip !border-violet-brand/40 !text-violet-brand">{m}</span>)}
-        {ex.muscles_secondary.map((m) => <span key={m} className="chip">{m}</span>)}
+        {exMuscles(ex).primary.map((m) => <span key={m} className="chip !border-violet-brand/40 !text-violet-brand">{m}</span>)}
+        {exMuscles(ex).secondary.map((m) => <span key={m} className="chip">{m}</span>)}
       </div>
 
       {pes.map((pe) => {
         const day = data.days.find((d) => d.id === pe.day_id)
         return (
           <div key={pe.id} className="card-glow mt-5 grid grid-cols-3 gap-2 p-4 text-center">
-            <div><p className="text-[11px] text-mist-300 uppercase">Séries</p><p className="h-display text-2xl font-semibold">{pe.sets}</p></div>
-            <div><p className="text-[11px] text-mist-300 uppercase">{ex.tracking === 'time' ? 'Tempo' : 'Reps'}</p><p className="h-display text-2xl font-semibold">{pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}</p>
-              <p className="text-[10px] text-mist-400">{ex.tracking === 'time' ? 'segundos' : pe.per_side ? 'cada lado' : 'repetições'}</p></div>
-            <div><p className="text-[11px] text-mist-300 uppercase">Descanso</p><p className="h-display flex items-center justify-center gap-1 text-2xl font-semibold"><Clock className="h-4 w-4" />{formatRest(pe.rest_seconds)}</p></div>
-            <p className="col-span-3 mt-1 text-xs text-mist-300">{day?.name} · meta da semana <b className="text-pink-brand">{rirLabel(phase)}</b>{pe.target_load_kg != null && <> · carga planejada <b>{fmtKg(pe.target_load_kg)}</b></>}</p>
-            {pe.coach_notes && <p className="col-span-3 text-xs text-violet-brand">Treinador: {pe.coach_notes}</p>}
+            <div><p className="text-[11px] text-mist-300 uppercase">{tr('Séries')}</p><p className="h-display text-2xl font-semibold">{pe.sets}</p></div>
+            <div><p className="text-[11px] text-mist-300 uppercase">{ex.tracking === 'time' ? 'Tempo' : tr('Reps')}</p><p className="h-display text-2xl font-semibold">{pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}</p>
+              <p className="text-[10px] text-mist-400">{ex.tracking === 'time' ? 'segundos' : pe.per_side ? 'cada lado' : tr('repetições')}</p></div>
+            <div><p className="text-[11px] text-mist-300 uppercase">{tr('Descanso')}</p><p className="h-display flex items-center justify-center gap-1 text-2xl font-semibold"><Clock className="h-4 w-4" />{formatRest(pe.rest_seconds)}</p></div>
+            <p className="col-span-3 mt-1 text-xs text-mist-300">{day?.name} {tr('· meta da semana')} <b className="text-pink-brand">{rirLabel(phase)}</b>{pe.target_load_kg != null && <> {tr('· carga planejada')} <b>{fmtKg(pe.target_load_kg)}</b></>}</p>
+            {pe.coach_notes && <p className="col-span-3 text-xs text-violet-brand">{tr('Treinador:')} {pe.coach_notes}</p>}
           </div>
         )
       })}
 
       {pes[0] && <WeekPlan exerciseId={ex.id} pe={pes[0]} />}
 
-      <Section title="Execução correta">
+      <Section title={tr('Execução correta')}>
         <ol className="card space-y-3 p-4">
-          {ex.technique.map((t, i) => (
+          {exText(ex).technique.map((t, i) => (
             <li key={i} className="flex gap-3 text-sm">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-deep text-xs font-semibold text-violet-brand">{i + 1}</span>
               <span className="pt-0.5">{t}</span>
@@ -167,39 +171,39 @@ export function ExerciseDetail() {
         </ol>
       </Section>
 
-      <Section title="Erros comuns">
+      <Section title={tr('Erros comuns')}>
         <ul className="card space-y-3 p-4">
-          {ex.common_mistakes.map((t, i) => (
+          {exText(ex).mistakes.map((t, i) => (
             <li key={i} className="flex gap-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" /><span>{t}</span></li>
           ))}
         </ul>
       </Section>
 
-      <Section title="Seu desempenho">
+      <Section title={tr('Seu desempenho')}>
         <div className="card space-y-3 p-4 text-sm">
           {prev ? (
             <>
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
                 <div>
-                  <p className="text-mist-400">Último treino · {new Date(prev.session.completed_at ?? prev.session.started_at).toLocaleDateString('pt-BR')}</p>
+                  <p className="text-mist-400">{tr('Último treino ·')} {new Date(prev.session.completed_at ?? prev.session.started_at).toLocaleDateString(locale())}</p>
                   <p className="font-medium">{prev.sets.map((s) => ex.tracking === 'weight' ? `${fmtKg(s.weight_kg)} × ${s.reps}` : ex.tracking === 'time' ? `${s.reps} s` : `${s.reps} reps`).join(' · ')}</p>
-                  {ex.tracking === 'weight' && <p className="text-xs text-mist-400">Média: {fmtKg(avgWeight(prev.sets))}</p>}
+                  {ex.tracking === 'weight' && <p className="text-xs text-mist-400">{tr('Média:')} {fmtKg(avgWeight(prev.sets))}</p>}
                 </div>
               </div>
               {ex.tracking === 'weight' && pr.maxKg != null && (
                 <div className="flex items-start gap-3">
                   <Target className="mt-0.5 h-4 w-4 shrink-0 text-pink-brand" />
-                  <div><p className="text-mist-400">Recorde pessoal</p><p className="font-medium">{fmtKg(pr.maxKg)} × {pr.maxKgReps} reps {pr.bestE1rm ? <span className="text-xs text-mist-400">(1RM estimado {fmtKg(pr.bestE1rm)})</span> : null}</p></div>
+                  <div><p className="text-mist-400">{tr('Recorde pessoal')}</p><p className="font-medium">{fmtKg(pr.maxKg)} × {pr.maxKgReps} {tr('reps')} {pr.bestE1rm ? <span className="text-xs text-mist-400">{tr('(1RM estimado')} {fmtKg(pr.bestE1rm)})</span> : null}</p></div>
                 </div>
               )}
             </>
           ) : (
-            <p className="text-mist-400">Ainda sem registros. Seus números aparecem aqui depois do primeiro treino.</p>
+            <p className="text-mist-400">{tr('Ainda sem registros. Seus números aparecem aqui depois do primeiro treino.')}</p>
           )}
         </div>
       </Section>
-      {ex.image_is_illustration && <p className="mt-4 text-xs text-mist-400">Imagem ilustrativa da posição correta.</p>}
+      {ex.image_is_illustration && <p className="mt-4 text-xs text-mist-400">{tr('Imagem ilustrativa da posição correta.')}</p>}
     </div>
   )
 }
@@ -212,7 +216,7 @@ function WeekPlan({ exerciseId, pe }: { exerciseId: string; pe: ProgramExercise 
   const hist = exerciseHistory(exerciseId, d.sessions, d.sets)
   const weeks = Array.from({ length: d.program?.weeks ?? 8 }, (_, i) => i + 1)
   return (
-    <Section title="Plano semana a semana">
+    <Section title={tr('Plano semana a semana')}>
       <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
         {weeks.map((w) => {
           const ph = d.phases.find((p) => w >= p.week_from && w <= p.week_to)
@@ -221,13 +225,13 @@ function WeekPlan({ exerciseId, pe }: { exerciseId: string; pe: ProgramExercise 
           const hit = last && last.topReps >= pe.reps_max
           return (
             <div key={w} className={`card w-28 shrink-0 snap-start p-3 ${w === current ? '!border-pink-brand/60' : ''}`}>
-              <p className="text-xs font-semibold">Semana {w}</p>
+              <p className="text-xs font-semibold">{tr('Semana')} {w}</p>
               <p className="mt-0.5 text-[11px] text-pink-brand">{rirLabel(ph)}</p>
               <p className="mt-2 text-[11px] text-mist-400">{pe.sets} × {pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}{ex.tracking === 'time' ? ' s' : ''}</p>
               <div className="mt-2 flex items-center gap-1.5">
                 <span className={`h-2.5 w-2.5 rounded-full ${!last ? 'bg-ink-600' : hit ? 'bg-ok' : 'bg-violet-brand'}`} />
                 <span className="text-xs font-medium">
-                  {!last ? (w < current ? 'não feito' : '—') : ex.tracking === 'weight' ? `${fmtKg(last.topKg)}×${last.topReps}` : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`}
+                  {!last ? (w < current ? tr('não feito') : '—') : ex.tracking === 'weight' ? `${fmtKg(last.topKg)}×${last.topReps}` : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`}
                 </span>
               </div>
             </div>
@@ -235,9 +239,9 @@ function WeekPlan({ exerciseId, pe }: { exerciseId: string; pe: ProgramExercise 
         })}
       </div>
       <p className="mt-2 flex gap-3 text-[11px] text-mist-400">
-        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ok" />topo da faixa</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-violet-brand" />registrado</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ink-600" />sem registro</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ok" />{tr('topo da faixa')}</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-violet-brand" />{tr('registrado')}</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-ink-600" />{tr('sem registro')}</span>
       </p>
     </Section>
   )

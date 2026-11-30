@@ -1,6 +1,7 @@
 import {
   Check, ChevronDown, Clock, CloudOff, CloudUpload, Info, Loader2, MessageSquare, Timer, TrendingUp, Trash2,
 } from 'lucide-react'
+import { exName } from '../../lib/exerciseText'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
@@ -14,6 +15,7 @@ import {
 import { confirmDialog } from '../../components/ConfirmDialog'
 import { dropSession, enqueue, fbKey, flush, hasPending, pendingForSession, setKey, subscribeSync, type SyncState } from '../../lib/syncQueue'
 import type { Exercise, ProgramExercise, SetRecord } from '../../lib/types'
+import { locale, tr } from '../../lib/i18n'
 
 interface Cell { weight: string; reps: string; completed: boolean }
 interface Fb { rir: number | null; technique_ok: boolean }
@@ -31,9 +33,9 @@ export function WorkoutPage() {
   const { data, loading, error, reload, readOnly } = useAthleteData()
   if (readOnly) return <Navigate to="/" replace />
   if (loading) return <Spinner />
-  if (error || !data) return <ErrorBox message={error ?? 'Sem dados'} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const session = data.sessions.find((s) => s.id === sessionId)
-  if (!session) return <ErrorBox message="Sessão de treino não encontrada." />
+  if (!session) return <ErrorBox message={tr('Sessão de treino não encontrada.')} />
   if (session.status === 'completed') return <Navigate to={`/historico/${session.id}`} replace />
   return <Tracker key={session.id} sessionId={session.id} />
 }
@@ -121,7 +123,7 @@ function Tracker({ sessionId }: { sessionId: string }) {
     setFinishing(true); setErr(null)
     try {
       await flush()
-      if (hasPending()) throw new Error('Não foi possível sincronizar todas as séries. Verifique a conexão e tente novamente — nada foi perdido.')
+      if (hasPending()) throw new Error(tr('Não foi possível sincronizar todas as séries. Verifique a conexão e tente novamente — nada foi perdido.'))
       const s = await updateSession(sessionId, { status: 'completed', completed_at: new Date().toISOString(), athlete_notes: notes })
       timer.stop()
       setData((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === s.id ? s : x)) }))
@@ -134,7 +136,7 @@ function Tracker({ sessionId }: { sessionId: string }) {
   }
 
   async function discard() {
-    if (!(await confirmDialog('Descartar este treino? Todas as séries registradas nesta sessão serão apagadas.', 'Descartar'))) return
+    if (!(await confirmDialog(tr('Descartar este treino? Todas as séries registradas nesta sessão serão apagadas.'), 'Descartar'))) return
     try {
       await deleteSession(sessionId)
       dropSession(sessionId)
@@ -150,15 +152,15 @@ function Tracker({ sessionId }: { sessionId: string }) {
     <div className="animate-in">
       <PageHeader
         back="/treinos"
-        title={day.name}
-        subtitle={`Semana ${session.week_number} · ${day.focus}`}
+        title={tr(day.name)}
+        subtitle={tr('Semana {n} · {focus}', { n: session.week_number, focus: tr(day.focus) })}
         right={<SyncBadge sync={sync} online={online} />}
       />
 
       <div className="card-glow mb-4 p-4">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-mist-300">Meta da semana: <b className="text-pink-brand">{rirLabel(phase)}</b></span>
-          <span className="font-semibold">{doneSets}/{totalSets} séries</span>
+          <span className="text-mist-300">{tr('Meta da semana:')} <b className="text-pink-brand">{rirLabel(phase)}</b></span>
+          <span className="font-semibold">{doneSets}/{totalSets} {tr('séries')}</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/30">
           <div className="h-full rounded-full bg-gradient-to-r from-violet-brand to-pink-brand transition-all" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} />
@@ -198,7 +200,7 @@ function Tracker({ sessionId }: { sessionId: string }) {
                 if (opts?.justCompleted) {
                   const isLastSetOfEx = n === pe.sets
                   const isLastEx = idx === pes.length - 1
-                  if (!(isLastSetOfEx && isLastEx) && pe.rest_seconds > 0) timer.start(pe.rest_seconds, `Descanso · ${ex.name_pt}`)
+                  if (!(isLastSetOfEx && isLastEx) && pe.rest_seconds > 0) timer.start(pe.rest_seconds, tr('Descanso · {name}', { name: exName(ex) }))
                 }
               }}
               onFb={(f) => { setFbs((m) => ({ ...m, [pe.id]: f })); persistFb(pe, f) }}
@@ -221,11 +223,11 @@ function Tracker({ sessionId }: { sessionId: string }) {
       </div>
 
       <div className="card mt-5 p-4">
-        <label className="label flex items-center gap-1.5" htmlFor="notes"><MessageSquare className="h-3.5 w-3.5" /> Como foi o treino? (opcional)</label>
+        <label className="label flex items-center gap-1.5" htmlFor="notes"><MessageSquare className="h-3.5 w-3.5" /> {tr('Como foi o treino? (opcional)')}</label>
         <textarea
           id="notes" className="input min-h-20 py-3" value={notes} onChange={(e) => setNotes(e.target.value)}
           onBlur={() => { if (notes !== session.athlete_notes) void updateSession(sessionId, { athlete_notes: notes }).catch(() => undefined) }}
-          placeholder="Energia, dores, sensações, observações para o treinador…"
+          placeholder={tr('Energia, dores, sensações, observações para o treinador…')}
         />
       </div>
 
@@ -234,9 +236,9 @@ function Tracker({ sessionId }: { sessionId: string }) {
       <div className="mt-5 space-y-3">
         <button className="btn btn-primary w-full text-base" onClick={finish} disabled={finishing}>
           {finishing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}
-          Finalizar treino {doneSets < totalSets && `(${doneSets}/${totalSets})`}
+          {tr('Finalizar treino')} {doneSets < totalSets && `(${doneSets}/${totalSets})`}
         </button>
-        <button className="btn btn-danger w-full" onClick={discard}><Trash2 className="h-4 w-4" /> Descartar treino</button>
+        <button className="btn btn-danger w-full" onClick={discard}><Trash2 className="h-4 w-4" /> {tr('Descartar treino')}</button>
       </div>
     </div>
   )
@@ -244,10 +246,10 @@ function Tracker({ sessionId }: { sessionId: string }) {
 
 function SyncBadge({ sync, online }: { sync: SyncState; online: boolean }) {
   if (!online || sync.error) {
-    return <span className="chip !border-warn/40 !text-warn" title={sync.error ?? ''}><CloudOff className="h-3.5 w-3.5" /> {sync.pending ? `${sync.pending} p/ enviar` : 'Offline'}</span>
+    return <span className="chip !border-warn/40 !text-warn" title={sync.error ?? ''}><CloudOff className="h-3.5 w-3.5" /> {sync.pending ? tr('{n} p/ enviar', { n: sync.pending }) : tr('Offline')}</span>
   }
-  if (sync.syncing || sync.pending) return <span className="chip"><CloudUpload className="h-3.5 w-3.5 animate-pulse" /> Salvando…</span>
-  return <span className="chip !border-ok/30 !text-ok"><Check className="h-3.5 w-3.5" /> Salvo</span>
+  if (sync.syncing || sync.pending) return <span className="chip"><CloudUpload className="h-3.5 w-3.5 animate-pulse" /> {tr('Salvando…')}</span>
+  return <span className="chip !border-ok/30 !text-ok"><Check className="h-3.5 w-3.5" /> {tr('Salvo')}</span>
 }
 
 function ExerciseTracker(props: {
@@ -279,8 +281,8 @@ function ExerciseTracker(props: {
     const c = cells[`${pe.id}:${n}`]
     if (c.completed) { onCell(n, { ...c, completed: false }); return }
     const reps = parseNum(c.reps)
-    if (reps == null || reps <= 0) { setRowErr((e) => ({ ...e, [n]: ex.tracking === 'time' ? 'Informe os segundos' : 'Informe as repetições' })); return }
-    if (ex.tracking === 'weight' && parseNum(c.weight) == null) { setRowErr((e) => ({ ...e, [n]: 'Informe a carga (kg)' })); return }
+    if (reps == null || reps <= 0) { setRowErr((e) => ({ ...e, [n]: ex.tracking === 'time' ? tr('Informe os segundos') : tr('Informe as repetições') })); return }
+    if (ex.tracking === 'weight' && parseNum(c.weight) == null) { setRowErr((e) => ({ ...e, [n]: tr('Informe a carga (kg)') })); return }
     setRowErr((e) => { const o = { ...e }; delete o[n]; return o })
     onCell(n, { ...c, completed: true }, { justCompleted: true })
   }
@@ -290,8 +292,8 @@ function ExerciseTracker(props: {
       <button className="flex w-full items-center gap-3 p-3 text-left" onClick={onToggle} aria-expanded={open}>
         <ExerciseImage exercise={ex} compact />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] text-mist-400">Exercício {index + 1}</p>
-          <p className="leading-tight font-semibold">{ex.name_pt}</p>
+          <p className="text-[11px] text-mist-400">{tr('Exercício')} {index + 1}</p>
+          <p className="leading-tight font-semibold">{exName(ex)}</p>
           <p className="mt-1 text-xs text-mist-300">{pe.sets} × {repsLabel(pe, ex.tracking)} · <Clock className="inline h-3 w-3" /> {formatRest(pe.rest_seconds)}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -306,17 +308,17 @@ function ExerciseTracker(props: {
           <div className="rounded-2xl bg-ink-950/60 p-3 text-sm">
             {prev ? (
               <>
-                <p className="text-xs text-mist-400">Último treino ({new Date(prev.session.completed_at ?? prev.session.started_at).toLocaleDateString('pt-BR')}):</p>
+                <p className="text-xs text-mist-400">{tr('Último treino (')}{new Date(prev.session.completed_at ?? prev.session.started_at).toLocaleDateString(locale())}):</p>
                 <p className="mt-1 font-medium">
                   {prev.sets.map((s) => (ex.tracking === 'weight' ? `${showNum(s.weight_kg)}×${s.reps}` : ex.tracking === 'time' ? `${s.reps}s` : `${s.reps}`)).join('  ·  ')}
                 </p>
-                {ex.tracking === 'weight' && <p className="text-xs text-mist-400">Média anterior: {fmtKg(avgWeight(prev.sets))}</p>}
+                {ex.tracking === 'weight' && <p className="text-xs text-mist-400">{tr('Média anterior:')} {fmtKg(avgWeight(prev.sets))}</p>}
               </>
             ) : (
-              <p className="text-mist-400">Primeira vez com este exercício. Escolha uma carga em que você termine com {rirLabel(phase)}.</p>
+              <p className="text-mist-400">{tr('Primeira vez com este exercício. Escolha uma carga em que você termine com')} {rirLabel(phase)}.</p>
             )}
-            {pe.target_load_kg != null && ex.tracking === 'weight' && <p className="mt-1 text-xs text-pink-brand">Carga planejada: {fmtKg(pe.target_load_kg)}</p>}
-            {pe.coach_notes && <p className="mt-2 text-xs text-violet-brand">Treinador: {pe.coach_notes}</p>}
+            {pe.target_load_kg != null && ex.tracking === 'weight' && <p className="mt-1 text-xs text-pink-brand">{tr('Carga planejada:')} {fmtKg(pe.target_load_kg)}</p>}
+            {pe.coach_notes && <p className="mt-2 text-xs text-violet-brand">{tr('Treinador:')} {pe.coach_notes}</p>}
           </div>
 
           {rec && rec.kind !== 'none' && (
@@ -330,7 +332,7 @@ function ExerciseTracker(props: {
                     className="btn btn-primary mt-2 min-h-10 px-4 text-sm" disabled={accepting}
                     onClick={async () => { setAccepting(true); try { await onAcceptLoad(rec.suggestedKg!) } finally { setAccepting(false) } }}
                   >
-                    Confirmar {fmtKg(rec.suggestedKg)}
+                    {tr('Confirmar')} {fmtKg(rec.suggestedKg)}
                   </button>
                 )}
               </div>
@@ -340,10 +342,10 @@ function ExerciseTracker(props: {
           {/* Set rows */}
           <div className="mt-3">
             <div className="grid grid-cols-[52px_1fr_1fr_56px] gap-2 px-1 pb-1 text-[11px] font-medium tracking-wide text-mist-400 uppercase">
-              <span>Série</span>
-              <span>{ex.tracking === 'weight' ? 'Carga (kg)' : ''}</span>
-              <span>{ex.tracking === 'time' ? 'Segundos' : 'Reps'}</span>
-              <span className="text-center">Feito</span>
+              <span>{tr('Série')}</span>
+              <span>{ex.tracking === 'weight' ? tr('Carga (kg)') : ''}</span>
+              <span>{ex.tracking === 'time' ? 'Segundos' : tr('Reps')}</span>
+              <span className="text-center">{tr('Feito')}</span>
             </div>
             <div className="space-y-2">
               {rows.map((n) => {
@@ -354,21 +356,21 @@ function ExerciseTracker(props: {
                       <span className="pl-2 text-sm font-semibold text-mist-300">{n}</span>
                       {ex.tracking === 'weight' ? (
                         <input
-                          aria-label={`Carga série ${n}`} inputMode="decimal" className="input !min-h-12 text-center text-lg font-semibold"
-                          value={c.weight} placeholder="kg"
+                          aria-label={tr('Carga série {n}', { n })} inputMode="decimal" className="input !min-h-12 text-center text-lg font-semibold"
+                          value={c.weight} placeholder={tr('kg')}
                           onChange={(e) => onCell(n, { ...c, weight: e.target.value.replace(/[^\d.,]/g, '') })}
                         />
                       ) : (
-                        <span className="text-center text-xs text-mist-400">{ex.tracking === 'time' ? 'isometria' : 'peso corporal'}</span>
+                        <span className="text-center text-xs text-mist-400">{ex.tracking === 'time' ? 'isometria' : tr('peso corporal')}</span>
                       )}
                       <input
-                        aria-label={`${ex.tracking === 'time' ? 'Segundos' : 'Repetições'} série ${n}`} inputMode="numeric"
+                        aria-label={ex.tracking === 'time' ? tr('Segundos série {n}', { n }) : tr('Repetições série {n}', { n })} inputMode="numeric"
                         className="input !min-h-12 text-center text-lg font-semibold" value={c.reps}
                         placeholder={pe.reps_min === pe.reps_max ? String(pe.reps_min) : `${pe.reps_min}–${pe.reps_max}`}
                         onChange={(e) => onCell(n, { ...c, reps: e.target.value.replace(/\D/g, '').slice(0, 3) })}
                       />
                       <button
-                        aria-label={c.completed ? `Desmarcar série ${n}` : `Marcar série ${n} como feita`} aria-pressed={c.completed}
+                        aria-label={c.completed ? tr('Desmarcar série {n}', { n }) : tr('Marcar série {n} como feita', { n })} aria-pressed={c.completed}
                         onClick={() => toggleDone(n)}
                         className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border transition ${c.completed ? 'border-ok bg-ok text-ink-950' : 'border-ink-600 bg-ink-800 text-mist-400 hover:border-violet-brand'}`}
                       >
@@ -380,21 +382,21 @@ function ExerciseTracker(props: {
                 )
               })}
             </div>
-            {pe.per_side && <p className="mt-2 px-1 text-xs text-mist-400">Repetições contadas por lado / perna.</p>}
+            {pe.per_side && <p className="mt-2 px-1 text-xs text-mist-400">{tr('Repetições contadas por lado / perna.')}</p>}
           </div>
 
           <div className="mt-3 flex gap-2">
-            <button className="btn btn-ghost min-h-11 flex-1 text-sm" onClick={() => timer.start(pe.rest_seconds, `Descanso · ${ex.name_pt}`)}>
-              <Timer className="h-4 w-4" /> Descanso {formatRest(pe.rest_seconds)}
+            <button className="btn btn-ghost min-h-11 flex-1 text-sm" onClick={() => timer.start(pe.rest_seconds, tr('Descanso · {name}', { name: exName(ex) }))}>
+              <Timer className="h-4 w-4" /> {tr('Descanso')} {formatRest(pe.rest_seconds)}
             </button>
-            <Link to={`/exercicios/${ex.slug}`} className="btn btn-ghost min-h-11 px-4 text-sm"><Info className="h-4 w-4" /> Técnica</Link>
+            <Link to={`/exercicios/${ex.slug}`} className="btn btn-ghost min-h-11 px-4 text-sm"><Info className="h-4 w-4" /> {tr('Técnica')}</Link>
           </div>
 
           {allDone && (
             <div className="mt-4 rounded-2xl border border-ink-700 p-3">
               {ex.tracking !== 'time' && (
                 <>
-                  <p className="text-sm font-medium">Quantas repetições sobraram na última série? <span className="text-xs text-mist-400">(RIR · meta {rirLabel(phase)})</span></p>
+                  <p className="text-sm font-medium">{tr('Quantas repetições sobraram na última série?')} <span className="text-xs text-mist-400">{tr('(RIR · meta')} {rirLabel(phase)})</span></p>
                   <div className="mt-2 grid grid-cols-5 gap-2">
                     {[0, 1, 2, 3, 4].map((r) => (
                       <button
@@ -405,16 +407,16 @@ function ExerciseTracker(props: {
                   </div>
                 </>
               )}
-              <p className="mt-3 text-sm font-medium">A técnica ficou boa em todas as séries?</p>
+              <p className="mt-3 text-sm font-medium">{tr('A técnica ficou boa em todas as séries?')}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {[true, false].map((v) => (
                   <button
                     key={String(v)} onClick={() => onFb({ ...fb, technique_ok: v })} aria-pressed={fb.technique_ok === v}
                     className={`h-11 rounded-xl border text-sm font-semibold ${fb.technique_ok === v ? 'border-violet-brand bg-violet-brand/20 text-white' : 'border-ink-600 bg-ink-800 text-mist-300'}`}
-                  >{v ? 'Sim' : 'Não'}</button>
+                  >{v ? 'Sim' : tr('Não')}</button>
                 ))}
               </div>
-              <button className="btn btn-ghost mt-3 min-h-11 w-full text-sm" onClick={onNext}>Próximo exercício</button>
+              <button className="btn btn-ghost mt-3 min-h-11 w-full text-sm" onClick={onNext}>{tr('Próximo exercício')}</button>
             </div>
           )}
         </div>

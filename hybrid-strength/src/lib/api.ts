@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type {
+  Announcement, ChatMessage, WaterLog,
   AthleteData, AthleteProfile, BodyMeasurement, CoachNote, Exercise, ExerciseFeedback, Profile,
   Program, ProgramDay, ProgramExercise, ProgramPhase, SetRecord, WorkoutSession,
 } from './types'
@@ -67,17 +68,18 @@ export async function loadAthleteData(athleteId: string): Promise<AthleteData> {
       pes = (check(await supabase.from('program_exercises').select('*').in('day_id', days.map((d) => d.id)).order('position')) as ProgramExercise[]).map(normPE)
     }
   }
-  const [sessions, sets, feedback, measurements, notes] = await Promise.all([
+  const [sessions, sets, feedback, measurements, notes, water] = await Promise.all([
     fetchAll<WorkoutSession>((a, b) => supabase.from('workout_sessions').select('*').eq('athlete_id', athleteId).order('started_at').range(a, b)),
     fetchAll<SetRecord>((a, b) => supabase.from('set_records').select('*').eq('athlete_id', athleteId).order('id').range(a, b)),
     fetchAll<ExerciseFeedback>((a, b) => supabase.from('exercise_feedback').select('*').eq('athlete_id', athleteId).order('id').range(a, b)),
     fetchAll<BodyMeasurement>((a, b) => supabase.from('body_measurements').select('*').eq('athlete_id', athleteId).order('measured_on').order('created_at').range(a, b)),
     fetchAll<CoachNote>((a, b) => supabase.from('coach_notes').select('*').eq('athlete_id', athleteId).order('created_at', { ascending: false }).range(a, b)),
+    fetchAll<WaterLog>((a, b) => supabase.from('water_logs').select('*').eq('athlete_id', athleteId).order('day').range(a, b)),
   ])
   return {
     athleteId, profile, athlete, program, phases, days, programExercises: pes,
     exercises: exercises.map((e) => ({ ...e, load_increment_kg: Number(e.load_increment_kg) })),
-    sessions, sets: sets.map(normSet), feedback, measurements: measurements.map(normBM), notes,
+    sessions, sets: sets.map(normSet), feedback, measurements: measurements.map(normBM), notes, water,
   }
 }
 
@@ -147,7 +149,7 @@ export async function updateFullName(id: string, full_name: string): Promise<voi
   check(await supabase.from('profiles').update({ full_name }).eq('id', id))
 }
 
-export async function updateAthleteProfile(id: string, patch: Partial<Pick<AthleteProfile, 'age' | 'height_cm' | 'training_level' | 'injuries' | 'goal'>>): Promise<void> {
+export async function updateAthleteProfile(id: string, patch: Partial<Pick<AthleteProfile, 'age' | 'height_cm' | 'training_level' | 'injuries' | 'goal' | 'goal_type'>>): Promise<void> {
   check(await supabase.from('athlete_profiles').update(patch).eq('id', id))
 }
 
@@ -179,4 +181,81 @@ export async function updateProgramDay(id: string, patch: Partial<Pick<ProgramDa
 
 export async function updateProgram(id: string, patch: Partial<Pick<Program, 'name' | 'start_date'>>): Promise<void> {
   check(await supabase.from('programs').update(patch).eq('id', id))
+}
+
+// ----------------------------- athlete plan changes -----------------------------
+
+export async function athleteSwapExercise(programExerciseId: string, newExerciseId: string): Promise<ProgramExercise> {
+  return normPE(check(await supabase.rpc('athlete_swap_exercise', { p_program_exercise: programExerciseId, p_exercise: newExerciseId })) as ProgramExercise)
+}
+
+export async function athleteAddExercise(dayId: string, exerciseId: string): Promise<ProgramExercise> {
+  return normPE(check(await supabase.rpc('athlete_add_exercise', { p_day: dayId, p_exercise: exerciseId })) as ProgramExercise)
+}
+
+export async function athleteRemoveAddedExercise(programExerciseId: string): Promise<void> {
+  check(await supabase.rpc('athlete_remove_added_exercise', { p_program_exercise: programExerciseId }))
+}
+
+export async function acknowledgeAthleteChange(programExerciseId: string): Promise<void> {
+  check(await supabase.from('program_exercises').update({ athlete_change: null, original_exercise_id: null }).eq('id', programExerciseId))
+}
+
+export async function alignProgramStartIfUnused(): Promise<void> { /* Supabase: the coach sets the start date */ }
+
+// ----------------------------- chat & board -----------------------------
+
+export async function listMessages(athleteId: string): Promise<ChatMessage[]> {
+  return fetchAll<ChatMessage>((a, b) => supabase.from('messages').select('id, athlete_id, sender, body, created_at, read_at').eq('athlete_id', athleteId).order('created_at').range(a, b))
+}
+
+export async function sendMessage(athleteId: string, sender: 'coach' | 'athlete', body: string): Promise<ChatMessage> {
+  const text = body.trim().slice(0, 4000)
+  if (!text) throw new Error('Mensagem vazia')
+  return check(await supabase.from('messages').insert({ athlete_id: athleteId, sender, body: text }).select('id, athlete_id, sender, body, created_at, read_at').single()) as ChatMessage
+}
+
+export async function markMessagesRead(_athleteId: string, reader: 'coach' | 'athlete', msgs: ChatMessage[]): Promise<void> {
+  const ids = msgs.filter((m) => m.sender !== reader && !m.read_at).map((m) => m.id)
+  if (ids.length) check(await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', ids))
+}
+
+/** Polls every 8 s while the chat is open. */
+export function subscribeMessages(athleteId: string, onChange: (m: ChatMessage[]) => void): () => void {
+  let alive = true
+  const tick = async () => { try { if (alive) onChange(await listMessages(athleteId)) } catch { /* offline */ } }
+  const t = setInterval(tick, 8000)
+  return () => { alive = false; clearInterval(t) }
+}
+
+export async function listAnnouncements(): Promise<Announcement[]> {
+  return check(await supabase.from('announcements').select('id, title, body, pinned, created_at').order('pinned', { ascending: false }).order('created_at', { ascending: false })) as Announcement[]
+}
+
+export async function addAnnouncement(r: { title: string; body: string; pinned: boolean }): Promise<Announcement> {
+  return check(await supabase.from('announcements').insert({ title: r.title.trim(), body: r.body.trim(), pinned: r.pinned }).select('id, title, body, pinned, created_at').single()) as Announcement
+}
+
+export async function deleteAnnouncement(id: string): Promise<void> {
+  check(await supabase.from('announcements').delete().eq('id', id))
+}
+
+// ----------------------------- water -----------------------------
+
+export async function setWater(athleteId: string, day: string, ml: number): Promise<WaterLog> {
+  return check(await supabase.from('water_logs').upsert({ athlete_id: athleteId, day, ml: Math.max(0, Math.min(10000, Math.round(ml))) }, { onConflict: 'athlete_id,day' }).select().single()) as WaterLog
+}
+
+// ----------------------------- invite links -----------------------------
+
+export async function getInviteCode(): Promise<string | null> {
+  return check(await supabase.rpc('my_invite_code')) as string
+}
+
+export async function resetInviteCode(): Promise<string | null> {
+  return check(await supabase.rpc('reset_invite_code')) as string
+}
+
+export async function joinCoach(code: string): Promise<boolean> {
+  return Boolean(check(await supabase.rpc('join_coach', { p_code: code })))
 }

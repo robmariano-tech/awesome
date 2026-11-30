@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tr } from '../lib/i18n'
 
 interface Req { message: string; okLabel: string; cancel: boolean; resolve: (v: boolean) => void }
 let push: ((r: Req) => void) | null = null
@@ -34,7 +35,7 @@ export function ConfirmHost() {
       <div className="card w-full max-w-sm p-5 animate-in">
         <p className="text-[15px] leading-relaxed">{cur.message}</p>
         <div className="mt-5 flex gap-2">
-          {cur.cancel && <button className="btn btn-ghost flex-1" onClick={() => done(false)}>Cancelar</button>}
+          {cur.cancel && <button className="btn btn-ghost flex-1" onClick={() => done(false)}>{tr('Cancelar')}</button>}
           <button className="btn btn-primary flex-1" onClick={() => done(true)} autoFocus>{cur.okLabel}</button>
         </div>
       </div>

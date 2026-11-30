@@ -97,3 +97,11 @@ export function newId(): string {
   if (c?.randomUUID) return c.randomUUID()
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+let sampleP: Promise<any> | null = null
+/** Claude "sample" capability (AI). null outside the claude.ai artifact or when unavailable. */
+export const getSample = (): Promise<any> => {
+  if (import.meta.env.MODE !== 'artifact') return Promise.resolve(null)
+  return (sampleP ??= claudeUse('sample'))
+}
