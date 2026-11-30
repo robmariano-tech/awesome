@@ -8,6 +8,7 @@ import { tr } from '../../lib/i18n'
 import { completedSessions, fmtNum, rirLabel, weekStatus } from '../../lib/progression'
 import type { AthleteProfile, BodyMeasurement } from '../../lib/types'
 import { GOALS } from '../Profile'
+import { IntakeSummary } from '../../components/IntakeSummary'
 
 const CIRC: [keyof BodyMeasurement, string][] = [['waist_cm', 'Cintura'], ['hip_cm', 'Quadril'], ['thigh_cm', 'Coxa'], ['chest_cm', 'Peito'], ['arm_cm', 'Braço']]
 
@@ -70,6 +71,8 @@ export function ClientProfile() {
           ) : <p className="text-sm text-mist-400">{tr('Ainda não registrou peso nem medidas.')}</p>}
         </Box>
       </div>
+
+      <IntakeSummary />
 
       <ProfileForm athlete={d.athlete} onSaved={(a) => setData((x) => ({ ...x, athlete: a }))} />
     </div>

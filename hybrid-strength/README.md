@@ -18,7 +18,11 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 
 - **Suporte**: relatar dor, desconforto ou "não gostei" de um exercício → orientação de segurança, 3 alternativas sugeridas pelo Coach IA (mesmos músculos, poupando a região dolorida, no mesmo ambiente: academia/casa/ar livre), troca com um toque e aviso automático no chat do treinador.
 
+- **Questionário inicial (anamnese)** logo após o cadastro, em 4 passos (~2 min): dados básicos, triagem de saúde no estilo PAR-Q (coração, dor no peito, tontura, doenças crônicas, medicamentos, lesões, cirurgias, gestação), experiência/disponibilidade/local, metas de 1 e 3 meses, sono, estresse e alimentação. Preenche o perfil e o primeiro peso automaticamente; pode ser adiado e editado no Perfil.
+- **Check-in semanal**: peso + cintura, quadril, coxa, peito e braço, com lembrete na tela inicial.
+
 **Treinador**
+- **Painel do cliente**: contato, plano e semana, adesão, último check-in, anamnese com alertas de saúde e programa sugerido, perfil editável, troca de plano a qualquer momento (histórico preservado).
 - **10 modelos de programa**: 8 semanas (Glúteos & Inferiores, Corpo Inteiro 3×, Hipertrofia Geral, Força Base, Em Casa, Funcional) e 12 semanas (Hipertrofia 4×/semana, Perda de Peso, Em Casa, Outdoor) com fases de RIR e semana de recuperação. Escolha o modelo padrão do link de convite ou aplique por cliente (antes do primeiro treino).
 - **Vídeos próprios**: em cada exercício, envie um vídeo direto do celular (até 95 MB) ou cole um link do YouTube — só os seus clientes assistem.
 - **Link de convite**: quem cria a conta pelo link entra automaticamente na sua lista (botão de WhatsApp incluso).

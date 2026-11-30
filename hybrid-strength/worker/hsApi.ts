@@ -620,6 +620,41 @@ const rpc: Record<string, Handler> = {
     return pw
   },
 
+  // ---------------------------------------------------------------- initial questionnaire
+  async getIntake(db, me, [a]) {
+    const athleteId = await mustView(db, me, a)
+    const r = await first(db, 'SELECT answers, completed_at, updated_at FROM intake_forms WHERE athlete_id = ?', athleteId)
+    return r ? { answers: JSON.parse(r.answers as string), completed_at: r.completed_at, updated_at: r.updated_at } : null
+  },
+  /** Client saves the questionnaire; key answers are copied to the profile (+ first weight). */
+  async saveIntake(db, me, [ans]) {
+    if (me.role !== 'athlete') throw forbidden()
+    const a = obj(ans)
+    const raw = JSON.stringify(a)
+    if (raw.length > 20000) throw bad('Respostas muito longas')
+    const age = int(a.age, 12, 100), height = num(a.height_cm, 100, 230, false), weight = num(a.weight_kg, 30, 300, false)
+    const goalType = oneOf(a.goal_type, ['lose_fat', 'gain_muscle', 'recomp', 'performance'] as const, true)
+    const exp = oneOf(a.experience, ['none', 'lt6m', '6to24m', 'gt2y'] as const)
+    const level = { none: 'Iniciante (nunca treinou)', lt6m: 'Iniciante (< 6 meses)', '6to24m': 'Intermediário (6 meses a 2 anos)', gt2y: 'Avançado (> 2 anos)' }[exp as string]
+    const areas = Array.isArray(a.injury_areas) ? (a.injury_areas as unknown[]).filter((x) => typeof x === 'string').slice(0, 10) as string[] : []
+    const AREA: Record<string, string> = { knee: 'joelho', lower_back: 'lombar', shoulder: 'ombro', hip: 'quadril', neck: 'pescoço', wrist_elbow: 'punho/cotovelo', ankle: 'tornozelo', other: 'outro' }
+    const injDetail = typeof a.injury_detail === 'string' ? a.injury_detail.slice(0, 500) : ''
+    const injuries = a.injuries === 'yes' ? [areas.map((k) => AREA[k] ?? k).join(', '), injDetail].filter(Boolean).join(' — ') : 'Nenhuma relatada'
+    const goal = typeof a.goal_3m === 'string' ? a.goal_3m.slice(0, 500) : null
+    const ts = now()
+    const stmts: Stmt[] = [
+      db.prepare(`INSERT INTO intake_forms (athlete_id, answers, completed_at, updated_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (athlete_id) DO UPDATE SET answers = excluded.answers, updated_at = excluded.updated_at`).bind(me.id, raw, ts, ts),
+      db.prepare('UPDATE athlete_profiles SET age = ?, height_cm = ?, goal_type = ?, training_level = ?, injuries = ?, goal = ? WHERE id = ?')
+        .bind(age, height, goalType, level, injuries.slice(0, 2000), goal, me.id),
+    ]
+    if (!(await first(db, 'SELECT 1 AS x FROM body_measurements WHERE athlete_id = ? LIMIT 1', me.id))) {
+      stmts.push(insert(db, 'body_measurements', { id: uuid(), athlete_id: me.id, measured_on: ts.slice(0, 10), weight_kg: weight, notes: 'Questionário inicial', created_at: ts }))
+    }
+    await db.batch(stmts)
+    return first(db, 'SELECT completed_at, updated_at FROM intake_forms WHERE athlete_id = ?', me.id)
+  },
+
   /** Coach: contact + account info of one of their clients. */
   async getClientOverview(db, me, [a]) {
     const athleteId = id(a)

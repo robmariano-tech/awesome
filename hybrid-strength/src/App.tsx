@@ -27,13 +27,39 @@ import { WeeklyReport } from './pages/coach/WeeklyReport'
 import { ClientProfile } from './pages/coach/ClientProfile'
 import { ProfilePage } from './pages/Profile'
 import { AiCoachPage } from './pages/athlete/AiCoach'
+import { IntakePage } from './pages/athlete/Intake'
+import { canUseIntake, getIntake } from './lib/api'
+import { useNavigate } from 'react-router-dom'
 import { AthleteMessagesPage, ChatPanel, CoachBoardPage } from './pages/Messages'
 import { useAthleteData } from './lib/AthleteDataContext'
 import { getLang, onLangChange } from './lib/i18n'
 import { tr } from './lib/i18n'
 
+/** New clients answer the initial questionnaire first (they may postpone it for this session). */
+function IntakeGate({ athleteId, children }: { athleteId: string; children: React.ReactNode }) {
+  const [state, setState] = useState<'loading' | 'needed' | 'ok'>(canUseIntake ? 'loading' : 'ok')
+  useEffect(() => {
+    if (!canUseIntake) return
+    let later = false
+    try { later = sessionStorage.getItem('hs.intakeLater') === '1' } catch { /* ignore */ }
+    getIntake(athleteId).then((r) => setState(r || later ? 'ok' : 'needed')).catch(() => setState('ok'))
+  }, [athleteId])
+  if (state === 'loading') return <Spinner />
+  if (state === 'needed') {
+    return <IntakePage athleteId={athleteId} onDone={() => { setState('ok'); window.location.replace('/') }}
+      onLater={() => { try { sessionStorage.setItem('hs.intakeLater', '1') } catch { /* ignore */ } setState('ok') }} />
+  }
+  return <>{children}</>
+}
+
+function IntakeRoute({ athleteId }: { athleteId: string }) {
+  const nav = useNavigate()
+  return <IntakePage athleteId={athleteId} onDone={() => { window.location.replace('/') }} onLater={() => nav('/')} />
+}
+
 function AthleteApp({ athleteId }: { athleteId: string }) {
   return (
+    <IntakeGate athleteId={athleteId}>
     <AthleteDataProvider athleteId={athleteId}>
       <Routes>
         <Route element={<Layout />}>
@@ -49,10 +75,12 @@ function AthleteApp({ athleteId }: { athleteId: string }) {
           <Route path="ia" element={<AiCoachPage />} />
           <Route path="mensagens" element={<AthleteMessagesPage athleteId={athleteId} />} />
           <Route path="perfil" element={<ProfilePage />} />
+          <Route path="questionario" element={<IntakeRoute athleteId={athleteId} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </AthleteDataProvider>
+    </IntakeGate>
   )
 }
 

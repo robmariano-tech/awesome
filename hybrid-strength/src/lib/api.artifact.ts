@@ -509,3 +509,9 @@ export async function loadExercises(): Promise<Exercise[]> { return exercises }
 
 /** Coach: e-mail and sign-up date of a client (self-hosted version only). */
 export async function getClientOverview(_athleteId: string): Promise<{ email: string | null; joined_at: string | null }> { return { email: null, joined_at: null } }
+
+// ----------------------------- initial questionnaire -----------------------------
+// Only the self-hosted web version stores the questionnaire.
+export const canUseIntake = false
+export async function getIntake(_athleteId: string): Promise<import('./intake').IntakeRecord | null> { return null }
+export async function saveIntake(_answers: import('./intake').IntakeAnswers): Promise<void> { throw new Error('Indisponível nesta versão') }

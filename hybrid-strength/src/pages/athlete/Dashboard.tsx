@@ -1,4 +1,6 @@
-import { ArrowRight, CalendarCheck2, CheckCircle2, Flame, MessageSquareQuote, Scale, Trophy } from 'lucide-react'
+import { ArrowRight, CalendarCheck2, CheckCircle2, ClipboardList, Flame, MessageSquareQuote, Scale, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { canUseIntake, getIntake } from '../../lib/api'
 import { exName } from '../../lib/exerciseText'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
@@ -113,6 +115,7 @@ export function Dashboard() {
         <Stat label={tr('Meta de esforço')} value={rirLabel(phase)} hint={tr('repetições em reserva')} />
       </div>
 
+      <IntakeReminder athleteId={data.athleteId} />
       <WeeklyCheckIn last={data.measurements.length ? [...data.measurements].sort((x, y) => x.measured_on.localeCompare(y.measured_on)).at(-1)!.measured_on : null} />
 
       {lastNote && (
@@ -197,6 +200,23 @@ function LatestNotice() {
 }
 
 /** Weekly check-in: weight + circumferences, once every 7 days. */
+/** Reminder until the initial questionnaire is answered. */
+function IntakeReminder({ athleteId }: { athleteId: string }) {
+  const [missing, setMissing] = useState(false)
+  useEffect(() => { if (canUseIntake) void getIntake(athleteId).then((r) => setMissing(!r)).catch(() => undefined) }, [athleteId])
+  if (!missing) return null
+  return (
+    <Link to="/questionario" className="card-glow flex items-center gap-3 p-4" data-testid="intake-reminder">
+      <ClipboardList className="h-6 w-6 shrink-0 text-pink-brand" />
+      <div className="flex-1">
+        <p className="font-semibold">{tr('Complete seu questionário inicial')}</p>
+        <p className="text-sm text-mist-300">{tr('2 minutos: saúde, objetivos e rotina — para seu treinador personalizar seu treino.')}</p>
+      </div>
+      <ArrowRight className="h-4 w-4 text-mist-400" />
+    </Link>
+  )
+}
+
 function WeeklyCheckIn({ last }: { last: string | null }) {
   const days = last ? Math.floor((Date.now() - new Date(`${last}T12:00:00`).getTime()) / 86_400_000) : null
   if (days != null && days < 7) return null

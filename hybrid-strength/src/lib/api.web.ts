@@ -141,3 +141,8 @@ export function uploadExerciseVideo(exerciseId: string, file: File, title: strin
 
 /** Coach: e-mail and sign-up date of a client. */
 export async function getClientOverview(athleteId: string): Promise<{ email: string | null; joined_at: string | null }> { return call('getClientOverview', athleteId) }
+
+// initial questionnaire
+export const canUseIntake = true
+export async function getIntake(athleteId: string): Promise<import('./intake').IntakeRecord | null> { return call('getIntake', athleteId) }
+export async function saveIntake(answers: import('./intake').IntakeAnswers): Promise<void> { await call('saveIntake', answers) }

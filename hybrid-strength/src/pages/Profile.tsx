@@ -2,7 +2,9 @@ import { Languages, LogOut, Smartphone } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader, Section } from '../components/ui'
-import { getAthleteProfile, updateAthleteProfile, updateFullName } from '../lib/api'
+import { canUseIntake, getAthleteProfile, updateAthleteProfile, updateFullName } from '../lib/api'
+import { Link } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 import { IS_ARTIFACT } from '../lib/storage'
 import type { AthleteProfile, GoalType } from '../lib/types'
 import { getLang, setLang, tr, type Lang } from '../lib/i18n'
@@ -82,6 +84,9 @@ export function ProfilePage() {
               <input id="goal" className="input" value={ap.goal ?? ''} onChange={(e) => setAp({ ...ap, goal: e.target.value })} placeholder={tr('Ex.: ganhar força e definir')} />
             </div>
           </>
+        )}
+        {ap && canUseIntake && (
+          <Link to="/questionario" className="btn btn-ghost w-full text-sm"><ClipboardList className="h-4 w-4" /> {tr('Questionário inicial (saúde e objetivos)')}</Link>
         )}
         {msg && <p className="text-sm text-ok">{msg}</p>}
         {err && <p className="text-sm text-red-200">{err}</p>}

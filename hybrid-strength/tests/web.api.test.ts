@@ -354,3 +354,38 @@ describe('weekly check-in and client overview', () => {
     expect((await rpc(other, 'updateAthleteProfile', athlete.id, { injuries: 'x' })).status).toBe(403)
   })
 })
+
+describe('initial questionnaire (API)', () => {
+  const answers = {
+    version: 1, age: 31, height_cm: 172, weight_kg: 78.5, activity: 'light', sleep_hours: 7, stress: 2,
+    heart: 'no', chest_pain: 'no', dizziness: 'no', chronic: 'no', chronic_detail: '', medication: 'yes', medication_detail: 'Losartana', injuries: 'yes',
+    injury_areas: ['knee', 'lower_back'], injury_detail: 'Cirurgia LCA 2021', surgery: 'yes', surgery_detail: 'LCA 2021', pregnancy: 'no', doctor_restriction: 'no', smoker: 'no',
+    experience: '6to24m', days_per_week: 4, session_minutes: 60, place: 'gym', equipment: [], likes: '', dislikes: 'burpee', other_sports: 'corrida',
+    goal_type: 'gain_muscle', goal_1m: 'Treinar 4x sem faltar', goal_3m: 'Ganhar 2 kg de massa', motivation: 8, meals_per_day: 4, water_liters: 2, diet_notes: '', notes: '',
+  }
+  it('client saves; profile is filled in; first weight logged; coach reads; others cannot', async () => {
+    const fresh = (await rpc(coach, 'getInviteCode')).data
+    const n = await signUp('anamnese@test.dev', { invite: fresh })
+    expect((await rpc(n, 'getIntake', n.id)).data).toBeNull()
+    expect((await rpc(n, 'saveIntake', answers)).status).toBe(200)
+    const p = (await rpc(n, 'getAthleteProfile', n.id)).data
+    expect(p).toMatchObject({ age: 31, height_cm: 172, goal_type: 'gain_muscle', training_level: 'Intermediário (6 meses a 2 anos)', goal: 'Ganhar 2 kg de massa' })
+    expect(p.injuries).toBe('joelho, lombar — Cirurgia LCA 2021')
+    const d = (await rpc(n, 'loadAthleteData', n.id)).data
+    expect(d.measurements.map((m: { weight_kg: number }) => m.weight_kg)).toEqual([78.5])
+    const c = (await rpc(coach, 'getIntake', n.id)).data
+    expect(c.answers.goal_3m).toBe('Ganhar 2 kg de massa')
+    expect((await rpc(other, 'getIntake', n.id)).status).toBe(403)
+    expect((await rpc(stranger, 'getIntake', n.id)).status).toBe(403)
+    expect((await rpc(coach, 'saveIntake', answers)).status).toBe(403)
+    // editing later updates answers but does not add another weight entry
+    expect((await rpc(n, 'saveIntake', { ...answers, weight_kg: 77, goal_1m: 'Novo' })).status).toBe(200)
+    expect((await rpc(n, 'getIntake', n.id)).data.answers.goal_1m).toBe('Novo')
+    expect((await rpc(n, 'loadAthleteData', n.id)).data.measurements).toHaveLength(1)
+  })
+  it('rejects invalid core answers', async () => {
+    expect((await rpc(athlete, 'saveIntake', { ...answers, age: 5 })).status).toBe(400)
+    expect((await rpc(athlete, 'saveIntake', { ...answers, experience: 'expert' })).status).toBe(400)
+    expect((await rpc(athlete, 'saveIntake', { ...answers, notes: 'x'.repeat(25000) })).status).toBe(400)
+  })
+})
