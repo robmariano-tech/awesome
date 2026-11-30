@@ -6,7 +6,7 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 
 ## O que o app faz
 
-**Cliente / atleta**
+**Atleta (quem treina)**
 - Programa de 8 semanas (Seg: Inferiores A · Qua: Inferiores B · Sex: Corpo Inteiro), modelo RIR 3 → 2–3 → 2 → 1–2.
 - Registro de treino: carga e repetições por série, ✓ por série, cronômetro de descanso, desempenho anterior, salvamento automático (funciona sem sinal e sobrevive a fechar o app).
 - Sugestão de aumento de carga — só aplica depois que ela confirma.
@@ -22,16 +22,16 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 
 **Idioma:** português ou inglês, escolhido por cada pessoa no Perfil (e na tela de login).
 
-**Segurança:** banco privado com Row Level Security — cada cliente só vê os próprios dados; cada treinador só vê as clientes vinculadas a ele. Coberto por testes automáticos.
+**Segurança:** banco privado com Row Level Security — cada cliente só vê os próprios dados; cada treinador só vê as pessoas vinculadas a ele. Coberto por testes automáticos.
 
 ---
 
 ## 🔗 App no ar
 
-**https://hybridstrength.higgsfield.app** — hospedado no Higgsfield (Cloudflare Worker + banco D1 + fotos privadas em R2), com login próprio: as clientes não precisam de conta Claude nem Higgsfield.
+**https://hybridstrength.higgsfield.app** — hospedado no Higgsfield (Cloudflare Worker + banco D1 + fotos privadas em R2), com login próprio: ninguém precisa de conta Claude nem Higgsfield.
 
 - A **primeira conta criada** vira o **treinador**. Depois, em *Convide clientes*, copie o link e envie.
-- Cliente esqueceu a senha → *Atletas → nome dela → "Cliente esqueceu a senha"* gera uma senha temporária; ao entrar, ela cria uma nova.
+- Alguém esqueceu a senha → *Atletas → nome da pessoa → "Esqueceu a senha"* gera uma senha temporária; ao entrar, a pessoa cria uma nova.
 - Código do backend: `worker/` · build: `npm run build:web` · montagem no site Higgsfield: `deploy/higgsfield/assemble.sh`.
 
 ---
@@ -41,7 +41,7 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 ### 1. Banco de dados e login — Supabase
 1. Crie uma conta em <https://supabase.com> → **New project** (região *South America (São Paulo)*).
 2. Abra **SQL Editor** → **New query** → cole todo o conteúdo de [`supabase/setup_all.sql`](supabase/setup_all.sql) → **Run**.
-3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email** (assim a cliente entra direto, sem esperar e-mail; o envio de e-mails gratuito do Supabase é limitado).
+3. **Authentication → Sign In / Providers → Email**: desligue **Confirm email** (assim a pessoa entra direto, sem esperar e-mail; o envio de e-mails gratuito do Supabase é limitado).
 4. **Project Settings → API**: copie a **Project URL** e a chave **anon / publishable**.
 
 ### 2. Hospedagem — Vercel
@@ -59,7 +59,7 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 ### 3. Começar a usar
 1. **Você cria a primeira conta no app** — a primeira conta de uma instalação nova vira automaticamente o **treinador**.
 2. No painel, em **Convide clientes**, copie o link (ou envie pelo WhatsApp).
-3. A cliente abre o link, cria o login e já cai no programa dela, vinculada a você.
+3. A pessoa abre o link, cria o login e já cai no programa, vinculada a você.
 
 > Instalar no celular: iPhone → Safari → Compartilhar → *Adicionar à Tela de Início*. Android → Chrome → ⋮ → *Instalar app*.
 
