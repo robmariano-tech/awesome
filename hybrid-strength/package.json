@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run tests/progression.test.ts tests/muscles.test.ts tests/water_i18n.test.ts tests/web.api.test.ts",
+    "test": "vitest run tests/progression.test.ts tests/muscles.test.ts tests/water_i18n.test.ts tests/web.api.test.ts tests/alternatives.test.ts",
     "test:db": "vitest run tests/db.integration.test.ts tests/db.features.integration.test.ts",
     "test:e2e": "node tests/e2e/flow.cjs test-results",
     "typecheck": "tsc -b",

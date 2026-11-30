@@ -6,6 +6,7 @@ import template from '../data/programTemplate.json'
 import { call, db, getAll, getAssets, newId } from './claudeRuntime'
 import { toISODate } from './progression'
 import type {
+  ExerciseVideo,
   Announcement, ChatMessage, GoalType, WaterLog,
   AthleteData, AthleteProfile, BodyMeasurement, CoachNote, Exercise, ExerciseFeedback, Profile,
   Program, ProgramDay, ProgramExercise, ProgramPhase, SetRecord, WorkoutSession,
@@ -495,3 +496,13 @@ export const canUseTemplates = false
 export async function getDefaultTemplate(): Promise<string | null> { return null }
 export async function setDefaultTemplate(_id: string): Promise<string | null> { return null }
 export async function applyProgramTemplate(_athleteId: string, _id: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+
+// ----------------------------- coach videos -----------------------------
+// Only the self-hosted web version stores coach videos.
+export const canUseVideos = false
+export async function listExerciseVideos(_exerciseId?: string): Promise<ExerciseVideo[]> { return [] }
+export async function addYoutubeVideo(_exerciseId: string, _link: string, _title: string): Promise<ExerciseVideo> { throw new Error('Indisponível nesta versão') }
+export async function uploadExerciseVideo(_exerciseId: string, _file: File, _title: string, _onProgress?: (pct: number) => void): Promise<ExerciseVideo> { throw new Error('Indisponível nesta versão') }
+export async function deleteExerciseVideo(_id: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+
+export async function loadExercises(): Promise<Exercise[]> { return exercises }

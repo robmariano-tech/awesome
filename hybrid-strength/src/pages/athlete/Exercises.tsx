@@ -4,6 +4,7 @@ import { exMuscles, exName, exText } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
+import { ExerciseVideos, useVideoExerciseIds } from '../../components/ExerciseVideos'
 import { Empty, ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
 import { MUSCLE_LABEL, MUSCLE_ORDER, muscleKey, type MuscleKey } from '../../lib/muscles'
 import { useAthleteData } from '../../lib/AthleteDataContext'
@@ -24,6 +25,7 @@ export function ExerciseLibrary() {
   const [tab, setTab] = useState<LibTab>('program')
   const [cat, setCat] = useState<CatFilter>('all')
   const [muscle, setMuscle] = useState<MuscleKey | 'all'>('all')
+  const withVideo = useVideoExerciseIds()
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const days = [...data.days].sort((a, b) => a.position - b.position)
@@ -64,7 +66,7 @@ export function ExerciseLibrary() {
           <Section key={d.id} title={`${tr(d.name)} · ${weekdayName(d.weekday)}`}>
             <div className="space-y-2">
               {list.map(({ pe, ex }) => (
-                <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking)}`} />
+                <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking)}`} video={withVideo.has(ex.id)} />
               ))}
             </div>
           </Section>
@@ -95,7 +97,7 @@ export function ExerciseLibrary() {
           ) : (
             <div className="space-y-2">
               {libList.map((ex) => (
-                <ExerciseRow key={ex.id} ex={ex} sub={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} badge={inProgram.has(ex.id) ? tr('No seu treino') : undefined} />
+                <ExerciseRow key={ex.id} ex={ex} sub={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} badge={inProgram.has(ex.id) ? tr('No seu treino') : undefined} video={withVideo.has(ex.id)} />
               ))}
             </div>
           )}
@@ -105,7 +107,7 @@ export function ExerciseLibrary() {
   )
 }
 
-function ExerciseRow({ ex, sub, badge }: { ex: Exercise; sub: string; badge?: string }) {
+function ExerciseRow({ ex, sub, badge, video }: { ex: Exercise; sub: string; badge?: string; video?: boolean }) {
   return (
     <Link to={`/exercicios/${ex.slug}`} className="card flex items-center gap-3 p-3 transition hover:border-violet-brand/50">
       <ExerciseImage exercise={ex} compact />
@@ -114,6 +116,7 @@ function ExerciseRow({ ex, sub, badge }: { ex: Exercise; sub: string; badge?: st
         <p className="mt-0.5 truncate text-xs text-mist-400">{exMuscles(ex).primary.join(' · ')}</p>
         <p className="mt-1 truncate text-xs text-mist-300">{sub}</p>
         {badge && <span className="mt-1 inline-block rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">{badge}</span>}
+        {video && <span className="mt-1 ml-1 inline-block rounded-full bg-pink-brand/15 px-2 py-0.5 text-[10px] font-semibold text-pink-brand">{tr('Vídeo do treinador')}</span>}
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-mist-400" />
     </Link>
@@ -136,6 +139,7 @@ export function ExerciseDetail() {
       <PageHeader back title={exName(ex)} subtitle={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} />
       <ExerciseImage exercise={ex} />
       {ex.images.length > 1 && <p className="mt-2 text-center text-xs text-mist-400">{tr('Toque na imagem para alternar entre posição inicial e final.')}</p>}
+      <ExerciseVideos exerciseId={ex.id} />
 
       <p className="mt-5 text-[15px] leading-relaxed text-mist-100">{exText(ex).description}</p>
 

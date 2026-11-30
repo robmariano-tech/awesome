@@ -2,6 +2,7 @@ import { Bell, Droplets, Dumbbell, HeartPulse, Loader2, Minus, Plus, Salad, Send
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
+import { SupportForm } from '../../components/SupportForm'
 import { aiAsk, aiTips, isAiAvailable, ruleTips, type ChatTurn, type Tip } from '../../lib/aiCoach'
 import { setWater } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
@@ -115,6 +116,10 @@ export function AiCoachPage() {
   return (
     <div className="animate-in">
       <PageHeader title={tr('Coach IA')} subtitle={tr('Dicas personalizadas, hidratação e respostas para suas dúvidas')} />
+
+      <Section title={tr('Suporte')}>
+        <SupportForm />
+      </Section>
 
       <Section title={tr('Hidratação')}>
         <HydrationCard />

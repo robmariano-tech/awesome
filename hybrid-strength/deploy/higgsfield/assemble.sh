@@ -30,6 +30,13 @@ cp "$ROOT/src/data/programTemplates.json" "$DEST/src/hs/programTemplates.json"
 rm -f "$DEST/src/hs/programTemplate.json"
 cp "$ROOT/worker/schema.sql" "$DEST/migrations/0002_hybrid_strength.sql"
 cp "$ROOT/worker/schema_0003.sql" "$DEST/migrations/0003_coach_settings.sql"
+cp "$ROOT/worker/schema_0004.sql" "$DEST/migrations/0004_exercise_videos.sql"
 cp "$HERE/server.ts" "$DEST/src/server.ts"
 cp "$HERE/app.manifest.json" "$DEST/app.manifest.json"
+# allow YouTube embeds (coach videos) in the site's Content-Security-Policy
+SH="$DEST/src/lib/security-headers.server.ts"
+if [ -f "$SH" ] && ! grep -q "frame-src" "$SH"; then
+  sed -i "s#\"base-uri 'self'; form-action 'self'\"#\"frame-src https://www.youtube-nocookie.com https://www.youtube.com; base-uri 'self'; form-action 'self'\"#" "$SH"
+  grep -q "frame-src" "$SH" || { echo "CSP patch failed"; exit 1; }
+fi
 echo "assembled into $DEST"

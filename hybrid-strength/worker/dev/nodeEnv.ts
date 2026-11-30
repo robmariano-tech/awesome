@@ -10,6 +10,7 @@ export function nodeEnv(dbFile: string, bucketDir: string): { db: Db; bucket: Bu
   sqlite.exec('PRAGMA foreign_keys = ON')
   sqlite.exec(readFileSync(path.join(root, 'worker/schema.sql'), 'utf8'))
   sqlite.exec(readFileSync(path.join(root, 'worker/schema_0003.sql'), 'utf8'))
+  sqlite.exec(readFileSync(path.join(root, 'worker/schema_0004.sql'), 'utf8'))
 
   const norm = (v: unknown) => (typeof v === 'boolean' ? (v ? 1 : 0) : v === undefined ? null : v)
   function stmt(sql: string, args: unknown[] = []): Stmt & { exec(): unknown } {
@@ -32,15 +33,24 @@ export function nodeEnv(dbFile: string, bucketDir: string): { db: Db; bucket: Bu
   }
   mkdirSync(bucketDir, { recursive: true })
   const bucket: Bucket = {
-    async put(key, value, opts) { const f = path.join(bucketDir, key); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(value)); writeFileSync(f + '.type', opts?.httpMetadata?.contentType ?? '') },
-    async get(key) {
+    async put(key, value, opts) {
+      const f = path.join(bucketDir, key); mkdirSync(path.dirname(f), { recursive: true })
+      const buf = value instanceof ArrayBuffer ? Buffer.from(value) : Buffer.from(await new Response(value).arrayBuffer())
+      writeFileSync(f, buf); writeFileSync(f + '.type', opts?.httpMetadata?.contentType ?? '')
+    },
+    async get(key, opts) {
       const f = path.join(bucketDir, key)
       if (!existsSync(f)) return null
-      return { body: new Blob([readFileSync(f)]).stream(), httpMetadata: { contentType: readFileSync(f + '.type', 'utf8') } }
+      const all = readFileSync(f)
+      const part = opts?.range ? all.subarray(opts.range.offset, opts.range.length != null ? opts.range.offset + opts.range.length : undefined) : all
+      return { body: new Blob([part]).stream(), size: all.length, httpMetadata: { contentType: readFileSync(f + '.type', 'utf8') } }
+    },
+    async head(key) {
+      const f = path.join(bucketDir, key)
+      if (!existsSync(f)) return null
+      return { size: readFileSync(f).length, httpMetadata: { contentType: readFileSync(f + '.type', 'utf8') } }
     },
     async delete(key) { const f = path.join(bucketDir, key); rmSync(f, { force: true }); rmSync(f + '.type', { force: true }) },
   }
-
-
   return { db, bucket }
 }

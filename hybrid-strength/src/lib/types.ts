@@ -201,3 +201,14 @@ export interface AthleteData {
   notes: CoachNote[]
   water: WaterLog[]
 }
+
+/** A coach's own demo video for an exercise (uploaded from the phone or a YouTube link). */
+export interface ExerciseVideo {
+  id: string
+  exercise_id: string
+  kind: 'upload' | 'youtube'
+  title: string
+  url: string
+  youtube_id: string | null
+  created_at: string
+}

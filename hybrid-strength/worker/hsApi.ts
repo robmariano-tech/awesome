@@ -25,8 +25,9 @@ export interface Db {
   batch(stmts: Stmt[]): Promise<unknown>
 }
 export interface Bucket {
-  put(key: string, value: ArrayBuffer, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>
-  get(key: string): Promise<{ body: ReadableStream | null; httpMetadata?: { contentType?: string } } | null>
+  put(key: string, value: ArrayBuffer | ReadableStream, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>
+  get(key: string, opts?: { range?: { offset: number; length?: number } }): Promise<{ body: ReadableStream | null; size: number; httpMetadata?: { contentType?: string } } | null>
+  head(key: string): Promise<{ size: number; httpMetadata?: { contentType?: string } } | null>
   delete(key: string): Promise<unknown>
 }
 export interface HsEnv { DB?: Db; STORAGE?: Bucket }
@@ -44,6 +45,9 @@ const SESSION_DAYS = 60
 const COOKIE = 'hs_session'
 const MAX_PHOTO = 10 * 1024 * 1024
 const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' }
+
+const MAX_VIDEO = 95 * 1024 * 1024 // platform request limit is 100 MB
+const VIDEO_TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp', 'video/x-m4v': 'm4v' }
 
 const now = () => new Date().toISOString()
 const uuid = () => crypto.randomUUID()
@@ -249,14 +253,18 @@ function templateId(v: unknown): string {
   if (typeof v !== 'string' || !TEMPLATE_IDS.includes(v)) throw bad('Modelo de programa inválido')
   return v
 }
+/** "Hipertrofia Geral · 8 semanas"; 12-week templates already carry the length in the name. */
+export function programName(t: { name: string; weeks: number }) {
+  return /semanas/i.test(t.name) ? t.name : `${t.name} · ${t.weeks} semanas`
+}
 function defaultProgramStatements(db: Db, athleteId: string, tid: string = DEFAULT_TEMPLATE): Stmt[] {
   const template = templates.templates.find((t) => t.id === tid) ?? templates.templates[0]
   const programId = uuid(), ts = now()
   const out: Stmt[] = [
     db.prepare('UPDATE programs SET active = 0 WHERE athlete_id = ? AND active = 1').bind(athleteId),
-    insert(db, 'programs', { id: programId, athlete_id: athleteId, name: `${template.name} · 8 semanas`, start_date: mondayOfThisWeek(), weeks: 8, active: 1, created_at: ts }),
+    insert(db, 'programs', { id: programId, athlete_id: athleteId, name: programName(template), start_date: mondayOfThisWeek(), weeks: template.weeks, active: 1, created_at: ts }),
   ]
-  for (const p of templates.phases) out.push(insert(db, 'program_phases', { id: uuid(), program_id: programId, ...p }))
+  for (const p of template.phases) out.push(insert(db, 'program_phases', { id: uuid(), program_id: programId, ...p }))
   for (const d of template.days) {
     const dayId = uuid()
     out.push(insert(db, 'program_days', { id: dayId, program_id: programId, position: d.position, code: d.code, name: d.name, focus: d.focus, weekday: d.weekday }))
@@ -631,6 +639,32 @@ const rpc: Record<string, Handler> = {
     return tid
   },
 
+  // ---------------------------------------------------------------- coach exercise videos
+  /** Videos of my coach (or mine, if I am the coach) — optionally for one exercise. */
+  async listExerciseVideos(db, me, [ex]) {
+    const coachId = await videoOwner(db, me)
+    if (!coachId) return []
+    const rows = ex == null
+      ? await all(db, 'SELECT * FROM exercise_videos WHERE coach_id = ? ORDER BY created_at', coachId)
+      : await all(db, 'SELECT * FROM exercise_videos WHERE coach_id = ? AND exercise_id = ? ORDER BY created_at', coachId, exerciseId(ex))
+    return rows.map(videoOut)
+  },
+  async addYoutubeVideo(db, me, [ex, link, title]) {
+    if (me.role !== 'coach') throw forbidden()
+    const yt = youtubeId(str(link, 500) as string)
+    if (!yt) throw bad('Link do YouTube inválido')
+    const row = { id: uuid(), coach_id: me.id, exercise_id: exerciseId(ex), kind: 'youtube', ref: yt, title: (str(title ?? '', 120) as string).trim(), created_at: now() }
+    await insert(db, 'exercise_videos', row).run()
+    return videoOut(row)
+  },
+  async deleteExerciseVideo(db, me, [vid], env) {
+    const v = await first(db, 'SELECT * FROM exercise_videos WHERE id = ? AND coach_id = ?', id(vid), me.id)
+    if (!v) throw forbidden()
+    if (v.kind === 'upload' && env.STORAGE) await env.STORAGE.delete(`exercise-videos/${v.ref}`)
+    await run(db, 'DELETE FROM exercise_videos WHERE id = ?', v.id)
+    return null
+  },
+
   // ---------------------------------------------------------------- athlete plan changes
   async athleteSwapExercise(db, me, [peId, exId]) {
     const pe = id(peId), ex = exerciseId(exId)
@@ -730,6 +764,79 @@ const rpc: Record<string, Handler> = {
   },
 }
 
+// ------------------------------------------------------------------ videos
+
+async function videoOwner(db: Db, me: Me): Promise<string | null> {
+  if (me.role === 'coach') return me.id
+  return ((await first(db, 'SELECT coach_id FROM athlete_profiles WHERE id = ?', me.id))?.coach_id as string) ?? null
+}
+function videoOut(r: Row) {
+  return {
+    id: r.id, exercise_id: r.exercise_id, kind: r.kind, title: r.title, created_at: r.created_at,
+    url: r.kind === 'youtube' ? `https://www.youtube-nocookie.com/embed/${r.ref}` : `/api/video?path=${encodeURIComponent(r.ref as string)}`,
+    youtube_id: r.kind === 'youtube' ? r.ref : null,
+  }
+}
+/** Accepts youtu.be/ID, youtube.com/watch?v=ID, /shorts/ID, /embed/ID, /live/ID. */
+export function youtubeId(link: string): string | null {
+  let u: URL
+  try { u = new URL(link.trim().startsWith('http') ? link.trim() : `https://${link.trim()}`) } catch { return null }
+  const host = u.hostname.replace(/^www\.|^m\./, '')
+  let idv: string | null = null
+  if (host === 'youtu.be') idv = u.pathname.slice(1).split('/')[0]
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
+    idv = u.searchParams.get('v') ?? (/^\/(shorts|embed|live|v)\/([^/?#]+)/.exec(u.pathname)?.[2] ?? null)
+  }
+  return idv && /^[A-Za-z0-9_-]{11}$/.test(idv) ? idv : null
+}
+
+async function uploadVideo(db: Db, me: Me, req: Request, url: URL, env: HsEnv) {
+  if (me.role !== 'coach') throw forbidden()
+  if (!env.STORAGE) throw new HttpError(503, 'Armazenamento indisponível')
+  const ex = exerciseId(url.searchParams.get('exercise'))
+  const title = (str(url.searchParams.get('title') ?? '', 120) as string).trim()
+  const type = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  const ext = VIDEO_TYPES[type]
+  if (!ext) throw bad('Formato de vídeo não suportado (use MP4 ou MOV)')
+  const len = Number(req.headers.get('content-length') ?? 0)
+  if (!len) throw bad('Arquivo vazio')
+  if (len > MAX_VIDEO) throw bad('Vídeo muito grande (máx. 95 MB). Grave mais curto ou use um link do YouTube.')
+  if (!req.body) throw bad('Arquivo ausente')
+  const ref = `${me.id}/${uuid()}.${ext}`
+  await env.STORAGE.put(`exercise-videos/${ref}`, req.body, { httpMetadata: { contentType: type } })
+  const row = { id: uuid(), coach_id: me.id, exercise_id: ex, kind: 'upload', ref, title, created_at: now() }
+  await insert(db, 'exercise_videos', row).run()
+  return videoOut(row)
+}
+
+/** Streams a coach video; supports Range requests (required by iPhone Safari). */
+async function readVideo(db: Db, me: Me, req: Request, url: URL, env: HsEnv) {
+  const path = url.searchParams.get('path') ?? ''
+  const m = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(mp4|mov|webm|3gp|m4v)$/.exec(path)
+  if (!m) throw bad('Caminho inválido')
+  if ((await videoOwner(db, me)) !== m[1]) throw forbidden()
+  if (!env.STORAGE) throw new HttpError(404, 'Vídeo não encontrado')
+  const key = `exercise-videos/${path}`
+  const head = await env.STORAGE.head(key)
+  if (!head) throw new HttpError(404, 'Vídeo não encontrado')
+  const size = head.size
+  const type = head.httpMetadata?.contentType ?? 'video/mp4'
+  const base = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600' }
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '')
+  if (r && (r[1] || r[2])) {
+    let start: number, end: number
+    if (r[1] === '') { const n = Number(r[2]); start = Math.max(0, size - n); end = size - 1 }
+    else { start = Number(r[1]); end = r[2] ? Math.min(Number(r[2]), size - 1) : size - 1 }
+    if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } })
+    const obj = await env.STORAGE.get(key, { range: { offset: start, length: end - start + 1 } })
+    if (!obj?.body) throw new HttpError(404, 'Vídeo não encontrado')
+    return new Response(obj.body, { status: 206, headers: { ...base, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(end - start + 1) } })
+  }
+  const obj = await env.STORAGE.get(key)
+  if (!obj?.body) throw new HttpError(404, 'Vídeo não encontrado')
+  return new Response(obj.body, { headers: { ...base, 'content-length': String(size) } })
+}
+
 // ------------------------------------------------------------------ photos
 
 async function uploadPhoto(db: Db, me: Me, req: Request, env: HsEnv) {
@@ -816,6 +923,8 @@ export async function handleApi(req: Request, env: HsEnv): Promise<Response | nu
     }
     if (path === 'photo' && req.method === 'POST') return json({ data: await uploadPhoto(db, me, req, env) })
     if (path === 'photo' && req.method === 'GET') return await readPhoto(db, me, url, env)
+    if (path === 'video' && req.method === 'POST') return json({ data: await uploadVideo(db, me, req, url, env) })
+    if (path === 'video' && req.method === 'GET') return await readVideo(db, me, req, url, env)
 
     const m = /^rpc\/([A-Za-z]+)$/.exec(path)
     if (m && req.method === 'POST' && Object.prototype.hasOwnProperty.call(rpc, m[1])) {

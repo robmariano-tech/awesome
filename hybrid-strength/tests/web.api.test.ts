@@ -256,11 +256,71 @@ describe('program templates', () => {
     expect(r.error).toBe('PROGRAM_HAS_SESSIONS')
     expect((await rpc(n, 'loadAthleteData', n.id)).data.program.name).toBe('Em Casa · 8 semanas')
   })
+  it('12-week templates create a 12-week program with a deload week', async () => {
+    const fresh = (await rpc(coach, 'getInviteCode')).data
+    const n = await signUp('doze@test.dev', { invite: fresh })
+    expect((await rpc(coach, 'applyProgramTemplate', n.id, 'hypertrophy_12')).status).toBe(200)
+    const d = (await rpc(n, 'loadAthleteData', n.id)).data
+    expect(d.program).toMatchObject({ name: 'Hipertrofia 12 Semanas', weeks: 12 })
+    expect(d.days).toHaveLength(4)
+    expect(d.phases.map((p: { week_to: number }) => p.week_to)).toEqual([3, 6, 9, 11, 12])
+    for (const t of ['fat_loss_12', 'home_12', 'outdoor_12']) expect((await rpc(coach, 'applyProgramTemplate', n.id, t)).status).toBe(200)
+    expect((await rpc(n, 'loadAthleteData', n.id)).data.program).toMatchObject({ name: 'Outdoor 12 Semanas', weeks: 12 })
+  })
   it('every template only uses exercises from the library', async () => {
     const { templates } = await import('../src/data/programTemplates.json')
     const ids = new Set((await import('../src/data/exercises.json')).default.map((e: { id: string }) => e.id))
     for (const t of templates) for (const day of t.days) for (const e of day.exercises) expect(ids.has(e.slug), `${t.id}/${e.slug}`).toBe(true)
     const worker = (await import('../worker/programTemplates.json')).default
     expect(worker).toEqual((await import('../src/data/programTemplates.json')).default)
+  })
+})
+
+describe('coach exercise videos', () => {
+  const mp4 = new Uint8Array(2000).map((_, i) => i % 251)
+  async function upload(c: Client, ex: string, type = 'video/mp4', body: Uint8Array = mp4) {
+    const r = await req(`video?exercise=${ex}&title=Minha%20execu%C3%A7%C3%A3o`, { c, raw: body, headers: { 'content-type': type, 'content-length': String(body.length) } })
+    return { status: r.status, data: ((await r.json()) as { data?: { id: string; url: string; title: string } }).data }
+  }
+  it('coach uploads; own clients stream it (with ranges); other people cannot', async () => {
+    const up = await upload(coach, 'leg-press')
+    expect(up.status).toBe(200)
+    expect(up.data!.title).toBe('Minha execução')
+    const list = (await rpc(athlete, 'listExerciseVideos', 'leg-press')).data
+    expect(list).toHaveLength(1)
+    const url = list[0].url.replace('/api/', '')
+    const full = await req(url, { c: athlete })
+    expect(full.status).toBe(200)
+    expect(full.headers.get('accept-ranges')).toBe('bytes')
+    expect(new Uint8Array(await full.arrayBuffer())).toEqual(mp4)
+    const part = await req(url, { c: athlete, headers: { range: 'bytes=100-199' } })
+    expect(part.status).toBe(206)
+    expect(part.headers.get('content-range')).toBe('bytes 100-199/2000')
+    expect(new Uint8Array(await part.arrayBuffer())).toEqual(mp4.slice(100, 200))
+    expect((await req(url, { c: other })).status).toBe(403)
+    expect((await req(url)).status).toBe(401)
+    expect((await rpc(other, 'listExerciseVideos', 'leg-press')).data).toEqual([])
+  })
+  it('only coaches upload; only video types; unknown exercise refused', async () => {
+    expect((await upload(athlete, 'leg-press')).status).toBe(403)
+    expect((await upload(coach, 'leg-press', 'text/html')).status).toBe(400)
+    expect((await upload(coach, 'not-an-exercise')).status).toBe(400)
+  })
+  it('YouTube links: accepted formats, bad links refused, delete only by the owner', async () => {
+    for (const l of ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1', 'youtube.com/shorts/dQw4w9WgXcQ', 'https://m.youtube.com/watch?v=dQw4w9WgXcQ']) {
+      const r = await rpc(coach, 'addYoutubeVideo', 'hip-thrust', l, '')
+      expect(r.status, l).toBe(200)
+      expect(r.data.url).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+    }
+    for (const l of ['https://evil.com/watch?v=dQw4w9WgXcQ', 'javascript:alert(1)', 'https://youtube.com/watch?v=short']) {
+      expect((await rpc(coach, 'addYoutubeVideo', 'hip-thrust', l, '')).status, l).toBe(400)
+    }
+    expect((await rpc(athlete, 'addYoutubeVideo', 'hip-thrust', 'https://youtu.be/dQw4w9WgXcQ', '')).status).toBe(403)
+    const vids = (await rpc(athlete, 'listExerciseVideos', null)).data as { id: string; exercise_id: string }[]
+    expect(vids.filter((v) => v.exercise_id === 'hip-thrust')).toHaveLength(4)
+    expect((await rpc(other, 'deleteExerciseVideo', vids[0].id)).status).toBe(403)
+    expect((await rpc(athlete, 'deleteExerciseVideo', vids[0].id)).status).toBe(403)
+    expect((await rpc(coach, 'deleteExerciseVideo', vids[0].id)).status).toBe(200)
+    expect((await rpc(athlete, 'listExerciseVideos', null)).data).toHaveLength(4)
   })
 })

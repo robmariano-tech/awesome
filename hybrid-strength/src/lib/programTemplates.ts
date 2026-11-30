@@ -4,7 +4,8 @@ import { getLang, tr } from './i18n'
 
 export interface TemplateExercise { slug: string; position: number; sets: number; reps_min: number; reps_max: number; per_side: boolean; rest_seconds: number }
 export interface TemplateDay { position: number; code: string; name: string; focus: string; weekday: number; exercises: TemplateExercise[] }
-export interface ProgramTemplate { id: string; name: string; name_en: string; level: string; description: string; description_en: string; days: TemplateDay[] }
+export interface TemplatePhase { week_from: number; week_to: number; rir_min: number; rir_max: number; label: string }
+export interface ProgramTemplate { id: string; weeks: number; phases: TemplatePhase[]; name: string; name_en: string; level: string; description: string; description_en: string; days: TemplateDay[] }
 
 export const PROGRAM_TEMPLATES: ProgramTemplate[] = data.templates as ProgramTemplate[]
 export const DEFAULT_TEMPLATE_ID = 'glutes'

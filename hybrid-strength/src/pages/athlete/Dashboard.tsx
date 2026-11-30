@@ -100,7 +100,7 @@ export function Dashboard() {
         <div className="card flex items-center gap-4 p-5">
           <CheckCircle2 className="h-8 w-8 text-ok" />
           <div>
-            <p className="font-semibold">{finished ? tr('Bloco de 8 semanas concluído!') : tr('Semana completa!')}</p>
+            <p className="font-semibold">{finished ? tr('Bloco de {n} semanas concluído!', { n: data.program.weeks }) : tr('Semana completa!')}</p>
             <p className="text-sm text-mist-400">{finished ? tr('Converse com seu treinador sobre o próximo bloco.') : tr('Ótimo trabalho. Descanse e volte na próxima semana.')}</p>
           </div>
         </div>

@@ -1,34 +1,4 @@
 {
- "phases": [
-  {
-   "week_from": 1,
-   "week_to": 2,
-   "rir_min": 3,
-   "rir_max": 3,
-   "label": "Adaptação técnica"
-  },
-  {
-   "week_from": 3,
-   "week_to": 4,
-   "rir_min": 2,
-   "rir_max": 3,
-   "label": "Acumulação"
-  },
-  {
-   "week_from": 5,
-   "week_to": 6,
-   "rir_min": 2,
-   "rir_max": 2,
-   "label": "Intensificação"
-  },
-  {
-   "week_from": 7,
-   "week_to": 8,
-   "rir_min": 1,
-   "rir_max": 2,
-   "label": "Pico"
-  }
- ],
  "templates": [
   {
    "id": "glutes",
@@ -226,6 +196,37 @@
        "position": 6
       }
      ]
+    }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
     }
    ]
   },
@@ -425,6 +426,37 @@
        "position": 6
       }
      ]
+    }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
     }
    ]
   },
@@ -634,6 +666,37 @@
       }
      ]
     }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    }
    ]
   },
   {
@@ -787,6 +850,37 @@
        "position": 5
       }
      ]
+    }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
     }
    ]
   },
@@ -987,6 +1081,37 @@
       }
      ]
     }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    }
    ]
   },
   {
@@ -1185,6 +1310,1057 @@
        "position": 6
       }
      ]
+    }
+   ],
+   "weeks": 8,
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 2,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 3,
+     "week_to": 4,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 5,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 8,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    }
+   ]
+  },
+  {
+   "id": "hypertrophy_12",
+   "weeks": 12,
+   "name": "Hipertrofia 12 Semanas",
+   "name_en": "Hypertrophy 12 Weeks",
+   "level": "Intermediário",
+   "description": "4 treinos por semana (superiores/inferiores) com volume crescente e semana de recuperação no fim. Academia.",
+   "description_en": "4 workouts a week (upper/lower) with rising volume and a recovery week at the end. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "H12_UA",
+     "name": "Superiores A",
+     "focus": "Peito + Costas + Braços",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "barbell-bench-press-medium-grip",
+       "sets": 4,
+       "reps_min": 6,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 1
+      },
+      {
+       "slug": "bent-over-barbell-row",
+       "sets": 4,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "dumbbell-shoulder-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "dumbbell-bicep-curl",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "triceps-pushdown-rope-attachment",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "H12_LA",
+     "name": "Inferiores A",
+     "focus": "Quadríceps + Posteriores",
+     "weekday": 2,
+     "exercises": [
+      {
+       "slug": "barbell-squat",
+       "sets": 4,
+       "reps_min": 6,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 1
+      },
+      {
+       "slug": "romanian-deadlift",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "leg-extension",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "seated-leg-curl",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "standing-calf-raise",
+       "sets": 4,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "cable-crunch",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "H12_UB",
+     "name": "Superiores B",
+     "focus": "Ombros + Costas + Braços",
+     "weekday": 4,
+     "exercises": [
+      {
+       "slug": "incline-dumbbell-press",
+       "sets": 4,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 1
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 4,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "arnold-dumbbell-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "close-grip-front-lat-pulldown",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "side-lateral-raise",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "hammer-curls",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      },
+      {
+       "slug": "triceps-overhead-extension-with-rope",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 7
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "code": "H12_LB",
+     "name": "Inferiores B",
+     "focus": "Glúteos + Unilateral + Core",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "hip-thrust",
+       "sets": 4,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "leg-press",
+       "sets": 4,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "bulgarian-split-squat",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "lying-leg-curls",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "seated-calf-raise",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "hanging-leg-raise",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    }
+   ],
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 3,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 4,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 9,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 10,
+     "week_to": 11,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    },
+    {
+     "week_from": 12,
+     "week_to": 12,
+     "rir_min": 3,
+     "rir_max": 4,
+     "label": "Recuperação (deload)"
+    }
+   ]
+  },
+  {
+   "id": "fat_loss_12",
+   "weeks": 12,
+   "name": "Perda de Peso 12 Semanas",
+   "name_en": "Fat Loss 12 Weeks",
+   "level": "Iniciante / Intermediário",
+   "description": "Corpo inteiro em ritmo de circuito, descanso curto e condicionamento no fim de cada treino. Combine com 8–10 mil passos por dia e alimentação em déficit. Academia.",
+   "description_en": "Full-body circuit pace, short rests and conditioning at the end of each session. Combine with 8–10k steps a day and a calorie deficit. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "FL_A",
+     "name": "Queima A",
+     "focus": "Corpo inteiro + Condicionamento",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "goblet-squat",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "dumbbell-bench-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "one-arm-kettlebell-swings",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 4
+      },
+      {
+       "slug": "mountain-climbers",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 40,
+       "per_side": false,
+       "rest_seconds": 30,
+       "position": 5
+      },
+      {
+       "slug": "plank",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 45,
+       "per_side": false,
+       "rest_seconds": 30,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "FL_B",
+     "name": "Queima B",
+     "focus": "Pernas + Costas + Cardio",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "leg-press",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "dumbbell-lunges",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "dumbbell-shoulder-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 4
+      },
+      {
+       "slug": "battling-ropes",
+       "sets": 4,
+       "reps_min": 20,
+       "reps_max": 30,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "dead-bug",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 30,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "FL_C",
+     "name": "Queima C",
+     "focus": "Glúteos + Empurrar + Corda",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "plie-dumbbell-squat",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "pushups",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "one-arm-dumbbell-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "step-up",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 4
+      },
+      {
+       "slug": "rope-jumping",
+       "sets": 4,
+       "reps_min": 30,
+       "reps_max": 45,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "russian-twist",
+       "sets": 3,
+       "reps_min": 16,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 30,
+       "position": 6
+      }
+     ]
+    }
+   ],
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 3,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 4,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 9,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 10,
+     "week_to": 11,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    },
+    {
+     "week_from": 12,
+     "week_to": 12,
+     "rir_min": 3,
+     "rir_max": 4,
+     "label": "Recuperação (deload)"
+    }
+   ]
+  },
+  {
+   "id": "home_12",
+   "weeks": 12,
+   "name": "Em Casa 12 Semanas",
+   "name_en": "At Home 12 Weeks",
+   "level": "Iniciante / Intermediário",
+   "description": "Peso do corpo e elásticos, ficando mais difícil a cada fase (mais repetições, variações mais duras). Sem academia.",
+   "description_en": "Bodyweight and bands, getting harder each phase (more reps, tougher variations). No gym needed.",
+   "days": [
+    {
+     "position": 1,
+     "code": "H12_A",
+     "name": "Casa A",
+     "focus": "Pernas + Peito + Costas",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "squats-with-bands",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "pushups",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "hip-lift-with-band",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "inverted-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "lateral-raise-with-bands",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "plank",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 60,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "H12_B",
+     "name": "Casa B",
+     "focus": "Unilateral + Ombros + Braços",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "bodyweight-walking-lunge",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 75,
+       "position": 1
+      },
+      {
+       "slug": "push-ups-with-feet-elevated",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "single-leg-glute-bridge",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "back-flyes-with-bands",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 4
+      },
+      {
+       "slug": "band-skull-crusher",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "flat-bench-lying-leg-raise",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "H12_C",
+     "name": "Casa C",
+     "focus": "Potência + Posteriores + Core",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "freehand-jump-squat",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 1
+      },
+      {
+       "slug": "push-up-wide",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "seated-band-hamstring-curl",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "monster-walk",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 4
+      },
+      {
+       "slug": "shoulder-press-with-bands",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "side-bridge",
+       "sets": 3,
+       "reps_min": 20,
+       "reps_max": 40,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    }
+   ],
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 3,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 4,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 9,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 10,
+     "week_to": 11,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    },
+    {
+     "week_from": 12,
+     "week_to": 12,
+     "rir_min": 3,
+     "rir_max": 4,
+     "label": "Recuperação (deload)"
+    }
+   ]
+  },
+  {
+   "id": "outdoor_12",
+   "weeks": 12,
+   "name": "Outdoor 12 Semanas",
+   "name_en": "Outdoor 12 Weeks",
+   "level": "Intermediário",
+   "description": "Para praça ou parque: barra, banco e chão. Força com o peso do corpo, saltos e condicionamento ao ar livre.",
+   "description_en": "For a park or playground: bar, bench and ground. Bodyweight strength, jumps and outdoor conditioning.",
+   "days": [
+    {
+     "position": 1,
+     "code": "OUT_A",
+     "name": "Outdoor A",
+     "focus": "Pernas + Empurrar + Barra",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "bodyweight-squat",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 25,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "pushups",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "pullups",
+       "sets": 3,
+       "reps_min": 3,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
+       "slug": "bodyweight-walking-lunge",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 4
+      },
+      {
+       "slug": "fast-skipping",
+       "sets": 4,
+       "reps_min": 20,
+       "reps_max": 30,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "plank",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 60,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "OUT_B",
+     "name": "Outdoor B",
+     "focus": "Banco + Remada + Saltos",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "step-up-with-knee-raise",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "bench-dips",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "inverted-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "split-jump",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "star-jump",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "hanging-leg-raise",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "OUT_C",
+     "name": "Outdoor C",
+     "focus": "Potência + Barra + Corda",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "bench-jump",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 1
+      },
+      {
+       "slug": "incline-push-up",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 2
+      },
+      {
+       "slug": "chin-up",
+       "sets": 3,
+       "reps_min": 3,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
+       "slug": "standing-long-jump",
+       "sets": 3,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "rope-jumping",
+       "sets": 4,
+       "reps_min": 45,
+       "reps_max": 60,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 5
+      },
+      {
+       "slug": "side-bridge",
+       "sets": 3,
+       "reps_min": 20,
+       "reps_max": 40,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    }
+   ],
+   "phases": [
+    {
+     "week_from": 1,
+     "week_to": 3,
+     "rir_min": 3,
+     "rir_max": 3,
+     "label": "Adaptação técnica"
+    },
+    {
+     "week_from": 4,
+     "week_to": 6,
+     "rir_min": 2,
+     "rir_max": 3,
+     "label": "Acumulação"
+    },
+    {
+     "week_from": 7,
+     "week_to": 9,
+     "rir_min": 2,
+     "rir_max": 2,
+     "label": "Intensificação"
+    },
+    {
+     "week_from": 10,
+     "week_to": 11,
+     "rir_min": 1,
+     "rir_max": 2,
+     "label": "Pico"
+    },
+    {
+     "week_from": 12,
+     "week_to": 12,
+     "rir_min": 3,
+     "rir_max": 4,
+     "label": "Recuperação (deload)"
     }
    ]
   }

@@ -8,7 +8,8 @@ import { Layout } from './components/Layout'
 import { RestTimerProvider } from './components/RestTimer'
 import { ErrorBox, Spinner } from './components/ui'
 import { AthleteDataProvider } from './lib/AthleteDataContext'
-import { joinCoach, listMyAthletes } from './lib/api'
+import { joinCoach, listMyAthletes, loadExercises } from './lib/api'
+import type { AthleteData } from './lib/types'
 import { isConfigured } from './lib/supabase'
 import { flush } from './lib/syncQueue'
 import { BodyPage } from './pages/athlete/Body'
@@ -60,8 +61,24 @@ function CoachLibrary({ detail }: { detail?: boolean }) {
   const [id, setId] = useState<string | null | undefined>(undefined)
   useEffect(() => { if (profile) void listMyAthletes(profile.id).then((l) => setId(l[0]?.athlete.id ?? null)).catch(() => setId(null)) }, [profile])
   if (id === undefined) return <Spinner />
-  if (id === null) return <ErrorBox message={tr('Vincule alguém para ver a biblioteca com o programa.')} />
+  if (id === null) return <LibraryOnly detail={detail} />
   return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
+}
+
+/** No client yet: the coach still browses the library (and adds videos). */
+function LibraryOnly({ detail }: { detail?: boolean }) {
+  const { profile } = useAuth()
+  const [data, setData] = useState<AthleteData | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => {
+    loadExercises().then((exercises) => setData({
+      athleteId: '', profile: profile!, athlete: { id: '', coach_id: null, age: null, height_cm: null, training_level: null, injuries: null, goal: null },
+      program: null, phases: [], days: [], programExercises: [], exercises, sessions: [], sets: [], feedback: [], measurements: [], notes: [], water: [],
+    })).catch((e) => setErr(String(e?.message ?? e)))
+  }, [profile])
+  if (err) return <ErrorBox message={err} />
+  if (!data) return <Spinner />
+  return <AthleteDataProvider athleteId="" readOnly base="/coach" initialData={data}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
 }
 
 function CoachChat() {

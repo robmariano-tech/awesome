@@ -77,7 +77,7 @@ function contextText(d: AthleteData, week: number): string {
   }).join(', '))
   return [
     `Athlete: age ${d.athlete.age ?? '?'}, height ${d.athlete.height_cm ?? '?'} cm, level ${d.athlete.training_level ?? '?'}, injuries: ${d.athlete.injuries ?? 'none'}, goal: ${d.athlete.goal_type ?? d.athlete.goal ?? 'strength + body composition'}.`,
-    `Program: 8-week strength block, week ${week}, phase "${phase?.label ?? ''}", target effort ${rirLabel(phase)} (reps in reserve). 3 sessions/week.`,
+    `Program: ${d.program?.weeks ?? 8}-week block "${d.program?.name ?? ''}", week ${week}, phase "${phase?.label ?? ''}", target effort ${rirLabel(phase)} (reps in reserve). ${d.days.length} sessions/week.`,
     `Plan: ${plan.join(' | ')}`,
     `Last sessions: ${last.length ? last.join(' | ') : 'none yet'}`,
     `Ready for load increase: ${ready.join(', ') || 'none'}. Stalled: ${stalled.join(', ') || 'none'}.`,

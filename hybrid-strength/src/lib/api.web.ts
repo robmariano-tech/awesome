@@ -3,6 +3,7 @@
 import exercisesJson from '../data/exercises.json'
 import { apiFetch } from './supabase.web'
 import type {
+  ExerciseVideo,
   Announcement, ChatMessage, WaterLog,
   AthleteData, AthleteProfile, BodyMeasurement, CoachNote, Exercise, ExerciseFeedback, Profile,
   Program, ProgramDay, ProgramExercise, SetRecord, WorkoutSession,
@@ -111,3 +112,29 @@ export async function getDefaultTemplate(): Promise<string | null> { return call
 export async function setDefaultTemplate(id: string): Promise<string | null> { return call('setDefaultTemplate', id) }
 /** Replaces the client's plan with a template; refused once a workout was logged on it. */
 export async function applyProgramTemplate(athleteId: string, id: string): Promise<void> { await call('applyProgramTemplate', athleteId, id) }
+
+// coach videos
+export const canUseVideos = true
+export async function loadExercises(): Promise<Exercise[]> { return exercises }
+export async function listExerciseVideos(exerciseId?: string): Promise<ExerciseVideo[]> { return call('listExerciseVideos', exerciseId ?? null) }
+export async function addYoutubeVideo(exerciseId: string, link: string, title: string): Promise<ExerciseVideo> { return call('addYoutubeVideo', exerciseId, link, title) }
+export async function deleteExerciseVideo(id: string): Promise<void> { await call('deleteExerciseVideo', id) }
+/** Uploads a video straight from the phone (raw body, streamed to storage) with progress. */
+export function uploadExerciseVideo(exerciseId: string, file: File, title: string, onProgress?: (pct: number) => void): Promise<ExerciseVideo> {
+  return new Promise((resolve, reject) => {
+    const type = file.type || (file.name.toLowerCase().endsWith('.mov') ? 'video/quicktime' : 'video/mp4')
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `/api/video?exercise=${encodeURIComponent(exerciseId)}&title=${encodeURIComponent(title)}`)
+    xhr.setRequestHeader('content-type', type)
+    xhr.setRequestHeader('x-hs', '1')
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)) }
+    xhr.onload = () => {
+      let body: { data?: ExerciseVideo; error?: string } = {}
+      try { body = JSON.parse(xhr.responseText) } catch { /* empty */ }
+      if (xhr.status >= 200 && xhr.status < 300 && body.data) resolve(body.data)
+      else reject(new Error(body.error ?? `Erro ${xhr.status}`))
+    }
+    xhr.onerror = () => reject(new Error('Falha de conexão ao enviar o vídeo'))
+    xhr.send(file)
+  })
+}

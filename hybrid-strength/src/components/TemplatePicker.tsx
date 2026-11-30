@@ -35,7 +35,7 @@ export function TemplatePicker() {
     <details className="card mb-4 p-4" open={!locked}>
       <summary className="flex cursor-pointer items-center gap-2 font-semibold"><LayoutTemplate className="h-5 w-5 text-pink-brand" />{tr('Modelos de programa')}{locked && <span className="ml-auto text-xs font-normal text-mist-400">{tr('já há treinos registrados')}</span>}</summary>
       <p className="mt-2 text-sm text-mist-400">
-        {locked ? tr('Já há treinos registrados neste programa. Para mudar, edite os exercícios abaixo — o histórico fica salvo.') : tr('Escolha um programa pronto de 8 semanas (3 treinos por semana). Depois você ainda pode editar cada exercício.')}
+        {locked ? tr('Já há treinos registrados neste programa. Para mudar, edite os exercícios abaixo — o histórico fica salvo.') : tr('Escolha um programa pronto de 8 ou 12 semanas. Depois você ainda pode editar cada exercício.')}
       </p>
       {err && <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-200" role="alert">{err}</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -46,7 +46,7 @@ export function TemplatePicker() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">{templateName(t)}</p>
-                  <p className="text-xs text-mist-400">{templateLevel(t)}</p>
+                  <p className="text-xs text-mist-400">{templateLevel(t)} · {tr('{w} semanas', { w: t.weeks })} · {tr('{n} treinos/semana', { n: t.days.length })}</p>
                 </div>
                 {current && <span className="chip flex items-center gap-1 text-xs"><Check className="h-3.5 w-3.5" />{tr('Atual')}</span>}
               </div>

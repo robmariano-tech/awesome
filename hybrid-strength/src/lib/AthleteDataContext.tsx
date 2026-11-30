@@ -20,12 +20,13 @@ interface Ctx {
 
 const C = createContext<Ctx | null>(null)
 
-export function AthleteDataProvider({ athleteId, readOnly = false, base = '', children }: { athleteId: string; readOnly?: boolean; base?: string; children: ReactNode }) {
-  const [data, setDataState] = useState<AthleteData | null>(null)
-  const [loading, setLoading] = useState(true)
+export function AthleteDataProvider({ athleteId, readOnly = false, base = '', initialData, children }: { athleteId: string; readOnly?: boolean; base?: string; initialData?: AthleteData; children: ReactNode }) {
+  const [data, setDataState] = useState<AthleteData | null>(initialData ?? null)
+  const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
+    if (initialData) return
     try {
       setError(null)
       setDataState(await loadAthleteData(athleteId))
@@ -34,9 +35,9 @@ export function AthleteDataProvider({ athleteId, readOnly = false, base = '', ch
     } finally {
       setLoading(false)
     }
-  }, [athleteId])
+  }, [athleteId, initialData])
 
-  useEffect(() => { setLoading(true); void reload() }, [reload])
+  useEffect(() => { if (initialData) return; setLoading(true); void reload() }, [reload, initialData])
 
   const setData = useCallback((fn: (d: AthleteData) => AthleteData) => {
     setDataState((d) => (d ? fn(d) : d))

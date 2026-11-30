@@ -391,6 +391,7 @@ function ExerciseTracker(props: {
             </button>
             <Link to={`/exercicios/${ex.slug}`} className="btn btn-ghost min-h-11 px-4 text-sm"><Info className="h-4 w-4" /> {tr('Técnica')}</Link>
           </div>
+          <Link to={`/ia?relatar=${pe.id}`} className="mt-2 block text-center text-xs text-mist-400 underline decoration-dotted hover:text-white">{tr('Sentiu dor, desconforto ou não gostou deste exercício?')}</Link>
 
           {allDone && (
             <div className="mt-4 rounded-2xl border border-ink-700 p-3">
