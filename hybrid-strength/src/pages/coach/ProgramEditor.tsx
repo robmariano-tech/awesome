@@ -3,9 +3,10 @@ import { exName } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { alertDialog, confirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox, Section } from '../../components/ui'
+import { TemplatePicker } from '../../components/TemplatePicker'
 import {
   acknowledgeAthleteChange,
-  addProgramExercise, deleteProgramExercise, updateProgram, updateProgramDay, updateProgramExercise,
+  addProgramExercise, canUseTemplates, deleteProgramExercise, updateProgram, updateProgramDay, updateProgramExercise,
 } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import { WEEKDAYS_PT, weekdayName } from '../../lib/progression'
@@ -31,6 +32,7 @@ export function ProgramEditor() {
     <div className="animate-in">
       <h1 className="h-display mb-4 text-2xl font-semibold">{tr('Editar programa')}</h1>
       {err && <div className="mb-4"><ErrorBox message={err} /></div>}
+      {canUseTemplates && <TemplatePicker />}
 
       <div className="card grid gap-3 p-4 md:grid-cols-2">
         <div>

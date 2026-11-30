@@ -104,3 +104,10 @@ export async function setWater(athleteId: string, day: string, ml: number): Prom
 export async function getInviteCode(): Promise<string | null> { return call('getInviteCode') }
 export async function resetInviteCode(): Promise<string | null> { return call('resetInviteCode') }
 export async function joinCoach(code: string): Promise<boolean> { return Boolean(await call('joinCoach', code)) }
+
+// program templates
+export const canUseTemplates = true
+export async function getDefaultTemplate(): Promise<string | null> { return call('getDefaultTemplate') }
+export async function setDefaultTemplate(id: string): Promise<string | null> { return call('setDefaultTemplate', id) }
+/** Replaces the client's plan with a template; refused once a workout was logged on it. */
+export async function applyProgramTemplate(athleteId: string, id: string): Promise<void> { await call('applyProgramTemplate', athleteId, id) }

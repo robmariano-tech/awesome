@@ -265,3 +265,10 @@ export async function joinCoach(code: string): Promise<boolean> {
 /** Supabase sends a reset e-mail instead; the coach cannot set passwords. */
 export async function coachResetPassword(_athleteId: string): Promise<string | null> { return null }
 export const canResetClientPasswords = false
+
+// ----------------------------- program templates -----------------------------
+// Only the self-hosted web version (api.web.ts) assigns templates.
+export const canUseTemplates = false
+export async function getDefaultTemplate(): Promise<string | null> { return null }
+export async function setDefaultTemplate(_id: string): Promise<string | null> { return null }
+export async function applyProgramTemplate(_athleteId: string, _id: string): Promise<void> { throw new Error('Indisponível nesta versão') }

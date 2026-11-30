@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { Empty, ErrorBox, PageHeader, Spinner } from '../../components/ui'
-import { getInviteCode, listMyAthletes, resetInviteCode } from '../../lib/api'
+import { canUseTemplates, getDefaultTemplate, getInviteCode, listMyAthletes, resetInviteCode, setDefaultTemplate } from '../../lib/api'
+import { PROGRAM_TEMPLATES, templateName } from '../../lib/programTemplates'
 import type { AthleteProfile, Profile } from '../../lib/types'
 import { tr } from '../../lib/i18n'
 
@@ -90,6 +91,7 @@ function InviteCard() {
               try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setErr(tr('Não foi possível copiar. Selecione o link e copie manualmente.')) }
             }}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? tr('Copiado') : tr('Copiar')}</button>
           </div>
+          {canUseTemplates && <DefaultTemplate />}
           <div className="mt-2 flex gap-2">
             <a className="btn btn-primary min-h-10 flex-1 text-sm" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">{tr('Enviar no WhatsApp')}</a>
             <button className="btn btn-ghost min-h-10 px-3 text-xs" title={tr('Gerar novo link (o antigo deixa de funcionar)')} aria-label={tr('Gerar novo link')}
@@ -97,6 +99,29 @@ function InviteCard() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+/** Which ready-made program new clients get when they sign up through the link. */
+function DefaultTemplate() {
+  const [value, setValue] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { getDefaultTemplate().then(setValue).catch((e) => setErr(String(e?.message ?? e))) }, [])
+  if (value == null) return err ? <p className="mt-2 text-sm text-red-200">{err}</p> : null
+  return (
+    <div className="mt-3">
+      <label className="label" htmlFor="deftpl">{tr('Programa inicial de quem entra pelo link')}</label>
+      <select id="deftpl" className="input" value={value} onChange={async (e) => {
+        const v = e.target.value
+        setValue(v); setSaved(false); setErr(null)
+        try { await setDefaultTemplate(v); setSaved(true); setTimeout(() => setSaved(false), 1500) } catch (x) { setErr((x as Error).message) }
+      }}>
+        {PROGRAM_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{templateName(t)}</option>)}
+      </select>
+      {saved && <p className="mt-1 text-xs text-ok">{tr('✓ Salvo')}</p>}
+      {err && <p className="mt-1 text-sm text-red-200">{err}</p>}
     </div>
   )
 }

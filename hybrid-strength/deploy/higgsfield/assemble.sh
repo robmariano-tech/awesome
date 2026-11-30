@@ -25,8 +25,11 @@ html = html.replace(old, '''<meta name="description" content="Hybrid Strength. T
 open(sys.argv[2], 'w').write(html)
 PY
 # backend
-cp "$ROOT/worker/hsApi.ts" "$ROOT/worker/exerciseIds.ts" "$ROOT/worker/programTemplate.json" "$DEST/src/hs/"
+cp "$ROOT/worker/hsApi.ts" "$ROOT/worker/exerciseIds.ts" "$DEST/src/hs/"
+cp "$ROOT/src/data/programTemplates.json" "$DEST/src/hs/programTemplates.json"
+rm -f "$DEST/src/hs/programTemplate.json"
 cp "$ROOT/worker/schema.sql" "$DEST/migrations/0002_hybrid_strength.sql"
+cp "$ROOT/worker/schema_0003.sql" "$DEST/migrations/0003_coach_settings.sql"
 cp "$HERE/server.ts" "$DEST/src/server.ts"
 cp "$HERE/app.manifest.json" "$DEST/app.manifest.json"
 echo "assembled into $DEST"

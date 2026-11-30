@@ -1,0 +1,1192 @@
+{
+ "phases": [
+  {
+   "week_from": 1,
+   "week_to": 2,
+   "rir_min": 3,
+   "rir_max": 3,
+   "label": "Adaptação técnica"
+  },
+  {
+   "week_from": 3,
+   "week_to": 4,
+   "rir_min": 2,
+   "rir_max": 3,
+   "label": "Acumulação"
+  },
+  {
+   "week_from": 5,
+   "week_to": 6,
+   "rir_min": 2,
+   "rir_max": 2,
+   "label": "Intensificação"
+  },
+  {
+   "week_from": 7,
+   "week_to": 8,
+   "rir_min": 1,
+   "rir_max": 2,
+   "label": "Pico"
+  }
+ ],
+ "templates": [
+  {
+   "id": "glutes",
+   "name": "Glúteos & Inferiores",
+   "name_en": "Glutes & Lower Body",
+   "level": "Iniciante / Intermediário",
+   "description": "Ênfase em glúteos, quadríceps e posteriores, com um pouco de costas e peito. Academia.",
+   "description_en": "Emphasis on glutes, quads and hamstrings, plus some back and chest. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "LOWER_A",
+     "name": "Inferiores A",
+     "focus": "Quadríceps + Glúteos",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "leg-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "hip-thrust",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "bulgarian-split-squat",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "leg-extension",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "standing-calf-raise",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "dead-bug",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "LOWER_B",
+     "name": "Inferiores B",
+     "focus": "Posteriores + Glúteos",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "romanian-deadlift",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "seated-leg-curl",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "cable-glute-kickback",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "hip-abductor",
+       "sets": 2,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 4
+      },
+      {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "chest-press",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "FULL_BODY",
+     "name": "Corpo Inteiro",
+     "focus": "Glúteos + Superiores",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "goblet-squat",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "step-up",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "back-extension",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "dumbbell-shoulder-press",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "plank",
+       "sets": 2,
+       "reps_min": 30,
+       "reps_max": 40,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "full_body",
+   "name": "Corpo Inteiro 3×",
+   "name_en": "Full Body 3×",
+   "level": "Iniciante",
+   "description": "Três treinos completos por semana: agachar, empurrar, puxar e core. Ótimo para começar. Academia.",
+   "description_en": "Three full-body sessions a week: squat, push, pull and core. Great to start. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "FB_A",
+     "name": "Corpo Inteiro A",
+     "focus": "Agachar + Empurrar + Puxar",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "goblet-squat",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "dumbbell-bench-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "romanian-deadlift",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 4
+      },
+      {
+       "slug": "dumbbell-shoulder-press",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "plank",
+       "sets": 2,
+       "reps_min": 30,
+       "reps_max": 45,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "FB_B",
+     "name": "Corpo Inteiro B",
+     "focus": "Pernas + Costas + Ombros",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "leg-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "incline-dumbbell-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "seated-leg-curl",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "side-lateral-raise",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "dead-bug",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "FB_C",
+     "name": "Corpo Inteiro C",
+     "focus": "Unilateral + Glúteos + Core",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "dumbbell-lunges",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 1
+      },
+      {
+       "slug": "hip-thrust",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "one-arm-dumbbell-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "chest-press",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "face-pull",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "pallof-press",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hypertrophy",
+   "name": "Hipertrofia Geral",
+   "name_en": "General Hypertrophy",
+   "level": "Intermediário",
+   "description": "Superiores, inferiores e corpo inteiro — mais volume para ganhar massa muscular. Academia.",
+   "description_en": "Upper, lower and full body — more volume to build muscle. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "UPPER",
+     "name": "Superiores",
+     "focus": "Peito + Costas + Ombros + Braços",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "barbell-bench-press-medium-grip",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 1
+      },
+      {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "incline-dumbbell-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "side-lateral-raise",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "dumbbell-bicep-curl",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      },
+      {
+       "slug": "triceps-pushdown-rope-attachment",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 7
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "LOWER",
+     "name": "Inferiores",
+     "focus": "Quadríceps + Posteriores + Panturrilhas",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "barbell-squat",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 1
+      },
+      {
+       "slug": "romanian-deadlift",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "leg-press",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
+       "slug": "seated-leg-curl",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "standing-calf-raise",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "cable-crunch",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "FULL",
+     "name": "Corpo Inteiro",
+     "focus": "Glúteos + Costas + Ombros",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "hip-thrust",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "bent-over-barbell-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 2
+      },
+      {
+       "slug": "dumbbell-shoulder-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 3
+      },
+      {
+       "slug": "bulgarian-split-squat",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "cable-crossover",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "hammer-curls",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "strength",
+   "name": "Força Base",
+   "name_en": "Strength Foundations",
+   "level": "Intermediário / Avançado",
+   "description": "Os básicos com barra (agachamento, supino, terra, desenvolvimento) em poucas repetições para ficar mais forte. Academia.",
+   "description_en": "The barbell basics (squat, bench, deadlift, press) at low reps to get stronger. Gym.",
+   "days": [
+    {
+     "position": 1,
+     "code": "STR_A",
+     "name": "Força A",
+     "focus": "Agachamento + Supino",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "barbell-squat",
+       "sets": 4,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 180,
+       "position": 1
+      },
+      {
+       "slug": "barbell-bench-press-medium-grip",
+       "sets": 4,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 180,
+       "position": 2
+      },
+      {
+       "slug": "bent-over-barbell-row",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
+       "slug": "plank",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 45,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 4
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "STR_B",
+     "name": "Força B",
+     "focus": "Terra + Desenvolvimento",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "barbell-deadlift",
+       "sets": 3,
+       "reps_min": 4,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 180,
+       "position": 1
+      },
+      {
+       "slug": "standing-military-press",
+       "sets": 3,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 2
+      },
+      {
+       "slug": "band-assisted-pull-up",
+       "sets": 3,
+       "reps_min": 5,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
+       "slug": "back-extension",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 4
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "STR_C",
+     "name": "Força C",
+     "focus": "Agachamento frontal + Supino inclinado",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "front-barbell-squat",
+       "sets": 3,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 180,
+       "position": 1
+      },
+      {
+       "slug": "barbell-incline-bench-press-medium-grip",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 2
+      },
+      {
+       "slug": "romanian-deadlift",
+       "sets": 3,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 150,
+       "position": 3
+      },
+      {
+       "slug": "chin-up",
+       "sets": 3,
+       "reps_min": 5,
+       "reps_max": 8,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 4
+      },
+      {
+       "slug": "hanging-leg-raise",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "home",
+   "name": "Em Casa",
+   "name_en": "At Home",
+   "level": "Iniciante",
+   "description": "Peso do corpo e elástico — sem academia. Bom para viagens ou para quem treina em casa.",
+   "description_en": "Bodyweight and resistance bands — no gym needed. Good for travel or home training.",
+   "days": [
+    {
+     "position": 1,
+     "code": "HOME_A",
+     "name": "Casa A",
+     "focus": "Pernas + Peito + Costas",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "bodyweight-squat",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "pushups",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "single-leg-glute-bridge",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "inverted-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "plank",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 45,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "HOME_B",
+     "name": "Casa B",
+     "focus": "Afundo + Tríceps + Ombros",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "bodyweight-walking-lunge",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": true,
+       "rest_seconds": 75,
+       "position": 1
+      },
+      {
+       "slug": "push-ups-close-triceps-position",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "hip-lift-with-band",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "band-pull-apart",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 4
+      },
+      {
+       "slug": "shoulder-press-with-bands",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "dead-bug",
+       "sets": 2,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "HOME_C",
+     "name": "Casa C",
+     "focus": "Glúteos + Posteriores + Core",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "squats-with-bands",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 1
+      },
+      {
+       "slug": "push-up-wide",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "seated-band-hamstring-curl",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
+       "slug": "monster-walk",
+       "sets": 2,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 4
+      },
+      {
+       "slug": "upright-row-with-bands",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "mountain-climbers",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 40,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 6
+      },
+      {
+       "slug": "side-bridge",
+       "sets": 2,
+       "reps_min": 20,
+       "reps_max": 30,
+       "per_side": true,
+       "rest_seconds": 45,
+       "position": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functional",
+   "name": "Funcional & Condicionamento",
+   "name_en": "Functional & Conditioning",
+   "level": "Intermediário",
+   "description": "Kettlebell, medicine ball e movimentos de corpo inteiro com mais ritmo e condicionamento.",
+   "description_en": "Kettlebells, medicine ball and full-body moves with more pace and conditioning.",
+   "days": [
+    {
+     "position": 1,
+     "code": "FUN_A",
+     "name": "Funcional A",
+     "focus": "Agachar + Swing + Carregar",
+     "weekday": 1,
+     "exercises": [
+      {
+       "slug": "goblet-squat",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 1
+      },
+      {
+       "slug": "one-arm-kettlebell-swings",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 2
+      },
+      {
+       "slug": "two-arm-kettlebell-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "kettlebell-arnold-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "farmers-walk",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 40,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "mountain-climbers",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 30,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 2,
+     "code": "FUN_B",
+     "name": "Funcional B",
+     "focus": "Unilateral + Empurrar + Potência",
+     "weekday": 3,
+     "exercises": [
+      {
+       "slug": "front-squats-with-two-kettlebells",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 1
+      },
+      {
+       "slug": "kettlebell-one-legged-deadlift",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "pushups",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "alternating-renegade-row",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 75,
+       "position": 4
+      },
+      {
+       "slug": "overhead-slam",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "battling-ropes",
+       "sets": 3,
+       "reps_min": 30,
+       "reps_max": 30,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "code": "FUN_C",
+     "name": "Funcional C",
+     "focus": "Corpo inteiro + Core",
+     "weekday": 5,
+     "exercises": [
+      {
+       "slug": "kettlebell-thruster",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 1
+      },
+      {
+       "slug": "lunge-pass-through",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 2
+      },
+      {
+       "slug": "suspended-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 3
+      },
+      {
+       "slug": "medicine-ball-chest-pass",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 4
+      },
+      {
+       "slug": "kettlebell-windmill",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 6,
+       "per_side": true,
+       "rest_seconds": 60,
+       "position": 5
+      },
+      {
+       "slug": "sled-push",
+       "sets": 3,
+       "reps_min": 20,
+       "reps_max": 30,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 6
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -10,7 +10,7 @@
 // every query by it. Queries are always parameterised.
 
 import { EXERCISE_IDS } from './exerciseIds'
-import template from './programTemplate.json'
+import templates from './programTemplates.json'
 
 // ------------------------------------------------------------------ platform types (minimal)
 
@@ -243,13 +243,20 @@ function mondayOfThisWeek() {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
   return d.toISOString().slice(0, 10)
 }
-function defaultProgramStatements(db: Db, athleteId: string): Stmt[] {
+export const TEMPLATE_IDS: readonly string[] = templates.templates.map((t) => t.id)
+const DEFAULT_TEMPLATE = 'glutes'
+function templateId(v: unknown): string {
+  if (typeof v !== 'string' || !TEMPLATE_IDS.includes(v)) throw bad('Modelo de programa inválido')
+  return v
+}
+function defaultProgramStatements(db: Db, athleteId: string, tid: string = DEFAULT_TEMPLATE): Stmt[] {
+  const template = templates.templates.find((t) => t.id === tid) ?? templates.templates[0]
   const programId = uuid(), ts = now()
   const out: Stmt[] = [
     db.prepare('UPDATE programs SET active = 0 WHERE athlete_id = ? AND active = 1').bind(athleteId),
-    insert(db, 'programs', { id: programId, athlete_id: athleteId, name: 'Hybrid Strength · Bloco 8 semanas', start_date: mondayOfThisWeek(), weeks: 8, active: 1, created_at: ts }),
+    insert(db, 'programs', { id: programId, athlete_id: athleteId, name: `${template.name} · 8 semanas`, start_date: mondayOfThisWeek(), weeks: 8, active: 1, created_at: ts }),
   ]
-  for (const p of template.phases) out.push(insert(db, 'program_phases', { id: uuid(), program_id: programId, ...p }))
+  for (const p of templates.phases) out.push(insert(db, 'program_phases', { id: uuid(), program_id: programId, ...p }))
   for (const d of template.days) {
     const dayId = uuid()
     out.push(insert(db, 'program_days', { id: dayId, program_id: programId, position: d.position, code: d.code, name: d.name, focus: d.focus, weekday: d.weekday }))
@@ -287,7 +294,8 @@ async function signUp(db: Db, body: Row) {
       id: userId, coach_id: (coach?.id as string) ?? null, age: null, height_cm: null,
       training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null, goal_type: null, created_at: ts,
     }))
-    stmts.push(...defaultProgramStatements(db, userId))
+    const tpl = coach ? (await first(db, 'SELECT default_template FROM coach_settings WHERE coach_id = ?', coach.id))?.default_template as string | undefined : undefined
+    stmts.push(...defaultProgramStatements(db, userId, tpl && TEMPLATE_IDS.includes(tpl) ? tpl : DEFAULT_TEMPLATE))
   }
   await db.batch(stmts)
   return { user: { id: userId, email }, cookie: await createSession(db, userId) }
@@ -593,6 +601,34 @@ const rpc: Record<string, Handler> = {
       db.prepare('DELETE FROM auth_sessions WHERE user_id = ?').bind(athleteId),
     ])
     return pw
+  },
+
+  // ---------------------------------------------------------------- program templates
+  async getDefaultTemplate(db, me) {
+    if (me.role !== 'coach') throw forbidden()
+    const r = await first(db, 'SELECT default_template FROM coach_settings WHERE coach_id = ?', me.id)
+    return (r?.default_template as string) ?? DEFAULT_TEMPLATE
+  },
+  async setDefaultTemplate(db, me, [t]) {
+    if (me.role !== 'coach') throw forbidden()
+    const tid = templateId(t)
+    await run(db, `INSERT INTO coach_settings (coach_id, default_template) VALUES (?, ?)
+      ON CONFLICT (coach_id) DO UPDATE SET default_template = excluded.default_template`, me.id, tid)
+    return tid
+  },
+  /** Replace a client's plan with a template — only while no workout was logged on it. */
+  async applyProgramTemplate(db, me, [a, t]) {
+    const athleteId = id(a), tid = templateId(t)
+    await mustCoach(db, me, athleteId)
+    const prog = await first(db, 'SELECT id FROM programs WHERE athlete_id = ? AND active = 1', athleteId)
+    if (prog && await first(db, 'SELECT 1 AS x FROM workout_sessions WHERE program_id = ? LIMIT 1', prog.id)) {
+      throw bad('PROGRAM_HAS_SESSIONS')
+    }
+    await db.batch([
+      ...(prog ? [db.prepare('DELETE FROM programs WHERE id = ?').bind(prog.id)] : []),
+      ...defaultProgramStatements(db, athleteId, tid),
+    ])
+    return tid
   },
 
   // ---------------------------------------------------------------- athlete plan changes

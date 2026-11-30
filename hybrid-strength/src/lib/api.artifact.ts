@@ -490,3 +490,8 @@ export async function joinCoach(_code: string): Promise<boolean> { return false 
 
 export async function coachResetPassword(_athleteId: string): Promise<string | null> { return null }
 export const canResetClientPasswords = false
+
+export const canUseTemplates = false
+export async function getDefaultTemplate(): Promise<string | null> { return null }
+export async function setDefaultTemplate(_id: string): Promise<string | null> { return null }
+export async function applyProgramTemplate(_athleteId: string, _id: string): Promise<void> { throw new Error('Indisponível nesta versão') }

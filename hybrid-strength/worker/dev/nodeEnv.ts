@@ -9,6 +9,7 @@ export function nodeEnv(dbFile: string, bucketDir: string): { db: Db; bucket: Bu
   const sqlite = new DatabaseSync(dbFile)
   sqlite.exec('PRAGMA foreign_keys = ON')
   sqlite.exec(readFileSync(path.join(root, 'worker/schema.sql'), 'utf8'))
+  sqlite.exec(readFileSync(path.join(root, 'worker/schema_0003.sql'), 'utf8'))
 
   const norm = (v: unknown) => (typeof v === 'boolean' ? (v ? 1 : 0) : v === undefined ? null : v)
   function stmt(sql: string, args: unknown[] = []): Stmt & { exec(): unknown } {

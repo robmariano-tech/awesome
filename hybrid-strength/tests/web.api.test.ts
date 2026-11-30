@@ -222,3 +222,45 @@ describe('photos', () => {
     expect((await rpc(stranger, 'deleteMeasurement', { id: ok.data.id })).status).toBe(403)
   })
 })
+
+describe('program templates', () => {
+  it('coach sets the default; new clients from the link get it', async () => {
+    expect((await rpc(coach, 'getDefaultTemplate')).data).toBe('glutes')
+    expect((await rpc(athlete, 'setDefaultTemplate', 'home')).status).toBe(403)
+    expect((await rpc(coach, 'setDefaultTemplate', 'nope')).status).toBe(400)
+    expect((await rpc(coach, 'setDefaultTemplate', 'hypertrophy')).data).toBe('hypertrophy')
+    const fresh = (await rpc(coach, 'resetInviteCode')).data
+    const n = await signUp('hipertrofia@test.dev', { invite: fresh })
+    const d = (await rpc(n, 'loadAthleteData', n.id)).data
+    expect(d.program.name).toBe('Hipertrofia Geral · 8 semanas')
+    expect(d.days.map((x: { name: string }) => x.name)).toEqual(['Superiores', 'Inferiores', 'Corpo Inteiro'])
+    expect(d.programExercises.some((x: { exercise_id: string }) => x.exercise_id === 'barbell-bench-press-medium-grip')).toBe(true)
+    expect(d.phases).toHaveLength(4)
+  })
+  it('coach applies a template before the first workout; refused afterwards and for others', async () => {
+    const fresh = (await rpc(coach, 'getInviteCode')).data
+    const n = await signUp('casa@test.dev', { invite: fresh })
+    expect((await rpc(other, 'applyProgramTemplate', n.id, 'home')).status).toBe(403)
+    expect((await rpc(n, 'applyProgramTemplate', n.id, 'home')).status).toBe(403)
+    expect((await rpc(coach, 'applyProgramTemplate', n.id, 'home')).status).toBe(200)
+    const d = (await rpc(n, 'loadAthleteData', n.id)).data
+    expect(d.program.name).toBe('Em Casa · 8 semanas')
+    expect(d.days.map((x: { name: string }) => x.name)).toEqual(['Casa A', 'Casa B', 'Casa C'])
+    // only one program row remains for this client
+    const c = await db.prepare('SELECT count(*) AS n FROM programs WHERE athlete_id = ?').bind(n.id).first<{ n: number }>()
+    expect(Number(c!.n)).toBe(1)
+    // once a workout exists, switching is refused (history must stay intact)
+    await rpc(n, 'startSession', { athleteId: n.id, programId: d.program.id, dayId: d.days[0].id, week: 1 })
+    const r = await rpc(coach, 'applyProgramTemplate', n.id, 'strength')
+    expect(r.status).toBe(400)
+    expect(r.error).toBe('PROGRAM_HAS_SESSIONS')
+    expect((await rpc(n, 'loadAthleteData', n.id)).data.program.name).toBe('Em Casa · 8 semanas')
+  })
+  it('every template only uses exercises from the library', async () => {
+    const { templates } = await import('../src/data/programTemplates.json')
+    const ids = new Set((await import('../src/data/exercises.json')).default.map((e: { id: string }) => e.id))
+    for (const t of templates) for (const day of t.days) for (const e of day.exercises) expect(ids.has(e.slug), `${t.id}/${e.slug}`).toBe(true)
+    const worker = (await import('../worker/programTemplates.json')).default
+    expect(worker).toEqual((await import('../src/data/programTemplates.json')).default)
+  })
+})
