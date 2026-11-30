@@ -1,0 +1,797 @@
+// HYBRID STRENGTH – WOMEN · self-hosted backend (Cloudflare Worker + D1 + R2).
+//
+// Same security model as the Supabase version (supabase/migrations/*):
+//   * an athlete only reads/writes her own data;
+//   * a coach only reads (and edits the plan / notes / chat of) athletes whose
+//     athlete_profiles.coach_id is the coach;
+//   * roles are never chosen by the client — the first account of a fresh
+//     install becomes the coach, everyone else is an athlete.
+// Every handler derives the user from the HttpOnly session cookie and filters
+// every query by it. Queries are always parameterised.
+
+import { EXERCISE_IDS } from './exerciseIds'
+import template from './programTemplate.json'
+
+// ------------------------------------------------------------------ platform types (minimal)
+
+export interface Stmt {
+  bind(...values: unknown[]): Stmt
+  first<T = Record<string, unknown>>(): Promise<T | null>
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>
+  run(): Promise<{ meta?: { changes?: number } }>
+}
+export interface Db {
+  prepare(sql: string): Stmt
+  batch(stmts: Stmt[]): Promise<unknown>
+}
+export interface Bucket {
+  put(key: string, value: ArrayBuffer, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>
+  get(key: string): Promise<{ body: ReadableStream | null; httpMetadata?: { contentType?: string } } | null>
+  delete(key: string): Promise<unknown>
+}
+export interface HsEnv { DB?: Db; STORAGE?: Bucket }
+
+type Row = Record<string, unknown>
+
+class HttpError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+const bad = (m: string) => new HttpError(400, m)
+const forbidden = () => new HttpError(403, 'Sem permissão')
+
+const EXERCISES = new Set(EXERCISE_IDS)
+const SESSION_DAYS = 60
+const COOKIE = 'hs_session'
+const MAX_PHOTO = 10 * 1024 * 1024
+const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' }
+
+const now = () => new Date().toISOString()
+const uuid = () => crypto.randomUUID()
+
+// ------------------------------------------------------------------ validation
+
+function str(v: unknown, max: number, opts: { min?: number; nullable?: boolean } = {}): string | null {
+  if (v == null) { if (opts.nullable) return null; throw bad('Campo obrigatório') }
+  if (typeof v !== 'string') throw bad('Texto inválido')
+  if (v.length > max || v.length < (opts.min ?? 0)) throw bad('Texto com tamanho inválido')
+  return v
+}
+function int(v: unknown, min: number, max: number, nullable = false): number | null {
+  if (v == null || v === '') { if (nullable) return null; throw bad('Número obrigatório') }
+  const n = typeof v === 'string' ? Number(v) : v
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) throw bad('Número inválido')
+  return n
+}
+function num(v: unknown, min: number, max: number, nullable = true): number | null {
+  if (v == null || v === '') { if (nullable) return null; throw bad('Número obrigatório') }
+  const n = typeof v === 'string' ? Number(v) : v
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw bad('Número inválido')
+  return n
+}
+function bool(v: unknown): number {
+  if (typeof v !== 'boolean') throw bad('Valor inválido')
+  return v ? 1 : 0
+}
+function oneOf<T extends string>(v: unknown, values: readonly T[], nullable = false): T | null {
+  if (v == null) { if (nullable) return null; throw bad('Valor obrigatório') }
+  if (typeof v !== 'string' || !values.includes(v as T)) throw bad('Valor inválido')
+  return v as T
+}
+function date(v: unknown): string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw bad('Data inválida')
+  return v
+}
+function stamp(v: unknown, nullable = true): string | null {
+  if (v == null) { if (nullable) return null; throw bad('Data obrigatória') }
+  if (typeof v !== 'string' || v.length > 40 || Number.isNaN(Date.parse(v))) throw bad('Data inválida')
+  return new Date(v).toISOString()
+}
+function id(v: unknown): string {
+  if (typeof v !== 'string' || !/^[0-9a-f-]{36}$/.test(v)) throw bad('Identificador inválido')
+  return v
+}
+function exerciseId(v: unknown): string {
+  if (typeof v !== 'string' || !EXERCISES.has(v)) throw bad('Exercício inválido')
+  return v
+}
+function obj(v: unknown): Row {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('Dados inválidos')
+  return v as Row
+}
+
+// ------------------------------------------------------------------ row helpers
+
+const BOOL_COLS = new Set(['active', 'per_side', 'completed', 'technique_ok', 'pinned'])
+function out<T = Row>(r: Row | null): T {
+  if (!r) return r as T
+  const o: Row = {}
+  for (const [k, v] of Object.entries(r)) o[k] = BOOL_COLS.has(k) ? Boolean(v) : v
+  return o as T
+}
+const outAll = <T = Row>(rs: Row[]) => rs.map((r) => out<T>(r))
+
+async function first(db: Db, sql: string, ...args: unknown[]) { return db.prepare(sql).bind(...args).first<Row>() }
+async function all(db: Db, sql: string, ...args: unknown[]) { return (await db.prepare(sql).bind(...args).all<Row>()).results }
+async function run(db: Db, sql: string, ...args: unknown[]) { return db.prepare(sql).bind(...args).run() }
+
+function insert(db: Db, table: string, row: Row): Stmt {
+  const keys = Object.keys(row)
+  return db.prepare(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`).bind(...keys.map((k) => row[k]))
+}
+
+/** UPDATE with a whitelisted, validated patch; returns the new row. */
+async function patchRow(db: Db, table: string, rowId: string, patch: Row, spec: Record<string, (v: unknown) => unknown>, touch = false): Promise<Row> {
+  const sets: string[] = [], vals: unknown[] = []
+  for (const [k, v] of Object.entries(patch)) {
+    const f = spec[k]
+    if (!f) continue // ignore unknown / read-only fields
+    sets.push(`${k} = ?`); vals.push(f(v))
+  }
+  if (touch) { sets.push('updated_at = ?'); vals.push(now()) }
+  if (!sets.length) return (await first(db, `SELECT * FROM ${table} WHERE id = ?`, rowId)) as Row
+  const r = await first(db, `UPDATE ${table} SET ${sets.join(', ')} WHERE id = ? RETURNING *`, ...vals, rowId)
+  if (!r) throw new HttpError(404, 'Não encontrado')
+  return r
+}
+
+// ------------------------------------------------------------------ crypto
+
+const enc = new TextEncoder()
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b))
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+function randomBytes(n: number) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a }
+async function sha256(s: string) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(s))) }
+
+const PBKDF2_ITER = 100_000
+async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iter: number) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256))
+}
+async function hashPassword(password: string) {
+  const salt = randomBytes(16)
+  return `pbkdf2$${PBKDF2_ITER}$${b64(salt)}$${b64(await pbkdf2(password, salt, PBKDF2_ITER))}`
+}
+function sameBytes(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false
+  let d = 0
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]
+  return d === 0
+}
+async function verifyPassword(password: string, stored: string) {
+  const [alg, iter, salt, hash] = stored.split('$')
+  if (alg !== 'pbkdf2') return false
+  return sameBytes(await pbkdf2(password, unb64(salt), Number(iter)), unb64(hash))
+}
+function tempPassword() {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789'
+  return [...randomBytes(10)].map((x) => alphabet[x % alphabet.length]).join('')
+}
+
+// ------------------------------------------------------------------ sessions
+
+function getCookie(req: Request, name: string) {
+  const c = req.headers.get('cookie') ?? ''
+  for (const part of c.split(';')) {
+    const [k, ...v] = part.trim().split('=')
+    if (k === name) return v.join('=')
+  }
+  return null
+}
+function sessionCookie(token: string, maxAge: number) {
+  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
+}
+async function createSession(db: Db, userId: string) {
+  const token = hex(randomBytes(32))
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString()
+  await run(db, 'INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', await sha256(token), userId, expires)
+  return sessionCookie(token, SESSION_DAYS * 86400)
+}
+interface Me { id: string; email: string; role: 'athlete' | 'coach'; must_change: boolean }
+async function currentUser(db: Db, req: Request): Promise<Me | null> {
+  const token = getCookie(req, COOKIE)
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null
+  const r = await first(db, `SELECT u.id, u.email, u.must_change, p.role FROM auth_sessions s
+    JOIN users u ON u.id = s.user_id JOIN profiles p ON p.id = u.id
+    WHERE s.token_hash = ? AND s.expires_at > ?`, await sha256(token), now())
+  return r ? { id: r.id as string, email: r.email as string, role: r.role as Me['role'], must_change: Boolean(r.must_change) } : null
+}
+
+/** Simple brute-force guard: max 10 failed logins per e-mail per 15 min. */
+async function tooManyAttempts(db: Db, key: string) {
+  const since = new Date(Date.now() - 15 * 60_000).toISOString()
+  await run(db, 'DELETE FROM login_attempts WHERE at < ?', new Date(Date.now() - 86400_000).toISOString())
+  const r = await first(db, 'SELECT count(*) AS n FROM login_attempts WHERE key = ? AND at > ?', key, since)
+  return Number(r?.n ?? 0) >= 10
+}
+
+// ------------------------------------------------------------------ permission helpers
+
+async function isCoachOf(db: Db, me: Me, athleteId: string) {
+  if (me.role !== 'coach') return false
+  return !!(await first(db, 'SELECT 1 AS x FROM athlete_profiles WHERE id = ? AND coach_id = ?', athleteId, me.id))
+}
+async function canView(db: Db, me: Me, athleteId: string) {
+  return athleteId === me.id || isCoachOf(db, me, athleteId)
+}
+async function mustView(db: Db, me: Me, athleteId: unknown) {
+  const a = id(athleteId)
+  if (!(await canView(db, me, a))) throw forbidden()
+  return a
+}
+async function mustCoach(db: Db, me: Me, athleteId: string | null | undefined) {
+  if (!athleteId || !(await isCoachOf(db, me, athleteId))) throw forbidden()
+}
+async function programAthlete(db: Db, programId: string) {
+  return ((await first(db, 'SELECT athlete_id FROM programs WHERE id = ?', programId))?.athlete_id as string) ?? null
+}
+async function dayAthlete(db: Db, dayId: string) {
+  return ((await first(db, 'SELECT p.athlete_id FROM program_days d JOIN programs p ON p.id = d.program_id WHERE d.id = ?', dayId))?.athlete_id as string) ?? null
+}
+async function peAthlete(db: Db, peId: string) {
+  return ((await first(db, `SELECT p.athlete_id FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id
+    JOIN programs p ON p.id = d.program_id WHERE pe.id = ?`, peId))?.athlete_id as string) ?? null
+}
+async function sessionAthlete(db: Db, sessionId: string) {
+  return ((await first(db, 'SELECT athlete_id FROM workout_sessions WHERE id = ?', sessionId))?.athlete_id as string) ?? null
+}
+
+// ------------------------------------------------------------------ program template
+
+function mondayOfThisWeek() {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
+}
+function defaultProgramStatements(db: Db, athleteId: string): Stmt[] {
+  const programId = uuid(), ts = now()
+  const out: Stmt[] = [
+    db.prepare('UPDATE programs SET active = 0 WHERE athlete_id = ? AND active = 1').bind(athleteId),
+    insert(db, 'programs', { id: programId, athlete_id: athleteId, name: 'Hybrid Strength · Bloco 8 semanas', start_date: mondayOfThisWeek(), weeks: 8, active: 1, created_at: ts }),
+  ]
+  for (const p of template.phases) out.push(insert(db, 'program_phases', { id: uuid(), program_id: programId, ...p }))
+  for (const d of template.days) {
+    const dayId = uuid()
+    out.push(insert(db, 'program_days', { id: dayId, program_id: programId, position: d.position, code: d.code, name: d.name, focus: d.focus, weekday: d.weekday }))
+    for (const e of d.exercises) {
+      out.push(insert(db, 'program_exercises', {
+        id: uuid(), day_id: dayId, exercise_id: e.slug, position: e.position, sets: e.sets, reps_min: e.reps_min, reps_max: e.reps_max,
+        per_side: e.per_side ? 1 : 0, rest_seconds: e.rest_seconds, target_load_kg: null, coach_notes: '', updated_at: ts,
+      }))
+    }
+  }
+  return out
+}
+
+// ------------------------------------------------------------------ auth endpoints
+
+async function signUp(db: Db, body: Row) {
+  const email = (str(body.email, 254, { min: 3 }) as string).trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('Unable to validate email address: invalid format')
+  const password = str(body.password, 200) as string
+  if (password.length < 8) throw bad('Password should be at least 8 characters')
+  const fullName = ((str(body.full_name ?? '', 100) as string).trim()) || email.split('@')[0]
+  const invite = ((str(body.invite ?? '', 40) as string).trim().toLowerCase())
+  if (await first(db, 'SELECT 1 AS x FROM users WHERE email = ?', email)) throw bad('User already registered')
+
+  const userId = uuid(), ts = now()
+  const anyProfile = await first(db, 'SELECT 1 AS x FROM profiles LIMIT 1')
+  const stmts: Stmt[] = [insert(db, 'users', { id: userId, email, pass_hash: await hashPassword(password), must_change: 0, created_at: ts })]
+  if (!anyProfile && !invite) {
+    // fresh install: the first account is the coach
+    stmts.push(insert(db, 'profiles', { id: userId, role: 'coach', full_name: fullName, created_at: ts }))
+  } else {
+    const coach = invite ? await first(db, "SELECT id FROM profiles WHERE invite_code = ? AND role = 'coach'", invite) : null
+    stmts.push(insert(db, 'profiles', { id: userId, role: 'athlete', full_name: fullName, created_at: ts }))
+    stmts.push(insert(db, 'athlete_profiles', {
+      id: userId, coach_id: (coach?.id as string) ?? null, age: null, height_cm: null,
+      training_level: 'Iniciante / Intermediária', injuries: 'Nenhuma relatada', goal: null, goal_type: null, created_at: ts,
+    }))
+    stmts.push(...defaultProgramStatements(db, userId))
+  }
+  await db.batch(stmts)
+  return { user: { id: userId, email }, cookie: await createSession(db, userId) }
+}
+
+async function signIn(db: Db, body: Row) {
+  const email = (str(body.email, 254) as string).trim().toLowerCase()
+  const password = str(body.password, 200) as string
+  if (await tooManyAttempts(db, email)) throw new HttpError(429, 'Email rate limit exceeded')
+  const u = await first(db, 'SELECT id, email, pass_hash, must_change FROM users WHERE email = ?', email)
+  if (!u || !(await verifyPassword(password, u.pass_hash as string))) {
+    await run(db, 'INSERT INTO login_attempts (key, at) VALUES (?, ?)', email, now())
+    throw bad('Invalid login credentials')
+  }
+  await run(db, 'DELETE FROM auth_sessions WHERE user_id = ? AND expires_at < ?', u.id, now())
+  return { user: { id: u.id as string, email: u.email as string, must_change: Boolean(u.must_change) }, cookie: await createSession(db, u.id as string) }
+}
+
+// ------------------------------------------------------------------ RPC handlers
+
+type Handler = (db: Db, me: Me, args: unknown[], env: HsEnv) => Promise<unknown>
+
+const PE_SPEC: Record<string, (v: unknown) => unknown> = {
+  exercise_id: exerciseId,
+  position: (v) => int(v, 0, 1000),
+  sets: (v) => int(v, 1, 10),
+  reps_min: (v) => int(v, 1, 600),
+  reps_max: (v) => int(v, 1, 600),
+  per_side: bool,
+  rest_seconds: (v) => int(v, 0, 600),
+  target_load_kg: (v) => num(v, 0, 500),
+  coach_notes: (v) => str(v ?? '', 2000),
+  athlete_change: (v) => oneOf(v, ['swapped', 'added'] as const, true),
+  original_exercise_id: (v) => (v == null ? null : exerciseId(v)),
+}
+
+const ATHLETE_SPEC: Record<string, (v: unknown) => unknown> = {
+  age: (v) => int(v, 10, 100, true),
+  height_cm: (v) => num(v, 100, 230),
+  training_level: (v) => str(v, 200, { nullable: true }),
+  injuries: (v) => str(v, 2000, { nullable: true }),
+  goal: (v) => str(v, 2000, { nullable: true }),
+  goal_type: (v) => oneOf(v, ['lose_fat', 'gain_muscle', 'recomp', 'performance'] as const, true),
+}
+
+const BM_SPEC: Record<string, (v: unknown) => unknown> = {
+  measured_on: date,
+  weight_kg: (v) => num(v, 25, 300),
+  waist_cm: (v) => num(v, 30, 250),
+  hip_cm: (v) => num(v, 30, 250),
+  thigh_cm: (v) => num(v, 20, 150),
+  notes: (v) => str(v ?? '', 2000),
+}
+
+async function readMeasurementPhotoPath(db: Db, me: Me, v: unknown) {
+  if (v == null) return null
+  const p = str(v, 200) as string
+  if (!p.startsWith(`${me.id}/`) || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|heic|heif)$/.test(p)) throw bad('Foto inválida')
+  return p
+}
+
+async function athleteOwnsSessionAndPe(db: Db, me: Me, sessionId: string, peId: string) {
+  if ((await sessionAthlete(db, sessionId)) !== me.id || (await peAthlete(db, peId)) !== me.id) throw forbidden()
+}
+
+async function coachInviteCode(db: Db, me: Me, reset: boolean) {
+  if (me.role !== 'coach') throw bad('Apenas treinadores têm link de convite')
+  if (!reset) {
+    const r = await first(db, 'SELECT invite_code FROM profiles WHERE id = ?', me.id)
+    if (r?.invite_code) return r.invite_code as string
+  }
+  for (;;) {
+    const code = hex(randomBytes(5))
+    if (await first(db, 'SELECT 1 AS x FROM profiles WHERE invite_code = ?', code)) continue
+    await run(db, 'UPDATE profiles SET invite_code = ? WHERE id = ?', code, me.id)
+    return code
+  }
+}
+
+const PROFILE_COLS = 'id, role, full_name, created_at'
+
+const rpc: Record<string, Handler> = {
+  async getMyProfile(db, me) {
+    return first(db, `SELECT ${PROFILE_COLS} FROM profiles WHERE id = ?`, me.id)
+  },
+  async getAthleteProfile(db, me, [a]) {
+    return first(db, 'SELECT * FROM athlete_profiles WHERE id = ?', await mustView(db, me, a))
+  },
+  async listMyAthletes(db, me) {
+    if (me.role !== 'coach') return []
+    const rows = await all(db, `SELECT a.*, p.role AS p_role, p.full_name AS p_full_name, p.created_at AS p_created_at
+      FROM athlete_profiles a JOIN profiles p ON p.id = a.id WHERE a.coach_id = ? ORDER BY p.full_name`, me.id)
+    return rows.map((r) => {
+      const { p_role, p_full_name, p_created_at, ...athlete } = r
+      return { athlete, profile: { id: r.id, role: p_role, full_name: p_full_name, created_at: p_created_at } }
+    })
+  },
+  async loadAthleteData(db, me, [a]) {
+    const athleteId = await mustView(db, me, a)
+    const [profile, athlete, program] = await Promise.all([
+      first(db, `SELECT ${PROFILE_COLS} FROM profiles WHERE id = ?`, athleteId),
+      first(db, 'SELECT * FROM athlete_profiles WHERE id = ?', athleteId),
+      first(db, 'SELECT * FROM programs WHERE athlete_id = ? AND active = 1 ORDER BY created_at DESC LIMIT 1', athleteId),
+    ])
+    if (!profile || !athlete) throw new HttpError(404, 'Atleta não encontrada')
+    let phases: Row[] = [], days: Row[] = [], pes: Row[] = []
+    if (program) {
+      ;[phases, days, pes] = await Promise.all([
+        all(db, 'SELECT * FROM program_phases WHERE program_id = ? ORDER BY week_from', program.id),
+        all(db, 'SELECT * FROM program_days WHERE program_id = ? ORDER BY position', program.id),
+        all(db, `SELECT pe.* FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id
+          WHERE d.program_id = ? ORDER BY pe.position`, program.id),
+      ])
+    }
+    const [sessions, sets, feedback, measurements, notes, water] = await Promise.all([
+      all(db, 'SELECT * FROM workout_sessions WHERE athlete_id = ? ORDER BY started_at', athleteId),
+      all(db, 'SELECT * FROM set_records WHERE athlete_id = ? ORDER BY id', athleteId),
+      all(db, 'SELECT * FROM exercise_feedback WHERE athlete_id = ? ORDER BY id', athleteId),
+      all(db, 'SELECT * FROM body_measurements WHERE athlete_id = ? ORDER BY measured_on, created_at', athleteId),
+      all(db, 'SELECT * FROM coach_notes WHERE athlete_id = ? ORDER BY created_at DESC', athleteId),
+      all(db, 'SELECT * FROM water_logs WHERE athlete_id = ? ORDER BY day', athleteId),
+    ])
+    return {
+      athleteId, profile, athlete, program: program ? out(program) : null, phases, days, programExercises: outAll(pes),
+      sessions, sets: outAll(sets), feedback: outAll(feedback), measurements, notes, water,
+    }
+  },
+
+  // ---------------------------------------------------------------- workouts
+  async startSession(db, me, [p]) {
+    const o = obj(p)
+    const athleteId = id(o.athleteId), programId = id(o.programId), dayId = id(o.dayId)
+    const week = int(o.week, 1, 52)
+    if (athleteId !== me.id || (await programAthlete(db, programId)) !== me.id) throw forbidden()
+    if (!(await first(db, 'SELECT 1 AS x FROM program_days WHERE id = ? AND program_id = ?', dayId, programId))) throw forbidden()
+    const ts = now()
+    const row = { id: uuid(), athlete_id: me.id, program_id: programId, program_day_id: dayId, week_number: week, status: 'in_progress', started_at: ts, completed_at: null, athlete_notes: '', updated_at: ts }
+    await insert(db, 'workout_sessions', row).run()
+    return row
+  },
+  async upsertSet(db, me, [r]) {
+    const o = obj(r)
+    const sessionId = id(o.session_id), peId = id(o.program_exercise_id)
+    if (o.athlete_id !== me.id) throw forbidden()
+    await athleteOwnsSessionAndPe(db, me, sessionId, peId)
+    const row = {
+      id: uuid(), session_id: sessionId, athlete_id: me.id, program_exercise_id: peId, exercise_id: exerciseId(o.exercise_id),
+      set_number: int(o.set_number, 1, 10), weight_kg: num(o.weight_kg, 0, 500), reps: int(o.reps, 0, 600, true),
+      completed: bool(o.completed), updated_at: now(),
+    }
+    return out(await first(db, `INSERT INTO set_records (id, session_id, athlete_id, program_exercise_id, exercise_id, set_number, weight_kg, reps, completed, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (session_id, program_exercise_id, set_number) DO UPDATE SET
+        exercise_id = excluded.exercise_id, weight_kg = excluded.weight_kg, reps = excluded.reps,
+        completed = excluded.completed, updated_at = excluded.updated_at
+      RETURNING *`, row.id, row.session_id, row.athlete_id, row.program_exercise_id, row.exercise_id, row.set_number, row.weight_kg, row.reps, row.completed, row.updated_at))
+  },
+  async upsertFeedback(db, me, [r]) {
+    const o = obj(r)
+    const sessionId = id(o.session_id), peId = id(o.program_exercise_id)
+    if (o.athlete_id !== me.id) throw forbidden()
+    await athleteOwnsSessionAndPe(db, me, sessionId, peId)
+    return out(await first(db, `INSERT INTO exercise_feedback (id, session_id, athlete_id, program_exercise_id, rir, technique_ok, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (session_id, program_exercise_id) DO UPDATE SET rir = excluded.rir, technique_ok = excluded.technique_ok, updated_at = excluded.updated_at
+      RETURNING *`, uuid(), sessionId, me.id, peId, int(o.rir, 0, 5, true), bool(o.technique_ok), now()))
+  },
+  async updateSession(db, me, [sid, patch]) {
+    const sessionId = id(sid)
+    if ((await sessionAthlete(db, sessionId)) !== me.id) throw forbidden()
+    return out(await patchRow(db, 'workout_sessions', sessionId, obj(patch), {
+      status: (v) => oneOf(v, ['in_progress', 'completed'] as const),
+      completed_at: (v) => stamp(v),
+      athlete_notes: (v) => str(v ?? '', 5000),
+    }, true))
+  },
+  async deleteSession(db, me, [sid]) {
+    const sessionId = id(sid)
+    if ((await sessionAthlete(db, sessionId)) !== me.id) throw forbidden()
+    await db.batch([
+      db.prepare('DELETE FROM set_records WHERE session_id = ?').bind(sessionId),
+      db.prepare('DELETE FROM exercise_feedback WHERE session_id = ?').bind(sessionId),
+      db.prepare('DELETE FROM workout_sessions WHERE id = ? AND athlete_id = ?').bind(sessionId, me.id),
+    ])
+    return null
+  },
+  async acceptLoad(db, me, [peId, kg]) {
+    const pe = id(peId)
+    const load = num(kg, 0, 500, false)
+    const a = await peAthlete(db, pe)
+    if (!a || !(await canView(db, me, a))) throw forbidden()
+    await run(db, 'UPDATE program_exercises SET target_load_kg = ?, updated_at = ? WHERE id = ?', load, now(), pe)
+    return null
+  },
+
+  // ---------------------------------------------------------------- body
+  async addMeasurement(db, me, [r]) {
+    const o = obj(r)
+    if (o.athlete_id !== me.id) throw forbidden()
+    const row: Row = { id: uuid(), athlete_id: me.id, created_at: now(), photo_path: await readMeasurementPhotoPath(db, me, o.photo_path), measured_on: date(o.measured_on ?? now().slice(0, 10)), notes: '' }
+    for (const k of ['weight_kg', 'waist_cm', 'hip_cm', 'thigh_cm', 'notes']) row[k] = BM_SPEC[k](o[k])
+    await insert(db, 'body_measurements', row).run()
+    return row
+  },
+  async updateMeasurement(db, me, [mid, patch]) {
+    const m = id(mid)
+    if (!(await first(db, 'SELECT 1 AS x FROM body_measurements WHERE id = ? AND athlete_id = ?', m, me.id))) throw forbidden()
+    const p = obj(patch)
+    const spec = { ...BM_SPEC }
+    const row = await patchRow(db, 'body_measurements', m, p, spec)
+    if ('photo_path' in p) {
+      const path = await readMeasurementPhotoPath(db, me, p.photo_path)
+      return first(db, 'UPDATE body_measurements SET photo_path = ? WHERE id = ? RETURNING *', path, m)
+    }
+    return row
+  },
+  async deleteMeasurement(db, me, [mm], env) {
+    const m = id(obj(mm).id)
+    const r = await first(db, 'SELECT photo_path FROM body_measurements WHERE id = ? AND athlete_id = ?', m, me.id)
+    if (!r) throw forbidden()
+    if (r.photo_path && env.STORAGE) await env.STORAGE.delete(`progress-photos/${r.photo_path}`)
+    await run(db, 'DELETE FROM body_measurements WHERE id = ? AND athlete_id = ?', m, me.id)
+    return null
+  },
+
+  // ---------------------------------------------------------------- profile
+  async updateFullName(db, me, [pid, name]) {
+    if (pid !== me.id) throw forbidden()
+    await run(db, 'UPDATE profiles SET full_name = ? WHERE id = ?', (str(name, 100) as string).trim(), me.id)
+    return null
+  },
+  async updateAthleteProfile(db, me, [a, patch]) {
+    const athleteId = await mustView(db, me, a)
+    await patchRow(db, 'athlete_profiles', athleteId, obj(patch), ATHLETE_SPEC)
+    return null
+  },
+
+  // ---------------------------------------------------------------- coach
+  async addCoachNote(db, me, [r]) {
+    const o = obj(r)
+    const athleteId = id(o.athlete_id)
+    await mustCoach(db, me, athleteId)
+    const row = { id: uuid(), athlete_id: athleteId, coach_id: me.id, week_number: int(o.week_number, 1, 52, true), body: str(o.body, 5000, { min: 1 }), created_at: now() }
+    await insert(db, 'coach_notes', row).run()
+    return row
+  },
+  async deleteCoachNote(db, me, [nid]) {
+    await run(db, 'DELETE FROM coach_notes WHERE id = ? AND coach_id = ?', id(nid), me.id)
+    return null
+  },
+  async updateProgramExercise(db, me, [peId, patch]) {
+    const pe = id(peId)
+    await mustCoach(db, me, await peAthlete(db, pe))
+    const row = await patchRow(db, 'program_exercises', pe, obj(patch), PE_SPEC, true)
+    if (Number(row.reps_max) < Number(row.reps_min)) {
+      await run(db, 'UPDATE program_exercises SET reps_max = reps_min WHERE id = ?', pe)
+      row.reps_max = row.reps_min
+    }
+    return out(row)
+  },
+  async addProgramExercise(db, me, [r]) {
+    const o = obj(r)
+    const dayId = id(o.day_id)
+    await mustCoach(db, me, await dayAthlete(db, dayId))
+    const row: Row = { id: uuid(), day_id: dayId, updated_at: now() }
+    for (const k of ['exercise_id', 'position', 'sets', 'reps_min', 'reps_max', 'per_side', 'rest_seconds', 'target_load_kg', 'coach_notes']) row[k] = PE_SPEC[k](o[k])
+    row.athlete_change = null; row.original_exercise_id = null
+    if (Number(row.reps_max) < Number(row.reps_min)) row.reps_max = row.reps_min
+    await insert(db, 'program_exercises', row).run()
+    return out(row)
+  },
+  async deleteProgramExercise(db, me, [peId]) {
+    const pe = id(peId)
+    await mustCoach(db, me, await peAthlete(db, pe))
+    await run(db, 'DELETE FROM program_exercises WHERE id = ?', pe)
+    return null
+  },
+  async updateProgramDay(db, me, [did, patch]) {
+    const dayId = id(did)
+    await mustCoach(db, me, await dayAthlete(db, dayId))
+    await patchRow(db, 'program_days', dayId, obj(patch), {
+      name: (v) => (str(v, 100, { min: 1 }) as string).trim(),
+      focus: (v) => str(v ?? '', 200),
+      weekday: (v) => int(v, 0, 6),
+    })
+    return null
+  },
+  async updateProgram(db, me, [pid, patch]) {
+    const programId = id(pid)
+    await mustCoach(db, me, await programAthlete(db, programId))
+    await patchRow(db, 'programs', programId, obj(patch), {
+      name: (v) => (str(v, 200, { min: 1 }) as string).trim(),
+      start_date: date,
+    })
+    return null
+  },
+  async coachResetPassword(db, me, [a]) {
+    const athleteId = id(a)
+    await mustCoach(db, me, athleteId)
+    const pw = tempPassword()
+    await db.batch([
+      db.prepare('UPDATE users SET pass_hash = ?, must_change = 1 WHERE id = ?').bind(await hashPassword(pw), athleteId),
+      db.prepare('DELETE FROM auth_sessions WHERE user_id = ?').bind(athleteId),
+    ])
+    return pw
+  },
+
+  // ---------------------------------------------------------------- athlete plan changes
+  async athleteSwapExercise(db, me, [peId, exId]) {
+    const pe = id(peId), ex = exerciseId(exId)
+    if ((await peAthlete(db, pe)) !== me.id) throw forbidden()
+    const r = (await first(db, 'SELECT * FROM program_exercises WHERE id = ?', pe)) as Row
+    const original = (r.original_exercise_id as string | null) ?? (r.exercise_id as string)
+    let change: string | null, orig: string | null
+    if (r.athlete_change === 'added') { change = 'added'; orig = null }
+    else if (original === ex) { change = null; orig = null }
+    else { change = 'swapped'; orig = original }
+    return out(await first(db, `UPDATE program_exercises SET exercise_id = ?, target_load_kg = NULL, original_exercise_id = ?, athlete_change = ?, updated_at = ?
+      WHERE id = ? RETURNING *`, ex, orig, change, now(), pe))
+  },
+  async athleteAddExercise(db, me, [did, exId]) {
+    const dayId = id(did), ex = exerciseId(exId)
+    if ((await dayAthlete(db, dayId)) !== me.id) throw forbidden()
+    const c = await first(db, "SELECT count(*) AS n, (SELECT coalesce(max(position), 0) FROM program_exercises WHERE day_id = ?) AS maxpos FROM program_exercises WHERE day_id = ? AND athlete_change = 'added'", dayId, dayId)
+    if (Number(c?.n ?? 0) >= 6) throw bad('Limite de exercícios adicionados atingido')
+    const row = { id: uuid(), day_id: dayId, exercise_id: ex, position: Number(c?.maxpos ?? 0) + 1, sets: 3, reps_min: 10, reps_max: 12, per_side: 0, rest_seconds: 90, target_load_kg: null, coach_notes: '', athlete_change: 'added', original_exercise_id: null, updated_at: now() }
+    await insert(db, 'program_exercises', row).run()
+    return out(row)
+  },
+  async athleteRemoveAddedExercise(db, me, [peId]) {
+    const pe = id(peId)
+    if ((await peAthlete(db, pe)) !== me.id) throw forbidden()
+    await run(db, "DELETE FROM program_exercises WHERE id = ? AND athlete_change = 'added'", pe)
+    return null
+  },
+  async acknowledgeAthleteChange(db, me, [peId]) {
+    const pe = id(peId)
+    await mustCoach(db, me, await peAthlete(db, pe))
+    await run(db, 'UPDATE program_exercises SET athlete_change = NULL, original_exercise_id = NULL, updated_at = ? WHERE id = ?', now(), pe)
+    return null
+  },
+
+  // ---------------------------------------------------------------- chat & board
+  async listMessages(db, me, [a]) {
+    const athleteId = await mustView(db, me, a)
+    return all(db, 'SELECT id, athlete_id, sender, body, created_at, read_at FROM messages WHERE athlete_id = ? ORDER BY created_at', athleteId)
+  },
+  async sendMessage(db, me, [a, sender, body]) {
+    const athleteId = id(a)
+    const s = oneOf(sender, ['coach', 'athlete'] as const) as string
+    if (s === 'athlete' ? athleteId !== me.id : !(await isCoachOf(db, me, athleteId))) throw forbidden()
+    const text = (str(body, 8000) as string).trim().slice(0, 4000)
+    if (!text) throw bad('Mensagem vazia')
+    const row = { id: uuid(), athlete_id: athleteId, sender: s, sender_id: me.id, body: text, created_at: now(), read_at: null }
+    await insert(db, 'messages', row).run()
+    const { sender_id: _s, ...pub } = row
+    return pub
+  },
+  async markMessagesRead(db, me, [a, _reader, msgs]) {
+    const athleteId = await mustView(db, me, a)
+    if (!Array.isArray(msgs)) throw bad('Dados inválidos')
+    const ids = msgs.slice(0, 500).map((m) => id(obj(m).id))
+    const ts = now()
+    if (ids.length) {
+      await db.batch(ids.map((mid) => db.prepare('UPDATE messages SET read_at = ? WHERE id = ? AND athlete_id = ? AND sender_id <> ? AND read_at IS NULL').bind(ts, mid, athleteId, me.id)))
+    }
+    return null
+  },
+  async listAnnouncements(db, me) {
+    const coachId = me.role === 'coach' ? me.id : ((await first(db, 'SELECT coach_id FROM athlete_profiles WHERE id = ?', me.id))?.coach_id as string | null)
+    if (!coachId) return []
+    return outAll(await all(db, 'SELECT id, title, body, pinned, created_at FROM announcements WHERE coach_id = ? ORDER BY pinned DESC, created_at DESC', coachId))
+  },
+  async addAnnouncement(db, me, [r]) {
+    if (me.role !== 'coach') throw forbidden()
+    const o = obj(r)
+    const row = { id: uuid(), coach_id: me.id, title: (str(o.title, 200) as string).trim(), body: (str(o.body ?? '', 5000) as string).trim(), pinned: bool(o.pinned ?? false), created_at: now() }
+    if (!row.title) throw bad('Título obrigatório')
+    await insert(db, 'announcements', row).run()
+    return { id: row.id, title: row.title, body: row.body, pinned: Boolean(row.pinned), created_at: row.created_at }
+  },
+  async deleteAnnouncement(db, me, [aid]) {
+    await run(db, 'DELETE FROM announcements WHERE id = ? AND coach_id = ?', id(aid), me.id)
+    return null
+  },
+
+  // ---------------------------------------------------------------- water
+  async setWater(db, me, [a, day, ml]) {
+    if (a !== me.id) throw forbidden()
+    const amount = Math.max(0, Math.min(10000, Math.round(num(ml, -100000, 100000, false) as number)))
+    return first(db, `INSERT INTO water_logs (id, athlete_id, day, ml, updated_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (athlete_id, day) DO UPDATE SET ml = excluded.ml, updated_at = excluded.updated_at RETURNING *`, uuid(), me.id, date(day), amount, now())
+  },
+
+  // ---------------------------------------------------------------- invites
+  async getInviteCode(db, me) { return coachInviteCode(db, me, false) },
+  async resetInviteCode(db, me) { return coachInviteCode(db, me, true) },
+  async joinCoach(db, me, [code]) {
+    const c = (str(code, 40) as string).trim().toLowerCase()
+    const coach = await first(db, "SELECT id FROM profiles WHERE invite_code = ? AND role = 'coach'", c)
+    if (!coach) return false
+    const r = await run(db, 'UPDATE athlete_profiles SET coach_id = ? WHERE id = ? AND coach_id IS NULL', coach.id, me.id)
+    return (r.meta?.changes ?? 0) > 0
+  },
+}
+
+// ------------------------------------------------------------------ photos
+
+async function uploadPhoto(db: Db, me: Me, req: Request, env: HsEnv) {
+  if (!env.STORAGE) throw new HttpError(503, 'Armazenamento indisponível')
+  const len = Number(req.headers.get('content-length') ?? 0)
+  if (len > MAX_PHOTO + 64 * 1024) throw bad('Foto muito grande (máx. 10 MB)')
+  const form = await req.formData()
+  const file = form.get('file')
+  if (!file || typeof file === 'string') throw bad('Arquivo ausente')
+  const f = file as File
+  const ext = PHOTO_TYPES[f.type]
+  if (!ext) throw bad('Formato de imagem não suportado')
+  if (f.size > MAX_PHOTO) throw bad('Foto muito grande (máx. 10 MB)')
+  const bytes = await f.arrayBuffer()
+  const head = new Uint8Array(bytes.slice(0, 12))
+  const isJpeg = head[0] === 0xff && head[1] === 0xd8
+  const isPng = head[0] === 0x89 && head[1] === 0x50
+  const isWebp = head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50
+  const isHeic = head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70
+  if (!(isJpeg || isPng || isWebp || isHeic)) throw bad('Arquivo não é uma imagem')
+  const path = `${me.id}/${uuid()}.${ext}`
+  await env.STORAGE.put(`progress-photos/${path}`, bytes, { httpMetadata: { contentType: f.type } })
+  return path
+}
+
+async function readPhoto(db: Db, me: Me, url: URL, env: HsEnv) {
+  const path = url.searchParams.get('path') ?? ''
+  const m = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(jpg|png|webp|heic|heif)$/.exec(path)
+  if (!m) throw bad('Caminho inválido')
+  if (!(await canView(db, me, m[1]))) throw forbidden()
+  const obj = env.STORAGE ? await env.STORAGE.get(`progress-photos/${path}`) : null
+  if (!obj || !obj.body) throw new HttpError(404, 'Foto não encontrada')
+  return new Response(obj.body, {
+    headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=3600' },
+  })
+}
+
+// ------------------------------------------------------------------ router
+
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } })
+
+/** Handles every /api/* request. Returns null for other paths. */
+export async function handleApi(req: Request, env: HsEnv): Promise<Response | null> {
+  const url = new URL(req.url)
+  if (!url.pathname.startsWith('/api/')) return null
+  const db = env.DB
+  if (!db) return json({ error: 'Banco de dados indisponível' }, 503)
+  try {
+    if (req.method !== 'GET' && req.method !== 'POST') throw new HttpError(405, 'Method Not Allowed')
+    if (req.method === 'POST') {
+      // CSRF: custom header (forces a CORS preflight, which we never allow) + same-origin check
+      if (req.headers.get('x-hs') !== '1') throw forbidden()
+      const origin = req.headers.get('origin')
+      if (origin && origin !== url.origin) throw forbidden()
+    }
+    const path = url.pathname.slice(5)
+
+    if (path === 'auth/signup' && req.method === 'POST') {
+      const { user, cookie } = await signUp(db, obj(await req.json()))
+      return json({ user }, 200, { 'set-cookie': cookie })
+    }
+    if (path === 'auth/login' && req.method === 'POST') {
+      const { user, cookie } = await signIn(db, obj(await req.json()))
+      return json({ user }, 200, { 'set-cookie': cookie })
+    }
+    if (path === 'auth/logout' && req.method === 'POST') {
+      const token = getCookie(req, COOKIE)
+      if (token && /^[0-9a-f]{64}$/.test(token)) await run(db, 'DELETE FROM auth_sessions WHERE token_hash = ?', await sha256(token))
+      return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) })
+    }
+
+    const me = await currentUser(db, req)
+    if (path === 'auth/session' && req.method === 'GET') {
+      return json({ user: me ? { id: me.id, email: me.email, must_change: me.must_change } : null })
+    }
+    if (!me) throw new HttpError(401, 'Sessão expirada. Entre novamente.')
+
+    if (path === 'auth/password' && req.method === 'POST') {
+      const pw = str(obj(await req.json()).password, 200) as string
+      if (pw.length < 8) throw bad('Password should be at least 8 characters')
+      await run(db, 'UPDATE users SET pass_hash = ?, must_change = 0 WHERE id = ?', await hashPassword(pw), me.id)
+      return json({ ok: true })
+    }
+    if (path === 'photo' && req.method === 'POST') return json({ data: await uploadPhoto(db, me, req, env) })
+    if (path === 'photo' && req.method === 'GET') return await readPhoto(db, me, url, env)
+
+    const m = /^rpc\/([A-Za-z]+)$/.exec(path)
+    if (m && req.method === 'POST' && Object.prototype.hasOwnProperty.call(rpc, m[1])) {
+      const body = obj(await req.json())
+      const args = Array.isArray(body.args) ? body.args : []
+      return json({ data: (await rpc[m[1]](db, me, args, env)) ?? null })
+    }
+    throw new HttpError(404, 'Not found')
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.message }, e.status)
+    if (e instanceof SyntaxError) return json({ error: 'JSON inválido' }, 400)
+    console.error('api error', e instanceof Error ? e.message : 'unknown')
+    return json({ error: 'Erro interno. Tente novamente.' }, 500)
+  }
+}

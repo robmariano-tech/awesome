@@ -5,6 +5,9 @@ const { execFileSync } = require('child_process')
 const assert = require('assert')
 
 const BASE = process.env.APP_URL || 'http://localhost:5173'
+// HS_BACKEND=web → self-hosted build (worker/ + dist-web) instead of Supabase
+const WEB = process.env.HS_BACKEND === 'web'
+const api = (path, body) => fetch(`${BASE}/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1' }, body: JSON.stringify(body) })
 const DB = process.env.SUPABASE_DB_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 const OUT = process.argv[2] || '.'
 const sql = (q) => execFileSync('psql', [DB, '-v', 'ON_ERROR_STOP=1', '-tAc', q], { encoding: 'utf8' }).trim()
@@ -24,7 +27,11 @@ async function signup(page, u) {
 
 ;(async () => {
   // a fresh install makes its first account the coach — make sure one exists first
-  {
+  if (WEB) {
+    // fresh database: the coach creates the first account
+    const r = await api('auth/signup', { email: coach.email, password: coach.pass, full_name: coach.name })
+    assert.equal(r.status, 200, 'coach bootstrap signup')
+  } else {
     const { createClient } = require('@supabase/supabase-js')
     const sb = createClient(process.env.SUPABASE_URL || 'http://127.0.0.1:54321', process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0', { auth: { persistSession: false } })
     await sb.auth.signUp({ email: `bootstrap-${stamp}@test.dev`, password: 'senha-forte-123' })
@@ -44,7 +51,14 @@ async function signup(page, u) {
   await page.getByText('Próximo treino').waitFor()
   log('athlete signup → dashboard')
   // initial profile as specified
-  sql(`update public.athlete_profiles set age=27, height_cm=160 where id=(select id from auth.users where email='${athlete.email}')`)
+  if (WEB) {
+    const ok = await page.evaluate(async () => {
+      const me = (await (await fetch('/api/auth/session')).json()).user
+      const r = await fetch('/api/rpc/updateAthleteProfile', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1' }, body: JSON.stringify({ args: [me.id, { age: 27, height_cm: 160 }] }) })
+      return r.ok
+    })
+    assert.ok(ok, 'athlete updates her profile')
+  } else sql(`update public.athlete_profiles set age=27, height_cm=160 where id=(select id from auth.users where email='${athlete.email}')`)
   await page.screenshot({ path: `${OUT}/01-dashboard.png`, fullPage: true })
 
   // 2. Program → day → start
@@ -86,7 +100,13 @@ async function signup(page, u) {
   assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
   log('refresh keeps entries (2/15, 62,5 kg)')
   // also verify it is in the DB, not only localStorage
-  const dbCount = sql(`select count(*) from public.set_records sr join auth.users u on u.id = sr.athlete_id where u.email='${athlete.email}' and completed`)
+  const dbCount = WEB
+    ? String(await page.evaluate(async () => {
+      const me = (await (await fetch('/api/auth/session')).json()).user
+      const r = await fetch('/api/rpc/loadAthleteData', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1' }, body: JSON.stringify({ args: [me.id] }) })
+      return (await r.json()).data.sets.filter((x) => x.completed).length
+    }))
+    : sql(`select count(*) from public.set_records sr join auth.users u on u.id = sr.athlete_id where u.email='${athlete.email}' and completed`)
   assert.equal(dbCount, '2')
   log('sets stored in Postgres')
 
@@ -107,7 +127,14 @@ async function signup(page, u) {
   await page.screenshot({ path: `${OUT}/05-resumo.png`, fullPage: true })
   await page.getByRole('button', { name: /Confirmar 40 kg/ }).click()
   await page.getByText('✓ Carga planejada: 40 kg').waitFor()
-  assert.equal(sql(`select target_load_kg from public.program_exercises pe join public.exercises e on e.id=pe.exercise_id join public.program_days d on d.id=pe.day_id join public.programs p on p.id=d.program_id join auth.users u on u.id=p.athlete_id where u.email='${athlete.email}' and e.slug='hip-thrust'`), '40.00')
+  if (WEB) {
+    const kg = await page.evaluate(async () => {
+      const me = (await (await fetch('/api/auth/session')).json()).user
+      const r = await fetch('/api/rpc/loadAthleteData', { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1' }, body: JSON.stringify({ args: [me.id] }) })
+      return (await r.json()).data.programExercises.find((x) => x.exercise_id === 'hip-thrust').target_load_kg
+    })
+    assert.equal(kg, 40)
+  } else assert.equal(sql(`select target_load_kg from public.program_exercises pe join public.exercises e on e.id=pe.exercise_id join public.program_days d on d.id=pe.day_id join public.programs p on p.id=d.program_id join auth.users u on u.id=p.athlete_id where u.email='${athlete.email}' and e.slug='hip-thrust'`), '40.00')
   log('load increase only applied after confirmation')
 
   // 5. Next session shows previous performance + prefilled planned load
@@ -184,10 +211,17 @@ async function signup(page, u) {
   await cctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
   const cp = await cctx.newPage()
   cp.on('pageerror', (e) => errors.push(String(e)))
-  await signup(cp, coach)
-  await cp.getByText('Olá,').waitFor()
-  sql(`select public.promote_to_coach('${coach.email}');`)
-  await cp.reload()
+  if (WEB) {
+    await cp.goto(BASE)
+    await cp.getByLabel('E-mail').fill(coach.email)
+    await cp.getByLabel('Senha').fill(coach.pass)
+    await cp.getByRole('button', { name: 'Entrar' }).click()
+  } else {
+    await signup(cp, coach)
+    await cp.getByText('Olá,').waitFor()
+    sql(`select public.promote_to_coach('${coach.email}');`)
+    await cp.reload()
+  }
   await cp.getByText('Painel do treinador').waitFor()
   // invite link: the existing athlete opens it while signed in and joins this coach
   await cp.getByText('Convide clientes').waitFor()
@@ -285,6 +319,40 @@ async function signup(page, u) {
   await page.getByRole('button', { name: 'Sair' }).click()
   await page.getByRole('heading', { name: 'Entrar' }).waitFor()
   log('logout')
+
+  if (WEB) {
+    // forgotten password: the coach creates a temporary one, the client must replace it
+    await page.getByRole('button', { name: 'Esqueci a senha' }).click()
+    await page.getByLabel('E-mail').fill(athlete.email)
+    await page.getByRole('button', { name: 'Enviar link' }).click()
+    await page.getByText('Peça ao seu treinador uma senha temporária', { exact: false }).waitFor()
+    await page.getByRole('button', { name: '← Voltar para entrar' }).click()
+    await cp.goto(BASE + '/coach')
+    await cp.getByText(athlete.name).click()
+    await cp.getByRole('button', { name: 'Cliente esqueceu a senha' }).click()
+    await cp.getByRole('button', { name: 'Gerar senha temporária' }).click()
+    const temp = (await cp.getByTestId('temp-password').textContent()).trim()
+    assert.match(temp, /^[a-z0-9]{10}$/)
+    await page.getByLabel('E-mail').fill(athlete.email)
+    await page.getByLabel('Senha').fill(athlete.pass)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByText('E-mail ou senha incorretos.').waitFor()
+    await page.getByLabel('Senha').fill(temp)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByRole('heading', { name: 'Nova senha' }).waitFor()
+    await page.getByPlaceholder('Mínimo 8 caracteres').fill('outra-senha-456')
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click()
+    await page.getByLabel('Idade').waitFor() // back in the app (on /perfil)
+    await page.goto(BASE)
+    await page.getByText('Semana atual').waitFor()
+    await page.goto(`${BASE}/perfil`)
+    await page.getByRole('button', { name: 'Sair' }).click()
+    await page.getByLabel('E-mail').fill(athlete.email)
+    await page.getByLabel('Senha').fill('outra-senha-456')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByLabel('Idade').waitFor()
+    log('forgot password → coach temporary password → client sets a new one')
+  }
 
   await browser.close()
   if (errors.length) { console.error('Browser errors:\n' + errors.join('\n')); process.exit(1) }

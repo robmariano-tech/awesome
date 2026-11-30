@@ -8,14 +8,18 @@ import { VitePWA } from 'vite-plugin-pwa'
  * `vite build --mode artifact` produces the claude.ai artifact version:
  * same UI, but login + database come from the claude.ai runtime instead of Supabase.
  */
-function artifactBackend(): Plugin {
-  const swaps: Record<string, string> = {
+function swapBackend(kind: 'artifact' | 'web'): Plugin {
+  const swaps: Record<string, string> = kind === 'artifact' ? {
     [path.resolve(__dirname, 'src/lib/api.ts')]: path.resolve(__dirname, 'src/lib/api.artifact.ts'),
     [path.resolve(__dirname, 'src/lib/supabase.ts')]: path.resolve(__dirname, 'src/lib/supabase.artifact.ts'),
     [path.resolve(__dirname, 'src/auth/AuthProvider.tsx')]: path.resolve(__dirname, 'src/auth/AuthProvider.artifact.tsx'),
+  } : {
+    // `--mode web`: self-hosted (Cloudflare Worker + D1 + R2), see worker/
+    [path.resolve(__dirname, 'src/lib/api.ts')]: path.resolve(__dirname, 'src/lib/api.web.ts'),
+    [path.resolve(__dirname, 'src/lib/supabase.ts')]: path.resolve(__dirname, 'src/lib/supabase.web.ts'),
   }
   return {
-    name: 'artifact-backend',
+    name: `${kind}-backend`,
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (!importer || !source.startsWith('.')) return null
@@ -28,11 +32,12 @@ function artifactBackend(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const artifact = mode === 'artifact'
+  const web = mode === 'web'
   return {
     base: artifact ? './' : '/',
-    build: artifact ? { outDir: 'dist-artifact', emptyOutDir: true } : undefined,
+    build: artifact ? { outDir: 'dist-artifact', emptyOutDir: true } : web ? { outDir: 'dist-web', emptyOutDir: true } : undefined,
     plugins: [
-      ...(artifact ? [artifactBackend()] : []),
+      ...(artifact ? [swapBackend('artifact')] : web ? [swapBackend('web')] : []),
       react(),
       tailwindcss(),
       ...(artifact ? [] : [VitePWA({
@@ -58,6 +63,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: ({ url }) => url.pathname.startsWith('/exercises/'),

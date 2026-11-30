@@ -259,3 +259,9 @@ export async function resetInviteCode(): Promise<string | null> {
 export async function joinCoach(code: string): Promise<boolean> {
   return Boolean(check(await supabase.rpc('join_coach', { p_code: code })))
 }
+
+// ----------------------------- password help -----------------------------
+
+/** Supabase sends a reset e-mail instead; the coach cannot set passwords. */
+export async function coachResetPassword(_athleteId: string): Promise<string | null> { return null }
+export const canResetClientPasswords = false

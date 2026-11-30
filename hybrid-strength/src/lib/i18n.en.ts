@@ -532,4 +532,10 @@ export const EN: Record<string, string> = {
   'Frente': 'Front',
   'Costas': 'Back',
   'Pausar': 'Pause',
+  'Peça ao seu treinador uma senha temporária (no app dele: Atletas → seu nome → "Cliente esqueceu a senha").': 'Ask your coach for a temporary password (in the coach app: Athletes → your name → "Client forgot password").',
+  'Senha temporária': 'Temporary password',
+  'Envie para a cliente. Ao entrar, o app pede para ela criar uma senha nova.': 'Send it to your client. When she signs in, the app asks her to create a new password.',
+  'Cliente esqueceu a senha': 'Client forgot password',
+  'Gerar uma senha temporária? A senha atual dela deixa de funcionar.': 'Create a temporary password? Her current password stops working.',
+  'Gerar senha temporária': 'Create temporary password',
 }

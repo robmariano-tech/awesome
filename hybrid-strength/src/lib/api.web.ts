@@ -1,0 +1,106 @@
+// Self-hosted web version — same exports as api.ts, talking to the app's own
+// /api/rpc/* endpoints (worker/hsApi.ts enforces who can see / change what).
+import exercisesJson from '../data/exercises.json'
+import { apiFetch } from './supabase.web'
+import type {
+  Announcement, ChatMessage, WaterLog,
+  AthleteData, AthleteProfile, BodyMeasurement, CoachNote, Exercise, ExerciseFeedback, Profile,
+  Program, ProgramDay, ProgramExercise, SetRecord, WorkoutSession,
+} from './types'
+
+// images are stored relative (artifact build); the web build serves them from the site root
+const exercises: Exercise[] = (exercisesJson as unknown as Exercise[]).map((e) => ({ ...e, images: e.images.map((i) => (i.startsWith('/') || i.startsWith('http') ? i : `/${i}`)), load_increment_kg: Number(e.load_increment_kg) }))
+
+async function call<T>(name: string, ...args: unknown[]): Promise<T> {
+  const r = await apiFetch(`rpc/${name}`, { args })
+  if (!r.ok) throw new Error(String(r.data.error ?? `Erro ${r.status}`))
+  return r.data.data as T
+}
+
+export async function getMyProfile(_userId: string): Promise<Profile | null> { return call('getMyProfile') }
+export async function getAthleteProfile(id: string): Promise<AthleteProfile> { return call('getAthleteProfile', id) }
+export async function listMyAthletes(_coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile; pending?: boolean }[]> { return call('listMyAthletes') }
+
+export async function loadAthleteData(athleteId: string): Promise<AthleteData> {
+  const d = await call<Omit<AthleteData, 'exercises'>>('loadAthleteData', athleteId)
+  return { ...d, exercises }
+}
+
+// workouts
+export async function startSession(p: { athleteId: string; programId: string; dayId: string; week: number }): Promise<WorkoutSession> { return call('startSession', p) }
+export async function upsertSet(r: Omit<SetRecord, 'id'> & { id?: string }): Promise<SetRecord> { return call('upsertSet', r) }
+export async function upsertFeedback(r: Omit<ExerciseFeedback, 'id'>): Promise<ExerciseFeedback> { return call('upsertFeedback', r) }
+export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes'>>): Promise<WorkoutSession> { return call('updateSession', id, patch) }
+export async function deleteSession(id: string): Promise<void> { await call('deleteSession', id) }
+export async function acceptLoad(programExerciseId: string, kg: number): Promise<void> { await call('acceptLoad', programExerciseId, kg) }
+
+// body
+export async function addMeasurement(r: Omit<BodyMeasurement, 'id' | 'created_at'>): Promise<BodyMeasurement> { return call('addMeasurement', r) }
+export async function updateMeasurement(id: string, r: Partial<BodyMeasurement>): Promise<BodyMeasurement> { return call('updateMeasurement', id, r) }
+export async function deleteMeasurement(m: BodyMeasurement): Promise<void> { await call('deleteMeasurement', { id: m.id }) }
+
+export async function uploadProgressPhoto(_athleteId: string, file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch('/api/photo', { method: 'POST', body: form, credentials: 'same-origin', headers: { 'x-hs': '1' } })
+  const data = await res.json().catch(() => ({})) as { data?: string; error?: string }
+  if (!res.ok || !data.data) throw new Error(data.error ?? 'Falha ao enviar a foto')
+  return data.data
+}
+export async function signedPhotoUrl(path: string): Promise<string | null> {
+  return `/api/photo?path=${encodeURIComponent(path)}`
+}
+
+// profile
+export async function updateFullName(id: string, full_name: string): Promise<void> { await call('updateFullName', id, full_name) }
+export async function updateAthleteProfile(id: string, patch: Partial<Pick<AthleteProfile, 'age' | 'height_cm' | 'training_level' | 'injuries' | 'goal' | 'goal_type'>>): Promise<void> { await call('updateAthleteProfile', id, patch) }
+
+// coach
+export async function addCoachNote(r: { athlete_id: string; coach_id: string; week_number: number | null; body: string }): Promise<CoachNote> { return call('addCoachNote', r) }
+export async function deleteCoachNote(id: string): Promise<void> { await call('deleteCoachNote', id) }
+export async function updateProgramExercise(id: string, patch: Partial<Omit<ProgramExercise, 'id' | 'day_id'>>): Promise<ProgramExercise> { return call('updateProgramExercise', id, patch) }
+export async function addProgramExercise(r: Omit<ProgramExercise, 'id'>): Promise<ProgramExercise> { return call('addProgramExercise', r) }
+export async function deleteProgramExercise(id: string): Promise<void> { await call('deleteProgramExercise', id) }
+export async function updateProgramDay(id: string, patch: Partial<Pick<ProgramDay, 'name' | 'focus' | 'weekday'>>): Promise<void> { await call('updateProgramDay', id, patch) }
+export async function updateProgram(id: string, patch: Partial<Pick<Program, 'name' | 'start_date'>>): Promise<void> { await call('updateProgram', id, patch) }
+
+/** Coach: create a temporary password for a client who forgot hers. */
+export async function coachResetPassword(athleteId: string): Promise<string | null> { return call('coachResetPassword', athleteId) }
+export const canResetClientPasswords = true
+
+// athlete plan changes
+export async function athleteSwapExercise(programExerciseId: string, newExerciseId: string): Promise<ProgramExercise> { return call('athleteSwapExercise', programExerciseId, newExerciseId) }
+export async function athleteAddExercise(dayId: string, exerciseId: string): Promise<ProgramExercise> { return call('athleteAddExercise', dayId, exerciseId) }
+export async function athleteRemoveAddedExercise(programExerciseId: string): Promise<void> { await call('athleteRemoveAddedExercise', programExerciseId) }
+export async function acknowledgeAthleteChange(programExerciseId: string): Promise<void> { await call('acknowledgeAthleteChange', programExerciseId) }
+export async function alignProgramStartIfUnused(): Promise<void> { /* the coach sets the start date */ }
+
+// chat & board
+export async function listMessages(athleteId: string): Promise<ChatMessage[]> { return call('listMessages', athleteId) }
+export async function sendMessage(athleteId: string, sender: 'coach' | 'athlete', body: string): Promise<ChatMessage> {
+  const text = body.trim().slice(0, 4000)
+  if (!text) throw new Error('Mensagem vazia')
+  return call('sendMessage', athleteId, sender, text)
+}
+export async function markMessagesRead(athleteId: string, reader: 'coach' | 'athlete', msgs: ChatMessage[]): Promise<void> {
+  const ids = msgs.filter((m) => m.sender !== reader && !m.read_at).map((m) => ({ id: m.id }))
+  if (ids.length) await call('markMessagesRead', athleteId, reader, ids)
+}
+/** Polls every 8 s while the chat is open. */
+export function subscribeMessages(athleteId: string, onChange: (m: ChatMessage[]) => void): () => void {
+  let alive = true
+  const tick = async () => { try { if (alive) onChange(await listMessages(athleteId)) } catch { /* offline */ } }
+  const t = setInterval(tick, 8000)
+  return () => { alive = false; clearInterval(t) }
+}
+export async function listAnnouncements(): Promise<Announcement[]> { return call('listAnnouncements') }
+export async function addAnnouncement(r: { title: string; body: string; pinned: boolean }): Promise<Announcement> { return call('addAnnouncement', r) }
+export async function deleteAnnouncement(id: string): Promise<void> { await call('deleteAnnouncement', id) }
+
+// water
+export async function setWater(athleteId: string, day: string, ml: number): Promise<WaterLog> { return call('setWater', athleteId, day, ml) }
+
+// invite links
+export async function getInviteCode(): Promise<string | null> { return call('getInviteCode') }
+export async function resetInviteCode(): Promise<string | null> { return call('resetInviteCode') }
+export async function joinCoach(code: string): Promise<boolean> { return Boolean(await call('joinCoach', code)) }

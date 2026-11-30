@@ -8,10 +8,12 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run tests/progression.test.ts tests/muscles.test.ts tests/water_i18n.test.ts",
+    "test": "vitest run tests/progression.test.ts tests/muscles.test.ts tests/water_i18n.test.ts tests/web.api.test.ts",
     "test:db": "vitest run tests/db.integration.test.ts tests/db.features.integration.test.ts",
     "test:e2e": "node tests/e2e/flow.cjs test-results",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build:web": "vite build --mode web",
+    "dev:web": "vite build --mode web && tsx worker/dev/server.ts 8790"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
@@ -29,6 +31,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vite-plugin-pwa": "^2.0.0",

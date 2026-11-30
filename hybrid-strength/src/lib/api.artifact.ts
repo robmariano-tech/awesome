@@ -487,3 +487,6 @@ export async function alignProgramStartIfUnused(): Promise<void> {
 export async function getInviteCode(): Promise<string | null> { return null }
 export async function resetInviteCode(): Promise<string | null> { return null }
 export async function joinCoach(_code: string): Promise<boolean> { return false }
+
+export async function coachResetPassword(_athleteId: string): Promise<string | null> { return null }
+export const canResetClientPasswords = false

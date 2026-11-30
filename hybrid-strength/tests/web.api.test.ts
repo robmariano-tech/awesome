@@ -1,0 +1,224 @@
+// Security + behaviour of the self-hosted backend (worker/hsApi.ts) — the same
+// guarantees the Supabase RLS tests check, against an in-memory database.
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { handleApi } from '../worker/hsApi'
+import { nodeEnv } from '../worker/dev/nodeEnv'
+
+const { db, bucket } = nodeEnv(':memory:', mkdtempSync(path.join(tmpdir(), 'hs-r2-')))
+const env = { DB: db, STORAGE: bucket }
+const ORIGIN = 'https://hybridstrength.test'
+const PASS = 'senha-forte-123'
+
+interface Client { cookie: string; id: string }
+async function req(path: string, opts: { c?: Client; body?: unknown; method?: string; headers?: Record<string, string>; raw?: BodyInit } = {}) {
+  const headers: Record<string, string> = { ...(opts.c ? { cookie: opts.c.cookie } : {}), ...(opts.headers ?? {}) }
+  const method = opts.method ?? (opts.body !== undefined || opts.raw ? 'POST' : 'GET')
+  if (method === 'POST' && !('x-hs' in headers)) headers['x-hs'] = '1'
+  if (opts.body !== undefined) headers['content-type'] = 'application/json'
+  const res = (await handleApi(new Request(ORIGIN + '/api/' + path, { method, headers, body: opts.raw ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined) }), env))!
+  return res
+}
+async function rpc(c: Client | undefined, name: string, ...args: unknown[]) {
+  const r = await req(`rpc/${name}`, { c, body: { args } })
+  const j = await r.json() as { data?: any; error?: string }
+  return { status: r.status, data: j.data, error: j.error }
+}
+async function signUp(email: string, extra: Record<string, string> = {}): Promise<Client> {
+  const r = await req('auth/signup', { body: { email, password: PASS, full_name: email.split('@')[0], ...extra } })
+  expect(r.status).toBe(200)
+  const cookie = r.headers.get('set-cookie')!.split(';')[0]
+  return { cookie, id: ((await r.json()) as { user: { id: string } }).user.id }
+}
+
+let coach: Client, other: Client, athlete: Client, stranger: Client, code = ''
+
+beforeAll(async () => {
+  coach = await signUp('coach@test.dev') // first account of a fresh install → coach
+  code = (await rpc(coach, 'getInviteCode')).data
+  athlete = await signUp('cliente@test.dev', { invite: code })
+  stranger = await signUp('stranger@test.dev')
+})
+
+describe('auth', () => {
+  it('first account is the coach; later accounts are athletes; roles cannot be chosen', async () => {
+    expect((await rpc(coach, 'getMyProfile')).data.role).toBe('coach')
+    expect((await rpc(athlete, 'getMyProfile')).data.role).toBe('athlete')
+    const sneaky = await req('auth/signup', { body: { email: 'x@test.dev', password: PASS, role: 'coach' } })
+    const c = { cookie: sneaky.headers.get('set-cookie')!.split(';')[0], id: '' }
+    expect((await rpc(c, 'getMyProfile')).data.role).toBe('athlete')
+  })
+  it('passwords are hashed; wrong password and duplicates are refused', async () => {
+    const row = await db.prepare('SELECT pass_hash FROM users WHERE email = ?').bind('coach@test.dev').first<{ pass_hash: string }>()
+    expect(row!.pass_hash).toMatch(/^pbkdf2\$/)
+    expect(row!.pass_hash).not.toContain(PASS)
+    expect((await req('auth/login', { body: { email: 'coach@test.dev', password: 'errada-123' } })).status).toBe(400)
+    expect((await req('auth/login', { body: { email: 'COACH@test.dev', password: PASS } })).status).toBe(200)
+    const dup = await req('auth/signup', { body: { email: 'coach@test.dev', password: PASS } })
+    expect(((await dup.json()) as { error: string }).error).toMatch(/already registered/)
+    expect((await req('auth/signup', { body: { email: 'short@test.dev', password: '123' } })).status).toBe(400)
+  })
+  it('brute force is throttled', async () => {
+    await signUp('victim@test.dev')
+    for (let i = 0; i < 10; i++) await req('auth/login', { body: { email: 'victim@test.dev', password: 'nope-nope' } })
+    expect((await req('auth/login', { body: { email: 'victim@test.dev', password: PASS } })).status).toBe(429)
+  })
+  it('no session → 401; forged cookie → 401; logout kills the session', async () => {
+    expect((await rpc(undefined, 'getMyProfile')).status).toBe(401)
+    expect((await rpc({ cookie: 'hs_session=' + 'a'.repeat(64), id: '' }, 'getMyProfile')).status).toBe(401)
+    const r = await req('auth/login', { body: { email: 'stranger@test.dev', password: PASS } })
+    const c = { cookie: r.headers.get('set-cookie')!.split(';')[0], id: '' }
+    expect(r.headers.get('set-cookie')).toMatch(/HttpOnly; Secure; SameSite=Lax/)
+    expect((await rpc(c, 'getMyProfile')).status).toBe(200)
+    await req('auth/logout', { c, body: {} })
+    expect((await rpc(c, 'getMyProfile')).status).toBe(401)
+  })
+  it('CSRF: POST without the custom header or from another origin is refused', async () => {
+    expect((await req('rpc/getMyProfile', { c: athlete, body: { args: [] }, headers: { 'x-hs': '' } })).status).toBe(403)
+    expect((await req('rpc/getMyProfile', { c: athlete, body: { args: [] }, headers: { origin: 'https://evil.example' } })).status).toBe(403)
+  })
+})
+
+describe('isolation', () => {
+  it('athlete reads only her data; coach reads only linked athletes', async () => {
+    expect((await rpc(athlete, 'loadAthleteData', athlete.id)).status).toBe(200)
+    expect((await rpc(stranger, 'loadAthleteData', athlete.id)).status).toBe(403)
+    expect((await rpc(athlete, 'loadAthleteData', stranger.id)).status).toBe(403)
+    expect((await rpc(coach, 'loadAthleteData', athlete.id)).status).toBe(200)
+    expect((await rpc(coach, 'loadAthleteData', stranger.id)).status).toBe(403)
+    const list = (await rpc(coach, 'listMyAthletes')).data as { athlete: { id: string } }[]
+    expect(list.map((x) => x.athlete.id)).toEqual([athlete.id])
+    expect((await rpc(athlete, 'listMyAthletes')).data).toEqual([])
+  })
+  it('a second coach (promoted) cannot see another coach’s clients', async () => {
+    other = await signUp('coach2@test.dev')
+    await db.prepare("UPDATE profiles SET role = 'coach' WHERE id = ?").bind(other.id).run()
+    expect((await rpc(other, 'loadAthleteData', athlete.id)).status).toBe(403)
+    expect((await rpc(other, 'listMyAthletes')).data).toEqual([])
+    expect((await rpc(other, 'sendMessage', athlete.id, 'coach', 'oi')).status).toBe(403)
+  })
+  it('workout data: only the athlete writes; coach reads', async () => {
+    const d = (await rpc(athlete, 'loadAthleteData', athlete.id)).data
+    const day = d.days[0], pe = d.programExercises.find((x: { day_id: string }) => x.day_id === day.id)
+    expect((await rpc(coach, 'startSession', { athleteId: athlete.id, programId: d.program.id, dayId: day.id, week: 1 })).status).toBe(403)
+    expect((await rpc(stranger, 'startSession', { athleteId: athlete.id, programId: d.program.id, dayId: day.id, week: 1 })).status).toBe(403)
+    const s = (await rpc(athlete, 'startSession', { athleteId: athlete.id, programId: d.program.id, dayId: day.id, week: 1 })).data
+    const set = { session_id: s.id, athlete_id: athlete.id, program_exercise_id: pe.id, exercise_id: pe.exercise_id, set_number: 1, weight_kg: 60, reps: 12, completed: true }
+    expect((await rpc(athlete, 'upsertSet', set)).data).toMatchObject({ weight_kg: 60, completed: true })
+    expect((await rpc(athlete, 'upsertSet', { ...set, weight_kg: 62.5 })).data).toMatchObject({ weight_kg: 62.5 })
+    expect((await rpc(stranger, 'upsertSet', { ...set, athlete_id: stranger.id })).status).toBe(403)
+    expect((await rpc(coach, 'upsertSet', set)).status).toBe(403)
+    expect((await rpc(athlete, 'upsertSet', { ...set, weight_kg: 9999 })).status).toBe(400)
+    const after = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    expect(after.sets).toHaveLength(1)
+    expect((await rpc(stranger, 'deleteSession', s.id)).status).toBe(403)
+    expect((await rpc(athlete, 'deleteSession', s.id)).status).toBe(200)
+  })
+  it('plan: coach edits; athlete can only swap/add her own; others refused', async () => {
+    const d = (await rpc(athlete, 'loadAthleteData', athlete.id)).data
+    const pe = d.programExercises.find((x: { exercise_id: string }) => x.exercise_id === 'leg-press')
+    expect((await rpc(athlete, 'updateProgramExercise', pe.id, { sets: 9 })).status).toBe(403)
+    expect((await rpc(other, 'updateProgramExercise', pe.id, { sets: 9 })).status).toBe(403)
+    expect((await rpc(coach, 'updateProgramExercise', pe.id, { sets: 4 })).data.sets).toBe(4)
+    const sw = await rpc(athlete, 'athleteSwapExercise', pe.id, 'hack-squat')
+    expect(sw.data).toMatchObject({ exercise_id: 'hack-squat', athlete_change: 'swapped', original_exercise_id: 'leg-press' })
+    expect((await rpc(athlete, 'athleteSwapExercise', pe.id, 'leg-press')).data).toMatchObject({ athlete_change: null, original_exercise_id: null })
+    expect((await rpc(athlete, 'athleteSwapExercise', pe.id, 'not-an-exercise')).status).toBe(400)
+    expect((await rpc(stranger, 'athleteSwapExercise', pe.id, 'hack-squat')).status).toBe(403)
+    const add = await rpc(athlete, 'athleteAddExercise', pe.day_id, 'monster-walk')
+    expect(add.data).toMatchObject({ athlete_change: 'added', sets: 3 })
+    await rpc(athlete, 'athleteRemoveAddedExercise', pe.id) // a coach exercise: nothing happens
+    expect((await rpc(athlete, 'loadAthleteData', athlete.id)).data.programExercises.some((x: { id: string }) => x.id === pe.id)).toBe(true)
+    await rpc(athlete, 'athleteRemoveAddedExercise', add.data.id)
+    expect((await rpc(athlete, 'loadAthleteData', athlete.id)).data.programExercises.some((x: { id: string }) => x.id === add.data.id)).toBe(false)
+  })
+})
+
+describe('chat, board, water, notes', () => {
+  it('chat between coach and client only; spoofing refused; receiver marks read', async () => {
+    expect((await rpc(athlete, 'sendMessage', athlete.id, 'athlete', 'Oi treinador!')).status).toBe(200)
+    expect((await rpc(athlete, 'sendMessage', athlete.id, 'coach', 'fake')).status).toBe(403)
+    expect((await rpc(stranger, 'sendMessage', athlete.id, 'athlete', 'x')).status).toBe(403)
+    const m = (await rpc(coach, 'sendMessage', athlete.id, 'coach', 'Bora treinar')).data
+    expect((await rpc(stranger, 'listMessages', athlete.id)).status).toBe(403)
+    await rpc(coach, 'markMessagesRead', athlete.id, 'coach', [{ id: m.id }]) // own message: unchanged
+    expect((await rpc(athlete, 'listMessages', athlete.id)).data.find((x: { id: string }) => x.id === m.id).read_at).toBeNull()
+    await rpc(athlete, 'markMessagesRead', athlete.id, 'athlete', [{ id: m.id }])
+    expect((await rpc(coach, 'listMessages', athlete.id)).data.find((x: { id: string }) => x.id === m.id).read_at).not.toBeNull()
+  })
+  it('board: coach posts; own clients read; others do not; athletes cannot post', async () => {
+    expect((await rpc(coach, 'addAnnouncement', { title: 'Feriado', body: 'Treino na quinta', pinned: true })).status).toBe(200)
+    expect((await rpc(athlete, 'listAnnouncements')).data.map((x: { title: string }) => x.title)).toContain('Feriado')
+    expect((await rpc(stranger, 'listAnnouncements')).data).toEqual([])
+    expect((await rpc(other, 'listAnnouncements')).data).toEqual([])
+    expect((await rpc(athlete, 'addAnnouncement', { title: 'hack', body: '', pinned: false })).status).toBe(403)
+  })
+  it('water: athlete upserts her day; coach reads; nobody else writes', async () => {
+    expect((await rpc(athlete, 'setWater', athlete.id, '2026-11-30', 750)).data.ml).toBe(750)
+    expect((await rpc(athlete, 'setWater', athlete.id, '2026-11-30', 1250)).data.ml).toBe(1250)
+    expect((await rpc(coach, 'loadAthleteData', athlete.id)).data.water.map((w: { ml: number }) => w.ml)).toEqual([1250])
+    expect((await rpc(coach, 'setWater', athlete.id, '2026-12-01', 100)).status).toBe(403)
+  })
+  it('notes: only the athlete’s coach writes them', async () => {
+    expect((await rpc(coach, 'addCoachNote', { athlete_id: athlete.id, coach_id: coach.id, week_number: 1, body: 'Ótimo!' })).status).toBe(200)
+    expect((await rpc(other, 'addCoachNote', { athlete_id: athlete.id, coach_id: other.id, week_number: 1, body: 'x' })).status).toBe(403)
+    expect((await rpc(athlete, 'addCoachNote', { athlete_id: athlete.id, coach_id: athlete.id, week_number: 1, body: 'x' })).status).toBe(403)
+  })
+})
+
+describe('invites and passwords', () => {
+  it('join with a code; cannot be stolen; reset invalidates old links', async () => {
+    expect((await rpc(stranger, 'joinCoach', 'nope')).data).toBe(false)
+    expect((await rpc(stranger, 'joinCoach', code)).data).toBe(true)
+    const otherCode = (await rpc(other, 'getInviteCode')).data
+    expect((await rpc(stranger, 'joinCoach', otherCode)).data).toBe(false)
+    expect((await rpc(athlete, 'getInviteCode')).status).toBe(400)
+    const fresh = (await rpc(coach, 'resetInviteCode')).data
+    expect(fresh).not.toBe(code)
+    const late = await signUp('late@test.dev', { invite: code })
+    expect((await rpc(coach, 'loadAthleteData', late.id)).status).toBe(403)
+  })
+  it('temporary password: only the client’s coach; old sessions end; client must change it', async () => {
+    expect((await rpc(other, 'coachResetPassword', athlete.id)).status).toBe(403)
+    expect((await rpc(athlete, 'coachResetPassword', stranger.id)).status).toBe(403)
+    const pw = (await rpc(coach, 'coachResetPassword', athlete.id)).data as string
+    expect((await rpc(athlete, 'getMyProfile')).status).toBe(401)
+    const r = await req('auth/login', { body: { email: 'cliente@test.dev', password: pw } })
+    expect(((await r.json()) as { user: { must_change: boolean } }).user.must_change).toBe(true)
+    const c = { cookie: r.headers.get('set-cookie')!.split(';')[0], id: athlete.id }
+    expect((await req('auth/password', { c, body: { password: 'nova-senha-789' } })).status).toBe(200)
+    athlete = c
+    const s = await (await req('auth/session', { c })).json() as { user: { must_change: boolean } }
+    expect(s.user.must_change).toBe(false)
+  })
+})
+
+describe('photos', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 3])
+  async function upload(c: Client, bytes: Uint8Array, type = 'image/jpeg') {
+    const form = new FormData()
+    form.append('file', new File([bytes], 'p.jpg', { type }))
+    const r = await req('photo', { c, raw: form })
+    return { status: r.status, path: ((await r.json()) as { data?: string }).data }
+  }
+  it('private: owner and her coach can read; nobody else; fake images refused', async () => {
+    const up = await upload(athlete, jpeg)
+    expect(up.status).toBe(200)
+    expect(up.path).toMatch(new RegExp(`^${athlete.id}/`))
+    expect((await req(`photo?path=${encodeURIComponent(up.path!)}`, { c: athlete })).status).toBe(200)
+    expect((await req(`photo?path=${encodeURIComponent(up.path!)}`, { c: coach })).status).toBe(200)
+    expect((await req(`photo?path=${encodeURIComponent(up.path!)}`, { c: other })).status).toBe(403)
+    expect((await req(`photo?path=${encodeURIComponent(up.path!)}`)).status).toBe(401)
+    expect((await req(`photo?path=${encodeURIComponent('../../etc/passwd')}`, { c: athlete })).status).toBe(400)
+    expect((await upload(athlete, new TextEncoder().encode('<script>alert(1)</script>'))).status).toBe(400)
+    expect((await upload(athlete, jpeg, 'text/html')).status).toBe(400)
+    // a measurement cannot point to someone else's photo
+    const steal = await rpc(stranger, 'addMeasurement', { athlete_id: stranger.id, measured_on: '2026-11-30', weight_kg: 60, photo_path: up.path })
+    expect(steal.status).toBe(400)
+    const ok = await rpc(athlete, 'addMeasurement', { athlete_id: athlete.id, measured_on: '2026-11-30', weight_kg: 63.1, photo_path: up.path })
+    expect(ok.status).toBe(200)
+    expect((await rpc(stranger, 'deleteMeasurement', { id: ok.data.id })).status).toBe(403)
+  })
+})
