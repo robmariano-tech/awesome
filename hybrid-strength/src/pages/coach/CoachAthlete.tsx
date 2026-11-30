@@ -28,7 +28,7 @@ export function CoachAthleteLayout() {
 function Inner() {
   const { data, loading, error, reload, base, week } = useAthleteData()
   if (loading) return <Spinner />
-  if (error || !data) return <ErrorBox message={error ?? tr('Atleta não encontrada')} onRetry={reload} />
+  if (error || !data) return <ErrorBox message={error ?? tr('Perfil não encontrado')} onRetry={reload} />
   return (
     <div>
       <div className="no-print mb-4 flex items-center gap-3">
@@ -59,18 +59,18 @@ function TempPassword({ athleteId }: { athleteId: string }) {
   if (pw) return (
     <div className="no-print card mb-4 p-4 text-sm" role="status">
       <p>{tr('Senha temporária')}: <code className="rounded bg-black/40 px-2 py-1 text-base font-semibold text-pink-brand" data-testid="temp-password">{pw}</code></p>
-      <p className="mt-1 text-mist-400">{tr('Envie para a cliente. Ao entrar, o app pede para ela criar uma senha nova.')}</p>
+      <p className="mt-1 text-mist-400">{tr('Envie esta senha. Ao entrar, o app pede para criar uma senha nova.')}</p>
       <button className="btn btn-ghost mt-2 min-h-9 px-3 text-xs" onClick={() => setPw(null)}>{tr('Fechar')}</button>
     </div>
   )
   if (stage === 'idle') return (
     <div className="no-print mb-3 flex justify-end">
-      <button className="btn btn-ghost min-h-9 px-3 text-xs" onClick={() => setStage('confirm')}><KeyRound className="h-4 w-4" /> {tr('Cliente esqueceu a senha')}</button>
+      <button className="btn btn-ghost min-h-9 px-3 text-xs" onClick={() => setStage('confirm')}><KeyRound className="h-4 w-4" /> {tr('Esqueceu a senha')}</button>
     </div>
   )
   return (
     <div className="no-print card mb-4 p-4 text-sm">
-      <p>{tr('Gerar uma senha temporária? A senha atual dela deixa de funcionar.')}</p>
+      <p>{tr('Gerar uma senha temporária? A senha atual deixa de funcionar.')}</p>
       {err && <p className="mt-2 text-red-200">{err}</p>}
       <div className="mt-3 flex gap-2">
         <button className="btn btn-primary min-h-9 px-3 text-xs" disabled={stage === 'busy'} onClick={async () => {

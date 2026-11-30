@@ -1,4 +1,4 @@
-// HYBRID STRENGTH – WOMEN · self-hosted backend (Cloudflare Worker + D1 + R2).
+// HYBRID STRENGTH · self-hosted backend (Cloudflare Worker + D1 + R2).
 //
 // Same security model as the Supabase version (supabase/migrations/*):
 //   * an athlete only reads/writes her own data;

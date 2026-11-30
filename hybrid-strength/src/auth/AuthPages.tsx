@@ -12,7 +12,7 @@ function translate(msg: string): string {
   if (m.includes('password should be') || m.includes('at least')) return 'A senha precisa ter pelo menos 8 caracteres.'
   if (m.includes('email not confirmed')) return tr('Confirme seu e-mail pelo link que enviamos antes de entrar.')
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return tr('Novos cadastros estão desativados. Fale com seu treinador.')
-  if (m.includes('ask_coach_reset')) return tr('Peça ao seu treinador uma senha temporária (no app dele: Atletas → seu nome → "Cliente esqueceu a senha").')
+  if (m.includes('ask_coach_reset')) return tr('Peça ao seu treinador uma senha temporária (no app do treinador: Atletas → seu nome → "Esqueceu a senha").')
   if (m.includes('rate limit')) return 'Muitas tentativas. Aguarde alguns minutos.'
   return msg
 }

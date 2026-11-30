@@ -12,7 +12,6 @@ export function Logo({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
         <div className={`h-display font-semibold tracking-[0.12em] ${cls}`}>
           HYBRID <span className="text-gradient">STRENGTH</span>
         </div>
-        {size !== 'sm' && <div className="mt-1 text-[10px] tracking-[0.3em] text-mist-400">WOMEN</div>}
       </div>
     </div>
   )

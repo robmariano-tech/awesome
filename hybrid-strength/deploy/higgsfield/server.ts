@@ -1,4 +1,4 @@
-// HYBRID STRENGTH – WOMEN — one Worker:
+// HYBRID STRENGTH — one Worker:
 //   /api/*                → app backend (login, data, private photos) in src/hs/hsApi.ts
 //   /robots.txt, sitemap  → TanStack server routes
 //   everything else       → the app (single-page React build in public/, shell below)

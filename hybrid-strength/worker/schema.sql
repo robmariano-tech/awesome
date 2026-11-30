@@ -1,4 +1,4 @@
--- HYBRID STRENGTH – WOMEN · D1 (SQLite) schema for the self-hosted web version.
+-- HYBRID STRENGTH · D1 (SQLite) schema for the self-hosted web version.
 -- Access control lives in worker/hsApi.ts (every query is filtered by the
 -- signed-in user); this database is never reachable from the browser.
 -- Additive only: CREATE ... IF NOT EXISTS.

@@ -43,7 +43,7 @@ export function ruleTips(d: AthleteData, week: number): Tip[] {
   const w = latestWeight(d)
 
   if (next) tips.push({ kind: 'training', title: tr('Próximo treino: {name}', { name: tr(next.name) }), text: tr('Foco em {focus}. Meta de esforço desta semana: {rir} — termine cada série sentindo que ainda faria essa quantidade de repetições com boa técnica.', { focus: tr(next.focus), rir: rirLabel(phase) }) })
-  if (ready.length) tips.push({ kind: 'training', title: tr('Pronta para subir carga'), text: tr('Você completou o topo da faixa em: {list}. Confirme o aumento sugerido na tela do treino.', { list: ready.slice(0, 4).join(', ') }) })
+  if (ready.length) tips.push({ kind: 'training', title: tr('Hora de subir a carga'), text: tr('Você completou o topo da faixa em: {list}. Confirme o aumento sugerido na tela do treino.', { list: ready.slice(0, 4).join(', ') }) })
   if (stalled.length) tips.push({ kind: 'training', title: tr('Exercícios estagnados'), text: tr('{list} não evoluíram nas últimas sessões. Tente +1 repetição antes de subir peso, desça mais devagar (3 s) e confira se está dormindo bem.', { list: stalled.slice(0, 3).join(', ') }) })
   if (w) {
     const lo = Math.round(w * 1.6), hi = Math.round(w * 2.0)
@@ -76,7 +76,7 @@ function contextText(d: AthleteData, week: number): string {
     return `${e?.name_en ?? pe.exercise_id} ${pe.sets}x${pe.reps_min}-${pe.reps_max}`
   }).join(', '))
   return [
-    `Athlete: woman, age ${d.athlete.age ?? '?'}, height ${d.athlete.height_cm ?? '?'} cm, level ${d.athlete.training_level ?? '?'}, injuries: ${d.athlete.injuries ?? 'none'}, goal: ${d.athlete.goal_type ?? d.athlete.goal ?? 'strength + body composition'}.`,
+    `Athlete: age ${d.athlete.age ?? '?'}, height ${d.athlete.height_cm ?? '?'} cm, level ${d.athlete.training_level ?? '?'}, injuries: ${d.athlete.injuries ?? 'none'}, goal: ${d.athlete.goal_type ?? d.athlete.goal ?? 'strength + body composition'}.`,
     `Program: 8-week strength block, week ${week}, phase "${phase?.label ?? ''}", target effort ${rirLabel(phase)} (reps in reserve). 3 sessions/week.`,
     `Plan: ${plan.join(' | ')}`,
     `Last sessions: ${last.length ? last.join(' | ') : 'none yet'}`,
@@ -86,10 +86,10 @@ function contextText(d: AthleteData, week: number): string {
   ].join('\n')
 }
 
-const RULES = () => `You are a friendly, evidence-based strength coach assistant inside a women's training app called HYBRID STRENGTH.
+const RULES = () => `You are a friendly, evidence-based strength coach assistant inside a strength training app called HYBRID STRENGTH.
 Answer in ${getLang() === 'en' ? 'English' : 'Brazilian Portuguese'}. Be concise, warm and practical.
-Never give medical diagnoses or extreme diets; for pain, injury or medical questions tell her to stop and talk to a health professional and her coach.
-Never change her training plan yourself — suggest and tell her to confirm with her coach.`
+Never give medical diagnoses or extreme diets; for pain, injury or medical questions tell them to stop and talk to a health professional and their coach.
+Never change their training plan yourself — suggest and tell them to confirm with their coach.`
 
 export async function isAiAvailable(): Promise<boolean> {
   return (await getSample()) != null
@@ -101,7 +101,7 @@ export async function aiTips(d: AthleteData, week: number): Promise<Tip[]> {
   if (!sample) throw Object.assign(new Error('unavailable'), { code: 'not_granted' })
   const prompt = `${RULES()}
 
-Here is her current data:
+Here is their current data:
 ${contextText(d, week)}
 
 Give 4 personalised, specific tips for this week (training technique/progression, recovery, nutrition, hydration).
@@ -117,7 +117,7 @@ export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 export async function aiAsk(d: AthleteData, week: number, history: ChatTurn[], onText: (t: string) => void, signal: AbortSignal): Promise<string> {
   const sample = await getSample()
   if (!sample) throw Object.assign(new Error('unavailable'), { code: 'not_granted' })
-  const intro: ChatTurn = { role: 'user', content: `${RULES()}\n\nHer data:\n${contextText(d, week)}\n\nThe conversation follows. Keep answers under 150 words unless she asks for detail. You can suggest exercises from a library of 200 (gym, bodyweight, functional, home).` }
+  const intro: ChatTurn = { role: 'user', content: `${RULES()}\n\nTheir data:\n${contextText(d, week)}\n\nThe conversation follows. Keep answers under 150 words unless they ask for detail. You can suggest exercises from a library of 200 (gym, bodyweight, functional, home).` }
   const { text } = await sample([intro, ...history.slice(-10)], { cache: false, signal, onText: ({ text: t }: { text: string }) => onText(t), modelTier: 'quick' })
   return text
 }

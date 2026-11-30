@@ -63,7 +63,7 @@ export function BodyPage() {
 
       {ms.length === 0 ? (
         <Empty icon={<Camera className="h-7 w-7" />} title={tr('Nenhuma medida registrada')}>
-          {readOnly ? tr('A atleta ainda não registrou medidas.') : tr('Registre peso, cintura, quadril e coxa. Sugestão: 1× por semana, pela manhã, em jejum.')}
+          {readOnly ? tr('Nenhuma medida registrada ainda.') : tr('Registre peso, cintura, quadril e coxa. Sugestão: 1× por semana, pela manhã, em jejum.')}
         </Empty>
       ) : (
         <>

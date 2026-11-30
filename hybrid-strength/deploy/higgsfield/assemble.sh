@@ -16,10 +16,10 @@ rm -f "$DEST/public/index.html" "$DEST/public/_redirects"
 python3 - "$ROOT/dist-web/index.html" "$DEST/src/hs/spa-index.html" <<'PY'
 import sys
 html = open(sys.argv[1]).read()
-old = '<meta name="description" content="Hybrid Strength – Women. Strength. Shape. Performance." />'
+old = '<meta name="description" content="Hybrid Strength. Strength. Shape. Performance." />'
 assert old in html
-html = html.replace(old, '''<meta name="description" content="Hybrid Strength – Women. Treino de força, evolução e acompanhamento com o seu treinador." />
-    <meta property="og:title" content="Hybrid Strength – Women" />
+html = html.replace(old, '''<meta name="description" content="Hybrid Strength. Treino de força, evolução e acompanhamento com o seu treinador." />
+    <meta property="og:title" content="Hybrid Strength" />
     <meta property="og:description" content="Treino de força, evolução e acompanhamento com o seu treinador." />
     <meta property="og:type" content="website" />''')
 open(sys.argv[2], 'w').write(html)

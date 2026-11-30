@@ -21,21 +21,21 @@ export function CoachHome() {
   if (!list) return <Spinner />
   return (
     <div className="animate-in">
-      <PageHeader title={tr('Painel do treinador')} subtitle={tr('Olá, {name}. Acompanhe suas atletas.', { name: profile?.full_name?.split(' ')[0] ?? '' })} />
+      <PageHeader title={tr('Painel do treinador')} subtitle={tr('Olá, {name}. Acompanhe quem você treina.', { name: profile?.full_name?.split(' ')[0] ?? '' })} />
       {IS_ARTIFACT && list.some((x) => x.pending) && (
         <div className="card-glow mb-4 p-5">
-          <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">{tr('Convide sua atleta')}</p></div>
+          <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">{tr('Convide quem você treina')}</p></div>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-mist-300">
             <li>{tr('Toque no botão')} <b className="text-white">{tr('Compartilhar')}</b> {tr('(no topo desta página do Claude).')}</li>
-            <li>{tr('Adicione o e-mail dela com a permissão')} <b className="text-white">{tr('Editor')}</b>{tr('. Não ative o link público.')}</li>
-            <li>{tr('Ela cria uma conta Claude gratuita com esse e-mail e abre este mesmo link.')}</li>
+            <li>{tr('Adicione o e-mail da pessoa com a permissão')} <b className="text-white">{tr('Editor')}</b>{tr('. Não ative o link público.')}</li>
+            <li>{tr('A pessoa cria uma conta Claude gratuita com esse e-mail e abre este mesmo link.')}</li>
           </ol>
-          <p className="mt-3 text-xs text-mist-400">{tr('Quando ela entrar pela primeira vez, o painel dela é ativado. Enquanto isso, você já pode revisar e ajustar o programa abaixo.')}</p>
+          <p className="mt-3 text-xs text-mist-400">{tr('No primeiro acesso, o painel é ativado. Enquanto isso, você já pode revisar e ajustar o programa abaixo.')}</p>
         </div>
       )}
       {!IS_ARTIFACT && <InviteCard />}
       {list.length === 0 ? (
-        <Empty icon={<UserPlus className="h-7 w-7" />} title={tr('Nenhuma atleta vinculada')}>
+        <Empty icon={<UserPlus className="h-7 w-7" />} title={tr('Ninguém vinculado ainda')}>
           {tr('Envie o seu link de convite: quem criar a conta por ele entra automaticamente na sua lista.')}
         </Empty>
       ) : (
@@ -47,7 +47,7 @@ export function CoachHome() {
               </div>
               <div className="flex-1">
                 <p className="font-semibold">{p.full_name}</p>
-                {pending && <p className="text-xs text-warn">{tr('Aguardando o primeiro acesso dela')}</p>}
+                {pending && <p className="text-xs text-warn">{tr('Aguardando o primeiro acesso')}</p>}
                 <p className="text-xs text-mist-400">
                   {[athlete.age && tr('{n} anos', { n: athlete.age }), athlete.height_cm && `${athlete.height_cm} cm`, athlete.training_level && tr(athlete.training_level)].filter(Boolean).join(' · ')}
                 </p>
@@ -80,7 +80,7 @@ function InviteCard() {
   return (
     <div className="card-glow mb-4 p-5">
       <div className="flex items-center gap-2"><Share2 className="h-5 w-5 text-pink-brand" /><p className="h-display text-lg font-semibold">{tr('Convide clientes')}</p></div>
-      <p className="mt-1 text-sm text-mist-300">{tr('Envie este link. A cliente cria o login (e-mail e senha) e já entra vinculada a você, com o programa de 8 semanas pronto.')}</p>
+      <p className="mt-1 text-sm text-mist-300">{tr('Envie este link. Quem abrir cria o login (e-mail e senha) e já entra na sua lista, com o programa de 8 semanas pronto.')}</p>
       {err && <p className="mt-2 text-sm text-red-200">{err}</p>}
       {code && (
         <>

@@ -141,7 +141,7 @@ export function BoardPanel({ canEdit }: { canEdit: boolean }) {
         </form>
       )}
       {items.length === 0 ? (
-        <Empty icon={<Megaphone className="h-7 w-7" />} title={tr('Nenhum aviso')}>{canEdit ? tr('Publique informações, regras, horários e dicas para suas atletas.') : tr('Os avisos do seu treinador aparecem aqui.')}</Empty>
+        <Empty icon={<Megaphone className="h-7 w-7" />} title={tr('Nenhum aviso')}>{canEdit ? tr('Publique informações, regras, horários e dicas para quem você treina.') : tr('Os avisos do seu treinador aparecem aqui.')}</Empty>
       ) : items.map((a) => (
         <article key={a.id} className={`card p-4 ${a.pinned ? 'border-pink-brand/40' : ''}`}>
           <div className="flex items-start gap-2">
@@ -181,7 +181,7 @@ export function AthleteMessagesPage({ athleteId }: { athleteId: string }) {
 export function CoachBoardPage() {
   return (
     <div className="animate-in">
-      <PageHeader title={tr('Mural de avisos')} subtitle={tr('Informações que todas as suas atletas veem no app')} />
+      <PageHeader title={tr('Mural de avisos')} subtitle={tr('Informações que aparecem para todos que você treina')} />
       <BoardPanel canEdit />
     </div>
   )

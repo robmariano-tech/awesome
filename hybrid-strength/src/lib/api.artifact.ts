@@ -90,7 +90,7 @@ export async function listMyAthletes(_coachId: string): Promise<{ athlete: Athle
   const p = (await readProfileDoc()) ?? DEFAULT_PROFILE
   const pending = !p.athleteUserId
   const profile = toProfile(p)
-  if (pending && !p.full_name) profile.full_name = 'Sua atleta'
+  if (pending && !p.full_name) profile.full_name = 'Atleta'
   return [{ athlete: toAthleteProfile(p), profile, pending }]
 }
 

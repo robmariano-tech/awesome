@@ -160,8 +160,8 @@ function PERow({ pe, first, last, onMove, run, saved }: {
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">
           <span className="flex-1">
             {pe.athlete_change === 'swapped'
-              ? tr('A atleta trocou {from} por este exercício.', { from: pe.original_exercise_id ? (exerciseById(pe.original_exercise_id) ? exName(exerciseById(pe.original_exercise_id)!) : '—') : '—' })
-              : tr('A atleta adicionou este exercício.')}
+              ? tr('Trocado no app: {from} → este exercício.', { from: pe.original_exercise_id ? (exerciseById(pe.original_exercise_id) ? exName(exerciseById(pe.original_exercise_id)!) : '—') : '—' })
+              : tr('Adicionado no app (fora do seu plano).')}
           </span>
           <button className="rounded-lg bg-warn/20 px-2.5 py-1.5 font-semibold" onClick={() => run(`pe-${pe.id}`, async () => {
             await acknowledgeAthleteChange(pe.id)
@@ -187,7 +187,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
         <label className="flex items-center gap-2 text-sm text-mist-300">
           <input type="checkbox" checked={f.per_side} onChange={(e) => setF({ ...f, per_side: e.target.checked })} className="h-5 w-5 accent-violet-500" /> {tr('Cada lado')}
         </label>
-        <input className="input !min-h-10 flex-1 text-sm" placeholder={tr('Observação para a atleta')} value={f.coach_notes} onChange={(e) => setF({ ...f, coach_notes: e.target.value })} aria-label={tr('Observação')} />
+        <input className="input !min-h-10 flex-1 text-sm" placeholder={tr('Observação no exercício')} value={f.coach_notes} onChange={(e) => setF({ ...f, coach_notes: e.target.value })} aria-label={tr('Observação')} />
       </div>
       <div className="mt-3 flex items-center gap-2">
         <button className="btn btn-primary min-h-10 flex-1 text-sm" disabled={!dirty} onClick={save}><Check className="h-4 w-4" /> {tr('Salvar')}</button>

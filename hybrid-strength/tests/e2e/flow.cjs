@@ -329,7 +329,7 @@ async function signup(page, u) {
     await page.getByRole('button', { name: '← Voltar para entrar' }).click()
     await cp.goto(BASE + '/coach')
     await cp.getByText(athlete.name).click()
-    await cp.getByRole('button', { name: 'Cliente esqueceu a senha' }).click()
+    await cp.getByRole('button', { name: 'Esqueceu a senha' }).click()
     await cp.getByRole('button', { name: 'Gerar senha temporária' }).click()
     const temp = (await cp.getByTestId('temp-password').textContent()).trim()
     assert.match(temp, /^[a-z0-9]{10}$/)

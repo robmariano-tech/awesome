@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
-          name: 'Hybrid Strength – Women',
+          name: 'Hybrid Strength',
           short_name: 'Hybrid Strength',
           description: 'Strength. Shape. Performance. — Treino de força e acompanhamento de evolução.',
           lang: 'pt-BR',

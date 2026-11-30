@@ -60,7 +60,7 @@ export function WeeklyReport() {
       {d.programExercises.some((p) => p.athlete_change) && (
         <Link to={`${base}/programa`} className="no-print mb-4 flex items-center gap-2 rounded-2xl border border-warn/40 bg-warn/10 p-3 text-sm text-warn">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span className="flex-1">{tr('A atleta alterou {n} exercício(s) do programa. Toque para revisar e aprovar.', { n: d.programExercises.filter((p) => p.athlete_change).length })}</span>
+          <span className="flex-1">{tr('{n} exercício(s) do programa foram alterados no app. Toque para revisar e aprovar.', { n: d.programExercises.filter((p) => p.athlete_change).length })}</span>
         </Link>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

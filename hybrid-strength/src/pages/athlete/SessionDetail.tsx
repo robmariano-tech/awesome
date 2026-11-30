@@ -64,7 +64,7 @@ export function SessionDetail() {
       </div>
 
       {session.athlete_notes && (
-        <div className="card mt-4 p-4 text-sm"><p className="text-xs text-mist-400">{tr('Observações da atleta')}</p><p className="mt-1 whitespace-pre-line">{session.athlete_notes}</p></div>
+        <div className="card mt-4 p-4 text-sm"><p className="text-xs text-mist-400">{tr('Observações do treino')}</p><p className="mt-1 whitespace-pre-line">{session.athlete_notes}</p></div>
       )}
 
       <div className="mt-5 space-y-3">

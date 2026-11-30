@@ -60,7 +60,7 @@ function CoachLibrary({ detail }: { detail?: boolean }) {
   const [id, setId] = useState<string | null | undefined>(undefined)
   useEffect(() => { if (profile) void listMyAthletes(profile.id).then((l) => setId(l[0]?.athlete.id ?? null)).catch(() => setId(null)) }, [profile])
   if (id === undefined) return <Spinner />
-  if (id === null) return <ErrorBox message={tr('Vincule uma atleta para ver a biblioteca com o programa.')} />
+  if (id === null) return <ErrorBox message={tr('Vincule alguém para ver a biblioteca com o programa.')} />
   return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
 }
 

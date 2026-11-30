@@ -31,7 +31,7 @@ export function NotesPanel({ week, compact = false }: { week?: number; compact?:
     <Section title={week != null ? tr('Notas do treinador · semana {n}', { n: week }) : tr('Notas do treinador')}>
       {isCoach && (
         <form onSubmit={submit} className="no-print card mb-3 p-3">
-          <textarea className="input min-h-24 py-3" value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Escreva um feedback para a atleta (ela verá no painel dela)…')} aria-label={tr('Nova nota')} />
+          <textarea className="input min-h-24 py-3" value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Escreva um feedback (aparece no painel da pessoa)…')} aria-label={tr('Nova nota')} />
           {err && <p className="mt-2 text-sm text-red-200">{err}</p>}
           <button className="btn btn-primary mt-2 min-h-11 w-full text-sm" disabled={busy || !body.trim()}><Send className="h-4 w-4" /> {tr('Salvar nota')}</button>
         </form>
