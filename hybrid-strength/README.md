@@ -26,7 +26,17 @@ A cliente abre um link no navegador (iPhone, Android ou computador), cria o logi
 
 ---
 
-## Publicar com link próprio (gratuito) — ~10 minutos
+## 🔗 App no ar
+
+**https://hybridstrength.higgsfield.app** — hospedado no Higgsfield (Cloudflare Worker + banco D1 + fotos privadas em R2), com login próprio: as clientes não precisam de conta Claude nem Higgsfield.
+
+- A **primeira conta criada** vira o **treinador**. Depois, em *Convide clientes*, copie o link e envie.
+- Cliente esqueceu a senha → *Atletas → nome dela → "Cliente esqueceu a senha"* gera uma senha temporária; ao entrar, ela cria uma nova.
+- Código do backend: `worker/` · build: `npm run build:web` · montagem no site Higgsfield: `deploy/higgsfield/assemble.sh`.
+
+---
+
+## Alternativa: Supabase + Vercel — ~10 minutos
 
 ### 1. Banco de dados e login — Supabase
 1. Crie uma conta em <https://supabase.com> → **New project** (região *South America (São Paulo)*).
