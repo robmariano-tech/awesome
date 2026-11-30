@@ -18,6 +18,11 @@ export interface AthleteProfile {
 }
 
 export type Tracking = 'weight' | 'bodyweight' | 'time'
+export type ExerciseCategory = 'gym' | 'bodyweight' | 'functional' | 'home'
+
+export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
+  gym: 'Academia', bodyweight: 'Peso corporal', functional: 'Funcional', home: 'Em casa',
+}
 
 export interface Exercise {
   id: string
@@ -34,6 +39,8 @@ export interface Exercise {
   equipment: string
   tracking: Tracking
   load_increment_kg: number
+  category?: ExerciseCategory
+  level?: string
 }
 
 export interface Program {

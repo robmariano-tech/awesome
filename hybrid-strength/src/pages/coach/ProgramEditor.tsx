@@ -7,7 +7,7 @@ import {
 } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import { WEEKDAYS_PT } from '../../lib/progression'
-import type { ProgramDay, ProgramExercise } from '../../lib/types'
+import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramDay, type ProgramExercise } from '../../lib/types'
 
 export function ProgramEditor() {
   const { data, setData } = useAthleteData()
@@ -98,7 +98,7 @@ function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: 
         <div className="flex gap-2">
           <select className="input" value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Adicionar exercício">
             <option value="">+ Adicionar exercício…</option>
-            {data!.exercises.map((e) => <option key={e.id} value={e.id}>{e.name_pt}</option>)}
+            <ExerciseOptions exercises={data!.exercises} />
           </select>
           <button className="btn btn-ghost px-4" disabled={!adding} onClick={() => run(`day-${day.id}`, async () => {
             const row = await addProgramExercise({
@@ -155,7 +155,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
     <div className="rounded-2xl border border-ink-700 bg-ink-950/40 p-3">
       <div className="flex items-center gap-2">
         <select className="input !min-h-11 flex-1 font-medium" value={f.exercise_id} onChange={(e) => setF({ ...f, exercise_id: e.target.value })} aria-label="Exercício">
-          {data!.exercises.map((e) => <option key={e.id} value={e.id}>{e.name_pt}</option>)}
+          <ExerciseOptions exercises={data!.exercises} />
         </select>
         <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={first} onClick={() => onMove(-1)} aria-label="Subir"><ArrowUp className="h-4 w-4" /></button>
         <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={last} onClick={() => onMove(1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></button>
@@ -185,5 +185,23 @@ function PERow({ pe, first, last, onMove, run, saved }: {
         }}><Trash2 className="h-4 w-4" /></button>
       </div>
     </div>
+  )
+}
+
+/** <option>s grouped by category, alphabetical — keeps 200 exercises easy to scan. */
+function ExerciseOptions({ exercises }: { exercises: Exercise[] }) {
+  const cats: ExerciseCategory[] = ['gym', 'bodyweight', 'functional', 'home']
+  return (
+    <>
+      {cats.map((c) => {
+        const list = exercises.filter((e) => (e.category ?? 'gym') === c).sort((a, b) => a.name_pt.localeCompare(b.name_pt, 'pt-BR'))
+        if (!list.length) return null
+        return (
+          <optgroup key={c} label={`${CATEGORY_LABEL[c]} (${list.length})`}>
+            {list.map((e) => <option key={e.id} value={e.id}>{e.name_pt}</option>)}
+          </optgroup>
+        )
+      })}
+    </>
   )
 }

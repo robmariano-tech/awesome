@@ -2,67 +2,117 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Search, Target } from
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
-import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
+import { Empty, ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
+import { MUSCLE_LABEL, MUSCLE_ORDER, muscleKey, type MuscleKey } from '../../lib/muscles'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   WEEKDAYS_PT, avgWeight, exerciseHistory, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
 } from '../../lib/progression'
-import type { ProgramExercise } from '../../lib/types'
+import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramExercise } from '../../lib/types'
+
+type LibTab = 'program' | 'library'
+type CatFilter = 'all' | ExerciseCategory
+
+const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export function ExerciseLibrary() {
   const { data, loading, error, reload, pesForDay } = useAthleteData()
   const [q, setQ] = useState('')
+  const [tab, setTab] = useState<LibTab>('program')
+  const [cat, setCat] = useState<CatFilter>('all')
+  const [muscle, setMuscle] = useState<MuscleKey | 'all'>('all')
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? 'Sem dados'} onRetry={reload} />
   const days = [...data.days].sort((a, b) => a.position - b.position)
   const inProgram = new Set(data.programExercises.map((p) => p.exercise_id))
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
   const match = (s: string) => norm(s).includes(norm(q))
+  const matchEx = (ex: Exercise) => !q || match(ex.name_pt) || match(ex.name_en) || match(ex.equipment) || ex.muscles_primary.some(match)
+  const searching = q.trim().length > 0
+  const showLibrary = tab === 'library' || searching
+
+  const counts: Record<CatFilter, number> = { all: data.exercises.length, gym: 0, bodyweight: 0, functional: 0, home: 0 }
+  for (const e of data.exercises) counts[e.category ?? 'gym']++
+  const libList = data.exercises
+    .filter((e) => cat === 'all' || (e.category ?? 'gym') === cat)
+    .filter((e) => muscle === 'all' || [...e.muscles_primary, ...e.muscles_secondary].some((m) => muscleKey(m) === muscle))
+    .filter(matchEx)
 
   return (
     <div className="animate-in">
-      <PageHeader title="Exercícios" subtitle="Técnica, músculos trabalhados e erros comuns" />
-      <div className="relative mb-2">
+      <PageHeader title="Exercícios" subtitle={`${data.exercises.length} exercícios com técnica, músculos e erros comuns`} />
+      <div className="relative mb-3">
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-mist-400" />
-        <input className="input pl-11" placeholder="Buscar exercício ou músculo" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar exercício" />
+        <input className="input pl-11" placeholder="Buscar exercício, músculo ou equipamento" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar exercício" />
       </div>
-      {days.map((d) => {
-        const list = pesForDay(d.id)
-          .map((pe) => ({ pe, ex: data.exercises.find((e) => e.id === pe.exercise_id)! }))
-          .filter(({ ex }) => ex && (!q || match(ex.name_pt) || match(ex.name_en) || ex.muscles_primary.some(match)))
+      {!searching && (
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-ink-800 p-1" role="tablist">
+          {([['program', 'Meu treino'], ['library', `Biblioteca (${data.exercises.length})`]] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`min-h-11 rounded-xl text-sm font-semibold transition ${tab === k ? 'bg-violet-brand text-white' : 'text-mist-300'}`}>{l}</button>
+          ))}
+        </div>
+      )}
+
+      {!showLibrary && days.map((d) => {
+        const list = pesForDay(d.id).map((pe) => ({ pe, ex: data.exercises.find((e) => e.id === pe.exercise_id) })).filter((x): x is { pe: ProgramExercise; ex: Exercise } => !!x.ex)
         if (!list.length) return null
         return (
           <Section key={d.id} title={`${d.name} · ${WEEKDAYS_PT[d.weekday]}`}>
             <div className="space-y-2">
               {list.map(({ pe, ex }) => (
-                <Link key={pe.id} to={`/exercicios/${ex.slug}`} className="card flex items-center gap-3 p-3 transition hover:border-violet-brand/50">
-                  <ExerciseImage exercise={ex} compact />
-                  <div className="min-w-0 flex-1">
-                    <p className="leading-tight font-semibold">{ex.name_pt}</p>
-                    <p className="mt-0.5 truncate text-xs text-mist-400">{ex.muscles_primary.join(' · ')}</p>
-                    <p className="mt-1 text-xs text-mist-300">{pe.sets} × {repsLabel(pe, ex.tracking)}</p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-mist-400" />
-                </Link>
+                <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking)}`} />
               ))}
             </div>
           </Section>
         )
       })}
-      {data.exercises.filter((e) => !inProgram.has(e.id) && (!q || match(e.name_pt))).length > 0 && (
-        <Section title="Outros exercícios da biblioteca">
-          <div className="space-y-2">
-            {data.exercises.filter((e) => !inProgram.has(e.id) && (!q || match(e.name_pt))).map((ex) => (
-              <Link key={ex.id} to={`/exercicios/${ex.slug}`} className="card flex items-center gap-3 p-3">
-                <ExerciseImage exercise={ex} compact />
-                <p className="flex-1 font-semibold">{ex.name_pt}</p>
-                <ChevronRight className="h-4 w-4 text-mist-400" />
-              </Link>
+
+      {showLibrary && (
+        <>
+          <div className="-mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+            {(['all', 'gym', 'bodyweight', 'functional', 'home'] as CatFilter[]).map((c) => (
+              <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
+                className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap ${cat === c ? 'bg-pink-brand text-ink-950' : 'bg-ink-800 text-mist-300'}`}>
+                {c === 'all' ? 'Todos' : CATEGORY_LABEL[c]} <span className="opacity-70">{counts[c]}</span>
+              </button>
             ))}
           </div>
-        </Section>
+          <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+            {(['all', ...MUSCLE_ORDER] as (MuscleKey | 'all')[]).map((m) => (
+              <button key={m} onClick={() => setMuscle(m)} aria-pressed={muscle === m}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs whitespace-nowrap ${muscle === m ? 'border-violet-brand bg-violet-brand/20 text-white' : 'border-ink-600 text-mist-400'}`}>
+                {m === 'all' ? 'Todos os músculos' : MUSCLE_LABEL[m]}
+              </button>
+            ))}
+          </div>
+          <p className="mb-2 text-xs text-mist-400">{libList.length} exercício(s)</p>
+          {libList.length === 0 ? (
+            <Empty title="Nenhum exercício encontrado">Tente outro filtro ou outra palavra.</Empty>
+          ) : (
+            <div className="space-y-2">
+              {libList.map((ex) => (
+                <ExerciseRow key={ex.id} ex={ex} sub={`${CATEGORY_LABEL[ex.category ?? 'gym']} · ${ex.equipment}${ex.level ? ` · ${ex.level}` : ''}`} badge={inProgram.has(ex.id) ? 'No seu treino' : undefined} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
+  )
+}
+
+function ExerciseRow({ ex, sub, badge }: { ex: Exercise; sub: string; badge?: string }) {
+  return (
+    <Link to={`/exercicios/${ex.slug}`} className="card flex items-center gap-3 p-3 transition hover:border-violet-brand/50">
+      <ExerciseImage exercise={ex} compact />
+      <div className="min-w-0 flex-1">
+        <p className="leading-tight font-semibold">{ex.name_pt}</p>
+        <p className="mt-0.5 truncate text-xs text-mist-400">{ex.muscles_primary.join(' · ')}</p>
+        <p className="mt-1 truncate text-xs text-mist-300">{sub}</p>
+        {badge && <span className="mt-1 inline-block rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">{badge}</span>}
+      </div>
+      <ChevronRight className="h-4 w-4 shrink-0 text-mist-400" />
+    </Link>
   )
 }
 
@@ -79,7 +129,7 @@ export function ExerciseDetail() {
 
   return (
     <div className="animate-in">
-      <PageHeader back title={ex.name_pt} subtitle={`${ex.name_en} · ${ex.equipment}`} />
+      <PageHeader back title={ex.name_pt} subtitle={[CATEGORY_LABEL[ex.category ?? 'gym'], ex.equipment, ex.level].filter(Boolean).join(' · ')} />
       <ExerciseImage exercise={ex} />
       {ex.images.length > 1 && <p className="mt-2 text-center text-xs text-mist-400">Toque na imagem para alternar entre posição inicial e final.</p>}
 

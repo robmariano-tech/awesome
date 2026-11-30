@@ -116,8 +116,8 @@ async function signup(page, u) {
   assert.equal(await page.getByLabel('Carga série 1').inputValue(), '40')
   log('planned load prefilled (40 kg)')
   await page.screenshot({ path: `${OUT}/06-tracker-anterior.png`, fullPage: true })
-  page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: /Descartar treino/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click()
   await page.getByText('Meu programa').waitFor()
   log('discard workout')
 
@@ -136,7 +136,7 @@ async function signup(page, u) {
   log('exercise pages')
 
   // 7. Body measurements
-  await page.getByRole('link', { name: 'Corpo' }).click()
+  await page.getByRole('link', { name: 'Corpo', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.getByLabel('Data').fill('2026-10-30')
   await page.getByLabel('Peso (kg)').fill('64,2'); await page.getByLabel('Cintura (cm)').fill('78')

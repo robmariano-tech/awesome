@@ -3,7 +3,7 @@
 
 type Use = (name: string) => Promise<any>
 
-function use(name: string): Promise<any> {
+function claudeUse(name: string): Promise<any> {
   const c = (window as unknown as { claude?: { use?: Use } }).claude
   if (!c?.use) {
     // runtime not injected yet: wait a little for it
@@ -41,9 +41,9 @@ let dbP: Promise<DB | null> | null = null
 let userP: Promise<any> | null = null
 let assetsP: Promise<any> | null = null
 
-export const getDb = () => (dbP ??= use('db'))
-export const getUser = () => (userP ??= use('user'))
-export const getAssets = () => (assetsP ??= use('assets'))
+export const getDb = () => (dbP ??= claudeUse('db'))
+export const getUser = () => (userP ??= claudeUse('user'))
+export const getAssets = () => (assetsP ??= claudeUse('assets'))
 
 export async function db(): Promise<DB> {
   const d = await getDb()
