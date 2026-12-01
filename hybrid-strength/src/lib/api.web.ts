@@ -163,3 +163,10 @@ export async function setGeneralLink(enabled: boolean): Promise<boolean> { retur
 export async function setClientFrozen(athleteId: string, frozen: boolean): Promise<string | null> { return call('setClientFrozen', athleteId, frozen) }
 /** Permanently deletes the client's account and all their data. */
 export async function deleteClient(athleteId: string): Promise<void> { await call('deleteClient', athleteId) }
+
+// menstrual cycle (opt-in)
+export const canUseCycle = true
+export async function getCycle(athleteId: string): Promise<import('./cycle').CycleData | null> { return call('getCycle', athleteId) }
+export async function saveCycleSettings(s: Omit<import('./cycle').CycleSettings, 'updated_at'>): Promise<void> { await call('saveCycleSettings', s) }
+export async function logPeriod(start: string, end?: string | null): Promise<import('./cycle').CyclePeriod> { return call('logPeriod', start, end ?? null) }
+export async function deletePeriod(id: string): Promise<void> { await call('deletePeriod', id) }

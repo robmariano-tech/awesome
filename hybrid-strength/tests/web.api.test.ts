@@ -481,3 +481,30 @@ describe('session intensity', () => {
     expect((await rpc(coach, 'loadAthleteData', n.id)).data.sessions[0].intensity).toBe('hard')
   })
 })
+
+describe('menstrual cycle (API)', () => {
+  it('client opts in and logs; coach sees it only when shared; others never', async () => {
+    const g = (await rpc(coach, 'getGeneralLink')).data
+    const n = await signUp('ciclo@test.dev', { invite: g.code })
+    expect((await rpc(n, 'getCycle', n.id)).data).toBeNull()
+    expect((await rpc(n, 'saveCycleSettings', { tracking: true, cycle_length: 29, period_length: 5, contraception: 'none', share: true })).status).toBe(200)
+    expect((await rpc(n, 'logPeriod', '2026-11-05')).data.start_date).toBe('2026-11-05')
+    expect((await rpc(n, 'logPeriod', '2099-01-01')).status).toBe(400)
+    expect((await rpc(n, 'saveCycleSettings', { tracking: true, cycle_length: 90 })).status).toBe(400)
+    const own = (await rpc(n, 'getCycle', n.id)).data
+    expect(own.settings).toMatchObject({ tracking: true, cycle_length: 29, share: true })
+    expect(own.periods).toHaveLength(1)
+    expect((await rpc(coach, 'getCycle', n.id)).data.periods).toHaveLength(1)
+    expect((await rpc(other, 'getCycle', n.id)).status).toBe(403)
+    expect((await rpc(athlete, 'getCycle', n.id)).status).toBe(403)
+    expect((await rpc(coach, 'logPeriod', '2026-11-01')).status).toBe(403)
+    // not shared → coach sees nothing
+    await rpc(n, 'saveCycleSettings', { ...own.settings, share: false })
+    expect((await rpc(coach, 'getCycle', n.id)).data).toBeNull()
+    // delete only own entries
+    await rpc(athlete, 'deletePeriod', own.periods[0].id)
+    expect((await rpc(n, 'getCycle', n.id)).data.periods).toHaveLength(1)
+    await rpc(n, 'deletePeriod', own.periods[0].id)
+    expect((await rpc(n, 'getCycle', n.id)).data.periods).toHaveLength(0)
+  })
+})

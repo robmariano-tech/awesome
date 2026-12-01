@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui'
 import { SupportForm } from '../../components/SupportForm'
 import { aiAsk, aiTips, isAiAvailable, ruleTips, type ChatTurn, type Tip } from '../../lib/aiCoach'
-import { setWater } from '../../lib/api'
+import { canUseCycle, setWater } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import { locale, tr } from '../../lib/i18n'
 import { toISODate } from '../../lib/progression'
@@ -124,6 +124,12 @@ export function AiCoachPage() {
       <Section title={tr('Hidratação')}>
         <HydrationCard />
       </Section>
+
+      {canUseCycle && (
+        <Section title={tr('Ciclo menstrual')}>
+          <Link to="/ciclo" className="card flex items-center gap-3 p-4 text-sm"><span className="text-xl" aria-hidden>🌙</span><span className="flex-1">{tr('Veja como cada fase do ciclo influencia força, energia e recuperação — e como adaptar seu treino (opcional).')}</span></Link>
+        </Section>
+      )}
 
       <Section title={aiList ? tr('Dicas da IA para você') : tr('Dicas para esta semana')} action={ai ? (
         <button onClick={genTips} disabled={tipBusy} className="btn btn-ghost min-h-9 px-3 text-xs">

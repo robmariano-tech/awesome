@@ -528,3 +528,11 @@ export async function getGeneralLink(): Promise<{ enabled: boolean; code: string
 export async function setGeneralLink(_enabled: boolean): Promise<boolean> { throw new Error('Indisponível nesta versão') }
 export async function setClientFrozen(_athleteId: string, _frozen: boolean): Promise<string | null> { throw new Error('Indisponível nesta versão') }
 export async function deleteClient(_athleteId: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+
+// ----------------------------- menstrual cycle -----------------------------
+// Only the self-hosted web version stores cycle data.
+export const canUseCycle = false
+export async function getCycle(_athleteId: string): Promise<import('./cycle').CycleData | null> { return null }
+export async function saveCycleSettings(_s: Omit<import('./cycle').CycleSettings, 'updated_at'>): Promise<void> { throw new Error('Indisponível nesta versão') }
+export async function logPeriod(_start: string, _end?: string | null): Promise<import('./cycle').CyclePeriod> { throw new Error('Indisponível nesta versão') }
+export async function deletePeriod(_id: string): Promise<void> { throw new Error('Indisponível nesta versão') }

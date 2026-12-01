@@ -578,6 +578,28 @@ async function signup(page, u) {
     await cp.getByText('foram alterados no app', { exact: false }).waitFor()
     log(`support form: knee pain → 3 suggestions → swapped to "${firstName}" → coach got the report + approval banner`)
 
+    // menstrual cycle (opt-in): enable, log a period 21 days ago → luteal phase; guide; home card; coach view
+    await page.goto(`${BASE}/perfil`)
+    await page.getByTestId('cycle-link').click()
+    await page.getByRole('button', { name: 'Ativar acompanhamento do ciclo' }).click()
+    const d21 = new Date(Date.now() - 21 * 86400000)
+    const iso = `${d21.getFullYear()}-${String(d21.getMonth() + 1).padStart(2, '0')}-${String(d21.getDate()).padStart(2, '0')}`
+    await page.getByLabel('Primeiro dia da menstruação').fill(iso)
+    await page.getByRole('button', { name: 'Registrar data' }).click()
+    await page.getByTestId('cycle-status').getByText('Fase lútea').waitFor()
+    await page.getByTestId('cycle-status').getByText('Dia 22 de ~28 do ciclo', { exact: false }).waitFor()
+    await page.getByTestId('phase-luteal').getByText('Como adaptar').waitFor()
+    await page.getByTestId('phase-menstrual').getByRole('button').click()
+    await page.getByTestId('phase-menstrual').getByText('cólica', { exact: false }).first().waitFor()
+    await page.screenshot({ path: `${OUT}/25-ciclo.png`, fullPage: true })
+    await page.goto(BASE)
+    await page.getByTestId('cycle-home').getByText('Fase lútea').waitFor()
+    await cp.goto(BASE + '/coach')
+    await cp.getByText(athlete.name).click()
+    await cp.getByTestId('cycle-coach').getByText('Fase lútea', { exact: false }).waitFor()
+    await cp.getByTestId('cycle-coach').getByText('percepção de esforço maior', { exact: false }).waitFor()
+    log('menstrual cycle: opt-in, period logged → luteal phase (day 22), phase guide, home card, coach card')
+
     // personal single-use invite → sign-up → link refused the second time
     await cp.goto(BASE + '/coach')
     await cp.getByLabel('Nome da pessoa').fill('Ana Convite')

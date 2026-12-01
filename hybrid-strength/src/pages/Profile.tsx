@@ -2,9 +2,9 @@ import { Languages, LogOut, Smartphone } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader, Section } from '../components/ui'
-import { canUseIntake, getAthleteProfile, updateAthleteProfile, updateFullName } from '../lib/api'
+import { canUseCycle, canUseIntake, getAthleteProfile, updateAthleteProfile, updateFullName } from '../lib/api'
 import { Link } from 'react-router-dom'
-import { ClipboardList } from 'lucide-react'
+import { CalendarHeart, ClipboardList } from 'lucide-react'
 import { IS_ARTIFACT } from '../lib/storage'
 import type { AthleteProfile, GoalType } from '../lib/types'
 import { getLang, setLang, tr, type Lang } from '../lib/i18n'
@@ -87,6 +87,9 @@ export function ProfilePage() {
         )}
         {ap && canUseIntake && (
           <Link to="/questionario" className="btn btn-ghost w-full text-sm"><ClipboardList className="h-4 w-4" /> {tr('Questionário inicial (saúde e objetivos)')}</Link>
+        )}
+        {ap && canUseCycle && (
+          <Link to="/ciclo" className="btn btn-ghost w-full text-sm" data-testid="cycle-link"><CalendarHeart className="h-4 w-4" /> {tr('Ciclo menstrual (opcional)')}</Link>
         )}
         {msg && <p className="text-sm text-ok">{msg}</p>}
         {err && <p className="text-sm text-red-200">{err}</p>}

@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarCheck2, CheckCircle2, ClipboardList, Flame, MessageSquareQuote, Scale, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { canUseIntake, getIntake } from '../../lib/api'
+import { CycleHomeCard } from '../../components/CycleCards'
 import { exName } from '../../lib/exerciseText'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
@@ -116,6 +117,7 @@ export function Dashboard() {
       </div>
 
       <IntakeReminder athleteId={data.athleteId} />
+      <CycleHomeCard athleteId={data.athleteId} />
       <WeeklyCheckIn last={data.measurements.length ? [...data.measurements].sort((x, y) => x.measured_on.localeCompare(y.measured_on)).at(-1)!.measured_on : null} />
 
       {lastNote && (

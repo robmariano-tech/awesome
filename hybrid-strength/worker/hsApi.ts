@@ -649,6 +649,47 @@ const rpc: Record<string, Handler> = {
     return pw
   },
 
+  // ---------------------------------------------------------------- menstrual cycle (opt-in)
+  /** Client: own cycle. Coach: only when the client tracks it and chose to share it. */
+  async getCycle(db, me, [a]) {
+    const athleteId = id(a)
+    const st = await first(db, 'SELECT tracking, cycle_length, period_length, contraception, share, updated_at FROM cycle_settings WHERE athlete_id = ?', athleteId)
+    if (athleteId !== me.id) {
+      if (!(await isCoachOf(db, me, athleteId))) throw forbidden()
+      if (!st || !st.tracking || !st.share) return null
+    }
+    if (!st) return null
+    const periods = await all(db, 'SELECT id, start_date, end_date FROM cycle_periods WHERE athlete_id = ? ORDER BY start_date DESC LIMIT 24', athleteId)
+    return { settings: { ...st, tracking: Boolean(st.tracking), share: Boolean(st.share) }, periods }
+  },
+  async saveCycleSettings(db, me, [p]) {
+    if (me.role !== 'athlete') throw forbidden()
+    const o = obj(p)
+    const row = {
+      tracking: bool(o.tracking), cycle_length: int(o.cycle_length ?? 28, 21, 45), period_length: int(o.period_length ?? 5, 2, 10),
+      contraception: oneOf(o.contraception, ['none', 'pill', 'hormonal_iud', 'copper_iud', 'implant', 'other'] as const, true), share: bool(o.share ?? true),
+    }
+    await run(db, `INSERT INTO cycle_settings (athlete_id, tracking, cycle_length, period_length, contraception, share, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (athlete_id) DO UPDATE SET tracking = excluded.tracking, cycle_length = excluded.cycle_length, period_length = excluded.period_length,
+      contraception = excluded.contraception, share = excluded.share, updated_at = excluded.updated_at`,
+      me.id, row.tracking, row.cycle_length, row.period_length, row.contraception, row.share, now())
+    return null
+  },
+  async logPeriod(db, me, [start, end]) {
+    if (me.role !== 'athlete') throw forbidden()
+    const sd = date(start)
+    if (sd > now().slice(0, 10)) throw bad('A data não pode ser no futuro')
+    const ed = end == null || end === '' ? null : date(end)
+    if (ed && ed < sd) throw bad('Data final antes do início')
+    const r = await first(db, `INSERT INTO cycle_periods (id, athlete_id, start_date, end_date, created_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (athlete_id, start_date) DO UPDATE SET end_date = excluded.end_date RETURNING id, start_date, end_date`, uuid(), me.id, sd, ed, now())
+    return r
+  },
+  async deletePeriod(db, me, [pid]) {
+    await run(db, 'DELETE FROM cycle_periods WHERE id = ? AND athlete_id = ?', id(pid), me.id)
+    return null
+  },
+
   // ---------------------------------------------------------------- initial questionnaire
   async getIntake(db, me, [a]) {
     const athleteId = await mustView(db, me, a)

@@ -1,4 +1,6 @@
 import { AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, Circle, Printer } from 'lucide-react'
+import { useCycle } from '../../components/CycleCards'
+import { phaseLabel, phaseOn } from '../../lib/cycle'
 import { intensityOf } from '../../lib/intensity'
 import { exName } from '../../lib/exerciseText'
 import { useState } from 'react'
@@ -19,6 +21,7 @@ export function WeeklyReport() {
   const { data, week: currentWeek, pesForDay, exerciseById, base } = useAthleteData()
   const [week, setWeek] = useState(currentWeek)
   const d = data!
+  const cycle = useCycle(d.athleteId)
   const days = [...d.days].sort((a, b) => a.position - b.position)
   const ws = weekStatus(week, days, d.sessions)
   const phase = phaseForWeek(week, d.phases)
@@ -82,6 +85,7 @@ export function WeeklyReport() {
                   <p className="font-medium">{tr(day.name)} <span className="text-xs text-mist-400">({weekdayName(day.weekday)})</span></p>
                   <p className="text-xs text-mist-400">{s ? tr('Feito em {date}', { date: fmtDate(s.completed_at!, { weekday: 'short', day: '2-digit', month: 'short' }) }) : tr('Não realizado')}</p>
                   {intensityOf(s?.intensity) && <p className="mt-1 text-xs" data-testid="session-intensity">{intensityOf(s!.intensity)!.emoji} {tr(intensityOf(s!.intensity)!.label)}</p>}
+                  {s && phaseOn(cycle ?? null, s.completed_at ?? s.started_at) && <p className="mt-0.5 text-xs text-mist-400" data-testid="session-phase">{phaseLabel(phaseOn(cycle ?? null, s.completed_at ?? s.started_at)!)}</p>}
                   {s?.athlete_notes && <p className="mt-1 text-xs text-mist-300">“{s.athlete_notes}”</p>}
                 </div>
               </div>

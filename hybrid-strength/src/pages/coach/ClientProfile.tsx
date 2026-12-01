@@ -12,6 +12,7 @@ import { completedSessions, fmtNum, rirLabel, weekStatus } from '../../lib/progr
 import type { AthleteProfile, BodyMeasurement } from '../../lib/types'
 import { GOALS } from '../Profile'
 import { IntakeSummary } from '../../components/IntakeSummary'
+import { CycleCoachCard } from '../../components/CycleCards'
 
 const CIRC: [keyof BodyMeasurement, string][] = [['waist_cm', 'Cintura'], ['hip_cm', 'Quadril'], ['thigh_cm', 'Coxa'], ['chest_cm', 'Peito'], ['arm_cm', 'Braço']]
 
@@ -76,6 +77,8 @@ export function ClientProfile() {
           ) : <p className="text-sm text-mist-400">{tr('Ainda não registrou peso nem medidas.')}</p>}
         </Box>
       </div>
+
+      <CycleCoachCard athleteId={d.athleteId} />
 
       <IntakeSummary />
 

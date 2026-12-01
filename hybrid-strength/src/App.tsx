@@ -28,6 +28,7 @@ import { ClientProfile } from './pages/coach/ClientProfile'
 import { ProfilePage } from './pages/Profile'
 import { AiCoachPage } from './pages/athlete/AiCoach'
 import { IntakePage } from './pages/athlete/Intake'
+import { CyclePage } from './pages/athlete/Cycle'
 import { canUseIntake, getIntake } from './lib/api'
 import { useNavigate } from 'react-router-dom'
 import { AthleteMessagesPage, ChatPanel, CoachBoardPage } from './pages/Messages'
@@ -76,6 +77,7 @@ function AthleteApp({ athleteId }: { athleteId: string }) {
           <Route path="mensagens" element={<AthleteMessagesPage athleteId={athleteId} />} />
           <Route path="perfil" element={<ProfilePage />} />
           <Route path="questionario" element={<IntakeRoute athleteId={athleteId} />} />
+          <Route path="ciclo" element={<CyclePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
