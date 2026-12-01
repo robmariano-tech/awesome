@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, ChevronRight, Clock, Info, Play, Plus, Repeat } from 'lucide-react'
+import { intensityOf } from '../../lib/intensity'
 import { ExercisePicker } from '../../components/ExercisePicker'
 import type { ProgramExercise } from '../../lib/types'
 import { TrainingTabs } from '../../components/Layout'
@@ -103,7 +104,7 @@ export function SessionHistory({ title = tr('Histórico de treinos') }: { title?
                   <p className="text-[11px] text-mist-400 uppercase">{fmtDate(s.completed_at ?? s.started_at, { month: 'short' })}</p>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{day?.name ?? tr('Treino')}</p>
+                  <p className="font-medium">{day?.name ?? tr('Treino')}{intensityOf(s.intensity) && <span className="ml-2 text-sm" title={tr(intensityOf(s.intensity)!.label)}>{intensityOf(s.intensity)!.emoji}</span>}</p>
                   <p className="text-xs text-mist-400">{tr('Semana')} {s.week_number} · {ss.length} {tr('séries ·')} {Math.round(volume(ss)).toLocaleString(locale())} {tr('kg de volume')}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-mist-400" />

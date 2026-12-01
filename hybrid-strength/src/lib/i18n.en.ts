@@ -843,4 +843,11 @@ export const EN: Record<string, string> = {
   'Iniciante (< 6 meses)': 'Beginner (< 6 months)',
   'Intermediário (6 meses a 2 anos)': 'Intermediate (6 months to 2 years)',
   'Avançado (> 2 anos)': 'Advanced (> 2 years)',
+  'Qual foi a intensidade do treino hoje?': 'How intense was today\'s workout?',
+  'Muito intenso': 'Very intense',
+  'Moderado': 'Moderate',
+  'Muito fraco': 'Too easy',
+  'Voltar ao treino': 'Back to workout',
+  'Pular': 'Skip',
+  'Intensidade percebida': 'Perceived intensity',
 }

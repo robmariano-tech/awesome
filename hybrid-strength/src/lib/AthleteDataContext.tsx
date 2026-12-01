@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { loadAthleteData } from './api'
+import { onSynced } from './syncQueue'
 import { currentWeek, phaseForWeek } from './progression'
 import type { AthleteData, Exercise, ProgramExercise, ProgramPhase } from './types'
 
@@ -38,6 +39,22 @@ export function AthleteDataProvider({ athleteId, readOnly = false, base = '', in
   }, [athleteId, initialData])
 
   useEffect(() => { if (initialData) return; setLoading(true); void reload() }, [reload, initialData])
+
+  // keep in-memory workout data in step with what the server confirmed, so leaving the workout
+  // screen and coming back shows every saved set (without reloading the app)
+  useEffect(() => onSynced((ev) => {
+    setDataState((d) => {
+      if (!d || ev.row.athlete_id !== d.athleteId) return d
+      if (ev.kind === 'set') {
+        const r = ev.row
+        const i = d.sets.findIndex((s) => s.session_id === r.session_id && s.program_exercise_id === r.program_exercise_id && s.set_number === r.set_number)
+        return { ...d, sets: i >= 0 ? d.sets.map((s, j) => (j === i ? r : s)) : [...d.sets, r] }
+      }
+      const f = ev.row
+      const i = d.feedback.findIndex((x) => x.session_id === f.session_id && x.program_exercise_id === f.program_exercise_id)
+      return { ...d, feedback: i >= 0 ? d.feedback.map((x, j) => (j === i ? f : x)) : [...d.feedback, f] }
+    })
+  }), [])
 
   const setData = useCallback((fn: (d: AthleteData) => AthleteData) => {
     setDataState((d) => (d ? fn(d) : d))

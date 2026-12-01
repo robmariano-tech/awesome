@@ -13,6 +13,7 @@ import {
   avgWeight, feedbackFor, fmtKg, formatRest, previousPerformance, recommend, repsLabel, rirLabel,
 } from '../../lib/progression'
 import { confirmDialog } from '../../components/ConfirmDialog'
+import { INTENSITY, type Intensity } from '../../lib/intensity'
 import { dropSession, enqueue, fbKey, flush, hasPending, pendingForSession, setKey, subscribeSync, type SyncState } from '../../lib/syncQueue'
 import type { Exercise, ProgramExercise, SetRecord } from '../../lib/types'
 import { locale, tr } from '../../lib/i18n'
@@ -119,12 +120,15 @@ function Tracker({ sessionId }: { sessionId: string }) {
   const totalSets = pes.reduce((a, p) => a + p.sets, 0)
   const doneSets = Object.entries(cells).filter(([k, c]) => c.completed && pes.some((p) => k.startsWith(p.id + ':'))).length
 
-  async function finish() {
+  const [askIntensity, setAskIntensity] = useState(false)
+
+  async function finish(intensity: Intensity | null) {
+    setAskIntensity(false)
     setFinishing(true); setErr(null)
     try {
       await flush()
       if (hasPending()) throw new Error(tr('Não foi possível sincronizar todas as séries. Verifique a conexão e tente novamente — nada foi perdido.'))
-      const s = await updateSession(sessionId, { status: 'completed', completed_at: new Date().toISOString(), athlete_notes: notes })
+      const s = await updateSession(sessionId, { status: 'completed', completed_at: new Date().toISOString(), athlete_notes: notes, ...(intensity ? { intensity } : {}) })
       timer.stop()
       setData((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === s.id ? s : x)) }))
       await reload()
@@ -234,12 +238,31 @@ function Tracker({ sessionId }: { sessionId: string }) {
       {err && <div className="mt-4"><ErrorBox message={err} /></div>}
 
       <div className="mt-5 space-y-3">
-        <button className="btn btn-primary w-full text-base" onClick={finish} disabled={finishing}>
+        <button className="btn btn-primary w-full text-base" onClick={() => setAskIntensity(true)} disabled={finishing}>
           {finishing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}
           {tr('Finalizar treino')} {doneSets < totalSets && `(${doneSets}/${totalSets})`}
         </button>
         <button className="btn btn-danger w-full" onClick={discard}><Trash2 className="h-4 w-4" /> {tr('Descartar treino')}</button>
       </div>
+
+      {askIntensity && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="intensity-title">
+          <div className="card w-full max-w-sm p-5 animate-in" data-testid="intensity-dialog">
+            <p id="intensity-title" className="h-display text-center text-lg font-semibold">{tr('Qual foi a intensidade do treino hoje?')}</p>
+            <div className="mt-4 grid gap-2">
+              {INTENSITY.map((x) => (
+                <button key={x.key} className="flex min-h-14 items-center gap-3 rounded-2xl border border-ink-600 bg-ink-800 px-4 text-left text-base font-semibold hover:border-pink-brand" onClick={() => void finish(x.key)}>
+                  <span className="text-2xl" aria-hidden>{x.emoji}</span>{tr(x.label)}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex justify-between text-sm">
+              <button className="text-mist-400 underline" onClick={() => setAskIntensity(false)}>{tr('Voltar ao treino')}</button>
+              <button className="text-mist-400 underline" onClick={() => void finish(null)}>{tr('Pular')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

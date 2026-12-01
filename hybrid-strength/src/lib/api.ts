@@ -103,7 +103,7 @@ export async function upsertFeedback(r: Omit<ExerciseFeedback, 'id'>): Promise<E
     .upsert(r, { onConflict: 'session_id,program_exercise_id' }).select().single()) as ExerciseFeedback
 }
 
-export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes'>>): Promise<WorkoutSession> {
+export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes' | 'intensity'>>): Promise<WorkoutSession> {
   return check(await supabase.from('workout_sessions').update(patch).eq('id', id).select().single()) as WorkoutSession
 }
 

@@ -32,7 +32,7 @@ export async function loadAthleteData(athleteId: string): Promise<AthleteData> {
 export async function startSession(p: { athleteId: string; programId: string; dayId: string; week: number }): Promise<WorkoutSession> { return call('startSession', p) }
 export async function upsertSet(r: Omit<SetRecord, 'id'> & { id?: string }): Promise<SetRecord> { return call('upsertSet', r) }
 export async function upsertFeedback(r: Omit<ExerciseFeedback, 'id'>): Promise<ExerciseFeedback> { return call('upsertFeedback', r) }
-export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes'>>): Promise<WorkoutSession> { return call('updateSession', id, patch) }
+export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes' | 'intensity'>>): Promise<WorkoutSession> { return call('updateSession', id, patch) }
 export async function deleteSession(id: string): Promise<void> { await call('deleteSession', id) }
 export async function acceptLoad(programExerciseId: string, kg: number): Promise<void> { await call('acceptLoad', programExerciseId, kg) }
 

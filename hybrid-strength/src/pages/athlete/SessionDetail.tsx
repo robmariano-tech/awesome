@@ -1,4 +1,5 @@
 import { Check, Pencil, PartyPopper, TrendingUp } from 'lucide-react'
+import { intensityOf } from '../../lib/intensity'
 import { exName } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -66,6 +67,12 @@ export function SessionDetail() {
         <Stat label={tr('Duração')} value={mins != null ? `${mins} min` : '—'} />
       </div>
 
+      {intensityOf(session.intensity) && (
+        <div className="card mt-4 flex items-center gap-3 p-4 text-sm" data-testid="session-intensity">
+          <span className="text-2xl" aria-hidden>{intensityOf(session.intensity)!.emoji}</span>
+          <div><p className="text-xs text-mist-400">{tr('Intensidade percebida')}</p><p className="font-semibold">{tr(intensityOf(session.intensity)!.label)}</p></div>
+        </div>
+      )}
       {session.athlete_notes && (
         <div className="card mt-4 p-4 text-sm"><p className="text-xs text-mist-400">{tr('Observações do treino')}</p><p className="mt-1 whitespace-pre-line">{session.athlete_notes}</p></div>
       )}

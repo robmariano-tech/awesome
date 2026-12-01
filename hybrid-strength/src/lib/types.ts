@@ -117,6 +117,8 @@ export interface WorkoutSession {
   started_at: string
   completed_at: string | null
   athlete_notes: string
+  /** Perceived intensity of the whole session (asked when finishing) */
+  intensity?: 'hard' | 'moderate' | 'easy' | null
 }
 
 export interface SetRecord {

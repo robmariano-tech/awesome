@@ -1403,3 +1403,7 @@ end; $$;
 alter table public.body_measurements add column if not exists chest_cm numeric(5,1) check (chest_cm between 50 and 250);
 alter table public.body_measurements add column if not exists arm_cm numeric(4,1) check (arm_cm between 15 and 80);
 
+-- ===== 20261202000000_session_intensity.sql =====
+-- Session perceived intensity (asked when the workout is finished).
+alter table public.workout_sessions add column if not exists intensity text check (intensity in ('hard', 'moderate', 'easy'));
+

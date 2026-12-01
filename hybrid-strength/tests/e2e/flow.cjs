@@ -116,6 +116,24 @@ async function signup(page, u) {
   await page.getByText('2/15 séries').waitFor()
   assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
   log('refresh keeps entries (2/15, 62,5 kg)')
+  // 4b. Leave the workout inside the app (technique page, other tab) and come back → still there
+  await page.waitForTimeout(1500) // let the queue sync to the server
+  await page.getByRole('link', { name: 'Técnica' }).first().click()
+  await page.getByText('Execução correta').waitFor()
+  await page.goBack()
+  await page.getByText('2/15 séries').waitFor()
+  assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
+  await fill(3, '62,5', 11)
+  await page.getByText('Salvo').first().waitFor({ timeout: 10000 })
+  await page.waitForTimeout(1500)
+  await page.getByRole('navigation').getByRole('link', { name: 'Início' }).click()
+  await page.getByText('Semana atual').waitFor()
+  await page.getByText('Treino em andamento').click()
+  await page.getByText('3/15 séries').waitFor()
+  await page.getByRole('button', { name: /Leg Press 45°/ }).first().click()
+  assert.equal(await page.getByLabel('Repetições série 3').first().inputValue(), '11')
+  assert.equal(await page.getByLabel('Carga série 3').first().inputValue(), '62,5')
+  log('leaving the workout inside the app and coming back keeps all sets (no reload)')
   // also verify it is in the DB, not only localStorage
   const dbCount = WEB
     ? String(await page.evaluate(async () => {
@@ -124,10 +142,9 @@ async function signup(page, u) {
       return (await r.json()).data.sets.filter((x) => x.completed).length
     }))
     : sql(`select count(*) from public.set_records sr join auth.users u on u.id = sr.athlete_id where u.email='${athlete.email}' and completed`)
-  assert.equal(dbCount, '2')
-  log('sets stored in Postgres')
+  assert.equal(dbCount, '3')
+  log('sets stored in the database')
 
-  await fill(3, '62,5', 12)
   await page.getByRole('button', { name: '3', exact: true }).click() // RIR 3
   await page.getByRole('button', { name: 'Próximo exercício' }).click()
   // Hip thrust
@@ -138,6 +155,8 @@ async function signup(page, u) {
   await page.getByText('6/15 séries').waitFor()
   await page.getByLabel(/Como foi o treino/).fill('Me senti forte hoje!')
   await page.getByRole('button', { name: /Finalizar treino/ }).click()
+  await page.getByText('Qual foi a intensidade do treino hoje?').waitFor()
+  await page.getByRole('button', { name: /Moderado/ }).click()
   await page.getByText('Treino concluído!').waitFor()
   await page.getByText('Próximo treino: Sugestão: subir para 40 kg').waitFor()
   log('finished; recommendation for Hip Thrust = 40 kg (35 + 5)')
@@ -159,7 +178,7 @@ async function signup(page, u) {
   await page.getByRole('link', { name: /Inferiores A/ }).first().click()
   await page.getByRole('button', { name: /Treinar novamente/ }).click()
   await page.getByText('Último treino', { exact: false }).first().waitFor()
-  await page.getByText('60×12  ·  62,5×12  ·  62,5×12').waitFor()
+  await page.getByText('60×12  ·  62,5×12  ·  62,5×11').waitFor()
   await page.getByText('Média anterior: 61,67 kg').waitFor()
   log('previous performance shown on new workout')
   await page.getByRole('button', { name: /Elevação Pélvica/ }).click()
@@ -285,6 +304,7 @@ async function signup(page, u) {
   await cp.getByRole('link', { name: 'Relatório', exact: true }).click()
   await cp.getByText('Relatório semanal').waitFor()
   await cp.getByText('Me senti forte hoje!').waitFor()
+  await cp.getByTestId('session-intensity').getByText('Moderado').waitFor()
   await cp.getByText('1/3').first().waitFor()
   await cp.getByText('Volume por músculo · semana 1').waitFor()
   log('coach sees weekly report with adherence 1/3 and athlete notes')

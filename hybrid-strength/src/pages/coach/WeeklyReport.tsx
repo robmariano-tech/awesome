@@ -1,4 +1,5 @@
 import { AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, Circle, Printer } from 'lucide-react'
+import { intensityOf } from '../../lib/intensity'
 import { exName } from '../../lib/exerciseText'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -80,6 +81,7 @@ export function WeeklyReport() {
                 <div className="text-sm">
                   <p className="font-medium">{tr(day.name)} <span className="text-xs text-mist-400">({weekdayName(day.weekday)})</span></p>
                   <p className="text-xs text-mist-400">{s ? tr('Feito em {date}', { date: fmtDate(s.completed_at!, { weekday: 'short', day: '2-digit', month: 'short' }) }) : tr('Não realizado')}</p>
+                  {intensityOf(s?.intensity) && <p className="mt-1 text-xs" data-testid="session-intensity">{intensityOf(s!.intensity)!.emoji} {tr(intensityOf(s!.intensity)!.label)}</p>}
                   {s?.athlete_notes && <p className="mt-1 text-xs text-mist-300">“{s.athlete_notes}”</p>}
                 </div>
               </div>

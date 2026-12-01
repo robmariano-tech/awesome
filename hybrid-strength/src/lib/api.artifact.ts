@@ -246,7 +246,7 @@ export async function startSession(p: { athleteId: string; programId: string; da
   return s
 }
 
-export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes'>>): Promise<WorkoutSession> {
+export async function updateSession(id: string, patch: Partial<Pick<WorkoutSession, 'status' | 'completed_at' | 'athlete_notes' | 'intensity'>>): Promise<WorkoutSession> {
   const d = await db()
   return serial(`sessions/${id}`, async () => {
     const cur = await call(() => d.doc(`sessions/${id}`).get())

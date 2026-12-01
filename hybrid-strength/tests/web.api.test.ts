@@ -467,3 +467,17 @@ describe('personal invites, general link switch, pause and delete', () => {
     expect((await req('auth/login', { body: { email: 'duplicado@test.dev', password: PASS } })).status).toBe(400)
   })
 })
+
+describe('session intensity', () => {
+  it('stored when finishing; only valid values; only the athlete', async () => {
+    const g = (await rpc(coach, 'getGeneralLink')).data
+    const n = await signUp('intensidade@test.dev', { invite: g.code })
+    const d = (await rpc(n, 'loadAthleteData', n.id)).data
+    const sess = (await rpc(n, 'startSession', { athleteId: n.id, programId: d.program.id, dayId: d.days[0].id, week: 1 })).data
+    expect((await rpc(n, 'updateSession', sess.id, { status: 'completed', completed_at: new Date().toISOString(), intensity: 'extreme' })).status).toBe(400)
+    expect((await rpc(coach, 'updateSession', sess.id, { intensity: 'hard' })).status).toBe(403)
+    const ok = await rpc(n, 'updateSession', sess.id, { status: 'completed', completed_at: new Date().toISOString(), intensity: 'hard' })
+    expect(ok.data).toMatchObject({ status: 'completed', intensity: 'hard' })
+    expect((await rpc(coach, 'loadAthleteData', n.id)).data.sessions[0].intensity).toBe('hard')
+  })
+})

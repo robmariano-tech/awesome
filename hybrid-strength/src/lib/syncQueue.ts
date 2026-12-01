@@ -18,6 +18,14 @@ export interface SyncState { pending: number; syncing: boolean; error: string | 
 let state: SyncState = { pending: 0, syncing: false, error: null, lastSyncedAt: null }
 const listeners = new Set<Listener>()
 
+/** Rows confirmed by the server — screens merge them into their in-memory data. */
+export type Synced = { kind: 'set'; row: SetRecord } | { kind: 'fb'; row: ExerciseFeedback }
+const syncedListeners = new Set<(s: Synced) => void>()
+export function onSynced(l: (s: Synced) => void): () => void {
+  syncedListeners.add(l)
+  return () => { syncedListeners.delete(l) }
+}
+
 function read(): Record<string, PendingWrite> {
   try { return JSON.parse(store.get(KEY) || '{}') } catch { return {} }
 }
@@ -70,8 +78,8 @@ export function flush(): Promise<void> {
     let error: string | null = null
     for (const w of items) {
       try {
-        if (w.kind === 'set') await upsertSet(w.row)
-        else await upsertFeedback(w.row)
+        const saved: Synced = w.kind === 'set' ? { kind: 'set', row: await upsertSet(w.row) } : { kind: 'fb', row: await upsertFeedback(w.row) }
+        syncedListeners.forEach((l) => l(saved))
         const cur = read()
         // Only drop it if it was not edited again meanwhile
         if (JSON.stringify(cur[w.key]) === JSON.stringify(w)) { delete cur[w.key]; write(cur) }

@@ -515,6 +515,7 @@ const rpc: Record<string, Handler> = {
       status: (v) => oneOf(v, ['in_progress', 'completed'] as const),
       completed_at: (v) => stamp(v),
       athlete_notes: (v) => str(v ?? '', 5000),
+      intensity: (v) => oneOf(v, ['hard', 'moderate', 'easy'] as const, true),
     }, true))
   },
   async deleteSession(db, me, [sid]) {
