@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       ...(artifact ? [] : [VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false, // registered in src/lib/pwa.ts (auto-reloads on a new version)
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
           name: 'Hybrid Strength',
@@ -61,6 +62,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          clientsClaim: true,
+          skipWaiting: true,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],

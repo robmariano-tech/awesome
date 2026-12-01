@@ -36,7 +36,7 @@ export function ClientProfile() {
   return (
     <div className="animate-in space-y-4" data-testid="client-profile">
       <div className="card-glow p-5">
-        <p className="h-display text-2xl font-semibold">{d.profile.full_name}</p>
+        <p className="h-display text-2xl font-semibold">{d.profile.full_name}{d.athlete.frozen_at && <span className="ml-2 rounded-full bg-ink-700 px-2 py-0.5 align-middle text-xs font-semibold text-mist-300">{tr('Pausado')}</span>}</p>
         <div className="mt-2 space-y-1 text-sm text-mist-300">
           {contact?.email && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-mist-400" /><a className="underline decoration-dotted" href={`mailto:${contact.email}`}>{contact.email}</a></p>}
           {contact?.joined_at && <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-mist-400" />{tr('Cliente desde {date}', { date: fmtDate(contact.joined_at, { day: '2-digit', month: 'short', year: 'numeric' }) })}</p>}
@@ -49,6 +49,8 @@ export function ClientProfile() {
           <Link to={`${base}/corpo`} className="btn btn-ghost min-h-9 px-3 text-xs"><Ruler className="h-4 w-4" /> {tr('Medidas')}</Link>
         </div>
       </div>
+
+      {canManageClients && <AccountActions />}
 
       <div className="grid gap-3 md:grid-cols-2">
         <Box title={tr('Plano atual')} icon={<ClipboardList className="h-4 w-4 text-pink-brand" />}>
@@ -78,7 +80,6 @@ export function ClientProfile() {
       <IntakeSummary />
 
       <ProfileForm athlete={d.athlete} onSaved={(a) => setData((x) => ({ ...x, athlete: a }))} />
-      {canManageClients && <AccountActions />}
     </div>
   )
 }
