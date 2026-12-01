@@ -14,6 +14,7 @@ const exercises: Exercise[] = (exercisesJson as unknown as Exercise[]).map((e) =
 
 async function call<T>(name: string, ...args: unknown[]): Promise<T> {
   const r = await apiFetch(`rpc/${name}`, { args })
+  if (!r.ok && r.data.error === 'ACCOUNT_FROZEN' && typeof window !== 'undefined') { window.location.reload(); return new Promise<T>(() => {}) }
   if (!r.ok) throw new Error(String(r.data.error ?? `Erro ${r.status}`))
   return r.data.data as T
 }
@@ -146,3 +147,19 @@ export async function getClientOverview(athleteId: string): Promise<{ email: str
 export const canUseIntake = true
 export async function getIntake(athleteId: string): Promise<import('./intake').IntakeRecord | null> { return call('getIntake', athleteId) }
 export async function saveIntake(answers: import('./intake').IntakeAnswers): Promise<void> { await call('saveIntake', answers) }
+
+// personal invites & client accounts
+export const canManageClients = true
+export interface InviteRow { code: string; name: string; created_at: string; used_at: string | null; used_by_name: string | null }
+/** Public: what an invite link is (personal / general, invitee name, already used). */
+export async function getInviteInfo(code: string): Promise<{ valid: boolean; used?: boolean; personal?: boolean; name?: string; coach?: string } | null> {
+  try { return (await apiFetch(`invite?code=${encodeURIComponent(code)}`)).data as { valid: boolean } } catch { return null }
+}
+export async function listInvites(): Promise<InviteRow[]> { return call('listInvites') }
+export async function createInvite(name: string): Promise<InviteRow> { return call('createInvite', name) }
+export async function revokeInvite(code: string): Promise<void> { await call('revokeInvite', code) }
+export async function getGeneralLink(): Promise<{ enabled: boolean; code: string } | null> { return call('getGeneralLink') }
+export async function setGeneralLink(enabled: boolean): Promise<boolean> { return call('setGeneralLink', enabled) }
+export async function setClientFrozen(athleteId: string, frozen: boolean): Promise<string | null> { return call('setClientFrozen', athleteId, frozen) }
+/** Permanently deletes the client's account and all their data. */
+export async function deleteClient(athleteId: string): Promise<void> { await call('deleteClient', athleteId) }

@@ -5,6 +5,8 @@ export interface Profile {
   role: Role
   full_name: string
   created_at: string
+  /** Athlete paused by the coach (self-hosted version) */
+  frozen?: boolean
 }
 
 export interface AthleteProfile {
@@ -16,6 +18,8 @@ export interface AthleteProfile {
   injuries: string | null
   goal: string | null
   goal_type?: GoalType | null
+  /** Set when the coach paused this client */
+  frozen_at?: string | null
 }
 
 export type GoalType = 'lose_fat' | 'gain_muscle' | 'recomp' | 'performance'

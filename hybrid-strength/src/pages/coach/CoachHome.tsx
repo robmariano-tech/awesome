@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { Empty, ErrorBox, PageHeader, Spinner } from '../../components/ui'
-import { canUseTemplates, getDefaultTemplate, getInviteCode, listMyAthletes, resetInviteCode, setDefaultTemplate } from '../../lib/api'
+import { InviteManager } from '../../components/InviteManager'
+import { canManageClients, canUseTemplates, getDefaultTemplate, getInviteCode, listMyAthletes, resetInviteCode, setDefaultTemplate } from '../../lib/api'
 import { PROGRAM_TEMPLATES, templateName } from '../../lib/programTemplates'
 import type { AthleteProfile, Profile } from '../../lib/types'
 import { tr } from '../../lib/i18n'
@@ -20,6 +21,10 @@ export function CoachHome() {
 
   if (err) return <ErrorBox message={err} />
   if (!list) return <Spinner />
+  // the same name twice usually means the same person created two accounts
+  const counts = new Map<string, number>()
+  for (const x of list) counts.set(norm(x.profile.full_name), (counts.get(norm(x.profile.full_name)) ?? 0) + 1)
+  const dupNames = new Set([...counts].filter(([k, n]) => k && n > 1).map(([k]) => k))
   return (
     <div className="animate-in">
       <PageHeader title={tr('Painel do treinador')} subtitle={tr('Olá, {name}. Acompanhe quem você treina.', { name: profile?.full_name?.split(' ')[0] ?? '' })} />
@@ -34,21 +39,25 @@ export function CoachHome() {
           <p className="mt-3 text-xs text-mist-400">{tr('No primeiro acesso, o painel é ativado. Enquanto isso, você já pode revisar e ajustar o programa abaixo.')}</p>
         </div>
       )}
-      {!IS_ARTIFACT && <InviteCard />}
+      {!IS_ARTIFACT && (canManageClients ? <InviteManager extra={canUseTemplates ? <DefaultTemplate /> : undefined} /> : <InviteCard />)}
       {list.length === 0 ? (
         <Empty icon={<UserPlus className="h-7 w-7" />} title={tr('Ninguém vinculado ainda')}>
           {tr('Envie o seu link de convite: quem criar a conta por ele entra automaticamente na sua lista.')}
         </Empty>
       ) : (
         <div className="space-y-3">
-          {list.map(({ athlete, profile: p, pending }) => (
-            <Link key={athlete.id} to={`/coach/atleta/${athlete.id}`} className="card flex items-center gap-4 p-4 transition hover:border-violet-brand/50">
+          {[...list].sort((x, y) => Number(!!x.athlete.frozen_at) - Number(!!y.athlete.frozen_at)).map(({ athlete, profile: p, pending }) => (
+            <Link key={athlete.id} to={`/coach/atleta/${athlete.id}`} className={`card flex items-center gap-4 p-4 transition hover:border-violet-brand/50 ${athlete.frozen_at ? 'opacity-60' : ''}`} data-testid="client-row">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-brand to-pink-brand text-lg font-semibold text-white">
                 {(p.full_name || '?').slice(0, 1).toUpperCase()}
               </div>
               <div className="flex-1">
                 <p className="font-semibold">{p.full_name}</p>
                 {pending && <p className="text-xs text-warn">{tr('Aguardando o primeiro acesso')}</p>}
+                <div className="flex flex-wrap gap-1">
+                  {athlete.frozen_at && <span className="rounded-full bg-ink-700 px-2 py-0.5 text-[10px] font-semibold text-mist-300">{tr('Pausado')}</span>}
+                  {dupNames.has(norm(p.full_name)) && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-[10px] font-semibold text-warn" data-testid="dup-badge">{tr('Possível duplicado')}</span>}
+                </div>
                 <p className="text-xs text-mist-400">
                   {[athlete.age && tr('{n} anos', { n: athlete.age }), athlete.height_cm && `${athlete.height_cm} cm`, athlete.training_level && tr(athlete.training_level)].filter(Boolean).join(' · ')}
                 </p>
@@ -125,3 +134,5 @@ function DefaultTemplate() {
     </div>
   )
 }
+
+const norm = (s: string) => (s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()

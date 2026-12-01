@@ -191,14 +191,14 @@ async function createSession(db: Db, userId: string) {
   await run(db, 'INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', await sha256(token), userId, expires)
   return sessionCookie(token, SESSION_DAYS * 86400)
 }
-interface Me { id: string; email: string; role: 'athlete' | 'coach'; must_change: boolean }
+interface Me { id: string; email: string; role: 'athlete' | 'coach'; must_change: boolean; frozen: boolean }
 async function currentUser(db: Db, req: Request): Promise<Me | null> {
   const token = getCookie(req, COOKIE)
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null
-  const r = await first(db, `SELECT u.id, u.email, u.must_change, p.role FROM auth_sessions s
-    JOIN users u ON u.id = s.user_id JOIN profiles p ON p.id = u.id
+  const r = await first(db, `SELECT u.id, u.email, u.must_change, p.role, a.frozen_at FROM auth_sessions s
+    JOIN users u ON u.id = s.user_id JOIN profiles p ON p.id = u.id LEFT JOIN athlete_profiles a ON a.id = u.id
     WHERE s.token_hash = ? AND s.expires_at > ?`, await sha256(token), now())
-  return r ? { id: r.id as string, email: r.email as string, role: r.role as Me['role'], must_change: Boolean(r.must_change) } : null
+  return r ? { id: r.id as string, email: r.email as string, role: r.role as Me['role'], must_change: Boolean(r.must_change), frozen: r.role === 'athlete' && !!r.frozen_at } : null
 }
 
 /** Simple brute-force guard: max 10 failed logins per e-mail per 15 min. */
@@ -292,11 +292,15 @@ async function signUp(db: Db, body: Row) {
   const userId = uuid(), ts = now()
   const anyProfile = await first(db, 'SELECT 1 AS x FROM profiles LIMIT 1')
   const stmts: Stmt[] = [insert(db, 'users', { id: userId, email, pass_hash: await hashPassword(password), must_change: 0, created_at: ts })]
+  let claimed: string | null = null
   if (!anyProfile && !invite) {
     // fresh install: the first account is the coach
     stmts.push(insert(db, 'profiles', { id: userId, role: 'coach', full_name: fullName, created_at: ts }))
   } else {
-    const coach = invite ? await first(db, "SELECT id FROM profiles WHERE invite_code = ? AND role = 'coach'", invite) : null
+    // everyone else needs a valid invite: a personal one (single use) or the coach's general link (if enabled)
+    const res = await resolveInvite(db, invite, userId)
+    if (res.personal) claimed = invite
+    const coach = { id: res.coachId }
     stmts.push(insert(db, 'profiles', { id: userId, role: 'athlete', full_name: fullName, created_at: ts }))
     stmts.push(insert(db, 'athlete_profiles', {
       id: userId, coach_id: (coach?.id as string) ?? null, age: null, height_cm: null,
@@ -305,8 +309,31 @@ async function signUp(db: Db, body: Row) {
     const tpl = coach ? (await first(db, 'SELECT default_template FROM coach_settings WHERE coach_id = ?', coach.id))?.default_template as string | undefined : undefined
     stmts.push(...defaultProgramStatements(db, userId, tpl && TEMPLATE_IDS.includes(tpl) ? tpl : DEFAULT_TEMPLATE))
   }
-  await db.batch(stmts)
+  try { await db.batch(stmts) } catch (e) {
+    if (claimed) await run(db, 'UPDATE invites SET used_by = NULL, used_at = NULL WHERE code = ? AND used_by = ?', claimed, userId)
+    throw e
+  }
   return { user: { id: userId, email }, cookie: await createSession(db, userId) }
+}
+
+async function generalLinkEnabled(db: Db, coachId: string) {
+  const r = await first(db, 'SELECT general_link FROM coach_settings WHERE coach_id = ?', coachId)
+  return r ? Boolean(r.general_link) : true
+}
+
+/**
+ * Personal invites are claimed atomically by `userId` (single use). The general link works only
+ * while the coach keeps it enabled. Throws INVITE_USED / INVITE_REQUIRED.
+ */
+async function resolveInvite(db: Db, code: string, userId: string): Promise<{ coachId: string; personal: boolean }> {
+  if (code) {
+    const p = await first(db, 'UPDATE invites SET used_by = ?, used_at = ? WHERE code = ? AND used_by IS NULL RETURNING coach_id', userId, now(), code)
+    if (p) return { coachId: p.coach_id as string, personal: true }
+    if (await first(db, 'SELECT 1 AS x FROM invites WHERE code = ?', code)) throw bad('INVITE_USED')
+    const g = await first(db, "SELECT id FROM profiles WHERE invite_code = ? AND role = 'coach'", code)
+    if (g && await generalLinkEnabled(db, g.id as string)) return { coachId: g.id as string, personal: false }
+  }
+  throw bad('INVITE_REQUIRED')
 }
 
 async function signIn(db: Db, body: Row) {
@@ -389,7 +416,8 @@ const PROFILE_COLS = 'id, role, full_name, created_at'
 
 const rpc: Record<string, Handler> = {
   async getMyProfile(db, me) {
-    return first(db, `SELECT ${PROFILE_COLS} FROM profiles WHERE id = ?`, me.id)
+    const p = await first(db, `SELECT ${PROFILE_COLS} FROM profiles WHERE id = ?`, me.id)
+    return p ? { ...p, frozen: me.frozen } : p
   },
   async getAthleteProfile(db, me, [a]) {
     return first(db, 'SELECT * FROM athlete_profiles WHERE id = ?', await mustView(db, me, a))
@@ -811,11 +839,71 @@ const rpc: Record<string, Handler> = {
   async resetInviteCode(db, me) { return coachInviteCode(db, me, true) },
   async joinCoach(db, me, [code]) {
     const c = (str(code, 40) as string).trim().toLowerCase()
-    const coach = await first(db, "SELECT id FROM profiles WHERE invite_code = ? AND role = 'coach'", c)
-    if (!coach) return false
-    const r = await run(db, 'UPDATE athlete_profiles SET coach_id = ? WHERE id = ? AND coach_id IS NULL', coach.id, me.id)
+    if (me.role !== 'athlete') return false
+    if (!(await first(db, 'SELECT 1 AS x FROM athlete_profiles WHERE id = ? AND coach_id IS NULL', me.id))) return false
+    let res: { coachId: string; personal: boolean }
+    try { res = await resolveInvite(db, c, me.id) } catch { return false }
+    const r = await run(db, 'UPDATE athlete_profiles SET coach_id = ? WHERE id = ? AND coach_id IS NULL', res.coachId, me.id)
     return (r.meta?.changes ?? 0) > 0
   },
+
+  // ---------------------------------------------------------------- personal invites & client accounts
+  async listInvites(db, me) {
+    if (me.role !== 'coach') throw forbidden()
+    return all(db, `SELECT i.code, i.name, i.created_at, i.used_at, p.full_name AS used_by_name FROM invites i
+      LEFT JOIN profiles p ON p.id = i.used_by WHERE i.coach_id = ? ORDER BY i.created_at DESC LIMIT 100`, me.id)
+  },
+  async createInvite(db, me, [name]) {
+    if (me.role !== 'coach') throw forbidden()
+    const n = (str(name ?? '', 100) as string).trim()
+    if (!n) throw bad('Informe o nome da pessoa')
+    const row = { code: hex(randomBytes(8)), coach_id: me.id, name: n, created_at: now(), used_by: null, used_at: null }
+    await insert(db, 'invites', row).run()
+    return { code: row.code, name: row.name, created_at: row.created_at, used_at: null, used_by_name: null }
+  },
+  async revokeInvite(db, me, [code]) {
+    await run(db, 'DELETE FROM invites WHERE code = ? AND coach_id = ? AND used_by IS NULL', str(code, 40), me.id)
+    return null
+  },
+  async getGeneralLink(db, me) {
+    if (me.role !== 'coach') throw forbidden()
+    return { enabled: await generalLinkEnabled(db, me.id), code: await coachInviteCode(db, me, false) }
+  },
+  async setGeneralLink(db, me, [enabled]) {
+    if (me.role !== 'coach') throw forbidden()
+    const on = bool(enabled)
+    await run(db, `INSERT INTO coach_settings (coach_id, general_link) VALUES (?, ?)
+      ON CONFLICT (coach_id) DO UPDATE SET general_link = excluded.general_link`, me.id, on)
+    return Boolean(on)
+  },
+  async setClientFrozen(db, me, [a, frozen]) {
+    const athleteId = id(a)
+    await mustCoach(db, me, athleteId)
+    const at = bool(frozen) ? now() : null
+    await run(db, 'UPDATE athlete_profiles SET frozen_at = ? WHERE id = ?', at, athleteId)
+    return at
+  },
+  /** Permanently deletes a client's account and all their data (workouts, photos, chat…). */
+  async deleteClient(db, me, [a], env) {
+    const athleteId = id(a)
+    await mustCoach(db, me, athleteId)
+    if (env.STORAGE) {
+      const photos = await all(db, 'SELECT photo_path FROM body_measurements WHERE athlete_id = ? AND photo_path IS NOT NULL', athleteId)
+      for (const p of photos) await env.STORAGE.delete(`progress-photos/${p.photo_path}`)
+    }
+    await run(db, 'DELETE FROM users WHERE id = ?', athleteId) // cascades to profile, plan, workouts, chat, check-ins…
+    return null
+  },
+}
+
+/** Public: what an invite link is (shown on the sign-up screen). */
+async function inviteInfo(db: Db, code: string) {
+  if (!/^[0-9a-f]{10,16}$/.test(code)) return { valid: false }
+  const p = await first(db, `SELECT i.name, i.used_by, c.full_name AS coach FROM invites i JOIN profiles c ON c.id = i.coach_id WHERE i.code = ?`, code)
+  if (p) return p.used_by ? { valid: false, used: true } : { valid: true, personal: true, name: p.name, coach: p.coach }
+  const g = await first(db, "SELECT id, full_name FROM profiles WHERE invite_code = ? AND role = 'coach'", code)
+  if (g && await generalLinkEnabled(db, g.id as string)) return { valid: true, personal: false, coach: g.full_name }
+  return { valid: false }
 }
 
 // ------------------------------------------------------------------ videos
@@ -963,11 +1051,14 @@ export async function handleApi(req: Request, env: HsEnv): Promise<Response | nu
       return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) })
     }
 
+    if (path === 'invite' && req.method === 'GET') return json(await inviteInfo(db, (url.searchParams.get('code') ?? '').trim().toLowerCase()))
+
     const me = await currentUser(db, req)
     if (path === 'auth/session' && req.method === 'GET') {
       return json({ user: me ? { id: me.id, email: me.email, must_change: me.must_change } : null })
     }
     if (!me) throw new HttpError(401, 'Sessão expirada. Entre novamente.')
+    if (me.frozen && path !== 'rpc/getMyProfile' && path !== 'auth/password') throw new HttpError(403, 'ACCOUNT_FROZEN')
 
     if (path === 'auth/password' && req.method === 'POST') {
       const pw = str(obj(await req.json()).password, 200) as string

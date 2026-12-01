@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { getInviteInfo } from '../lib/api'
 import { Logo } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthProvider'
@@ -13,6 +14,8 @@ function translate(msg: string): string {
   if (m.includes('email not confirmed')) return tr('Confirme seu e-mail pelo link que enviamos antes de entrar.')
   if (m.includes('signups not allowed') || m.includes('signup is disabled')) return tr('Novos cadastros estão desativados. Fale com seu treinador.')
   if (m.includes('ask_coach_reset')) return tr('Peça ao seu treinador uma senha temporária (no app do treinador: Atletas → seu nome → "Esqueceu a senha").')
+  if (m.includes('invite_used')) return tr('Este convite já foi usado. Se a conta é sua, faça login. Se não, peça um novo link ao seu treinador.')
+  if (m.includes('invite_required')) return tr('Para criar uma conta você precisa do link de convite do seu treinador.')
   if (m.includes('rate limit')) return 'Muitas tentativas. Aguarde alguns minutos.'
   return msg
 }
@@ -38,6 +41,15 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
+  const [inv, setInv] = useState<{ valid: boolean; used?: boolean; personal?: boolean; name?: string; coach?: string } | null>(null)
+  useEffect(() => {
+    if (!invite) return
+    void getInviteInfo(invite).then((x) => {
+      setInv(x)
+      if (x?.personal && x.name) setName((n) => n || x.name!)
+      if (x && !x.valid) setMode('login')
+    })
+  }, [invite])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -80,9 +92,16 @@ export function LoginPage() {
               className={`rounded-full px-3 py-1 text-xs font-semibold ${getLang() === l ? 'bg-violet-brand text-white' : 'text-mist-400'}`}>{l === 'pt' ? 'Português' : 'English'}</button>
           ))}
         </div>
-        {invite && mode !== 'reset' && (
-          <p className="mt-4 rounded-2xl border border-pink-brand/40 bg-pink-brand/10 px-4 py-3 text-center text-sm text-mist-100">
-            {tr('Você recebeu um convite do seu treinador. Crie sua conta para acessar o programa.')}
+        {invite && mode !== 'reset' && (!inv || inv.valid) && (
+          <p className="mt-4 rounded-2xl border border-pink-brand/40 bg-pink-brand/10 px-4 py-3 text-center text-sm text-mist-100" data-testid="invite-banner">
+            {inv?.personal && inv.name
+              ? tr('Olá, {name}! Este é o seu convite pessoal{coach}. Crie sua conta para acessar o programa.', { name: inv.name, coach: inv.coach ? ` ${tr('de')} ${inv.coach}` : '' })
+              : tr('Você recebeu um convite do seu treinador. Crie sua conta para acessar o programa.')}
+          </p>
+        )}
+        {invite && inv && !inv.valid && (
+          <p className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-center text-sm text-mist-100" role="alert" data-testid="invite-invalid">
+            {inv.used ? tr('Este convite já foi usado. Se a conta é sua, faça login. Se não, peça um novo link ao seu treinador.') : tr('Este link de convite não está mais ativo. Peça um novo link ao seu treinador.')}
           </p>
         )}
         <form onSubmit={submit} className="card mt-4 space-y-4 p-6">

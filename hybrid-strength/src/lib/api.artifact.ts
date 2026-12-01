@@ -515,3 +515,16 @@ export async function getClientOverview(_athleteId: string): Promise<{ email: st
 export const canUseIntake = false
 export async function getIntake(_athleteId: string): Promise<import('./intake').IntakeRecord | null> { return null }
 export async function saveIntake(_answers: import('./intake').IntakeAnswers): Promise<void> { throw new Error('Indisponível nesta versão') }
+
+// ----------------------------- personal invites & client accounts -----------------------------
+// Only the self-hosted web version has single-use invites, pause and delete.
+export const canManageClients = false
+export interface InviteRow { code: string; name: string; created_at: string; used_at: string | null; used_by_name: string | null }
+export async function getInviteInfo(_code: string): Promise<{ valid: boolean; used?: boolean; personal?: boolean; name?: string; coach?: string } | null> { return null }
+export async function listInvites(): Promise<InviteRow[]> { return [] }
+export async function createInvite(_name: string): Promise<InviteRow> { throw new Error('Indisponível nesta versão') }
+export async function revokeInvite(_code: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+export async function getGeneralLink(): Promise<{ enabled: boolean; code: string } | null> { return null }
+export async function setGeneralLink(_enabled: boolean): Promise<boolean> { throw new Error('Indisponível nesta versão') }
+export async function setClientFrozen(_athleteId: string, _frozen: boolean): Promise<string | null> { throw new Error('Indisponível nesta versão') }
+export async function deleteClient(_athleteId: string): Promise<void> { throw new Error('Indisponível nesta versão') }

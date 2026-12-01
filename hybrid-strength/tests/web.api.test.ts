@@ -39,14 +39,16 @@ beforeAll(async () => {
   coach = await signUp('coach@test.dev') // first account of a fresh install → coach
   code = (await rpc(coach, 'getInviteCode')).data
   athlete = await signUp('cliente@test.dev', { invite: code })
-  stranger = await signUp('stranger@test.dev')
+  // a client without coach (e.g. the coach removed the link): sign up with the invite, then unlink
+  stranger = await signUp('stranger@test.dev', { invite: code })
+  await db.prepare('UPDATE athlete_profiles SET coach_id = NULL WHERE id = ?').bind(stranger.id).run()
 })
 
 describe('auth', () => {
   it('first account is the coach; later accounts are athletes; roles cannot be chosen', async () => {
     expect((await rpc(coach, 'getMyProfile')).data.role).toBe('coach')
     expect((await rpc(athlete, 'getMyProfile')).data.role).toBe('athlete')
-    const sneaky = await req('auth/signup', { body: { email: 'x@test.dev', password: PASS, role: 'coach' } })
+    const sneaky = await req('auth/signup', { body: { email: 'x@test.dev', password: PASS, role: 'coach', invite: code } })
     const c = { cookie: sneaky.headers.get('set-cookie')!.split(';')[0], id: '' }
     expect((await rpc(c, 'getMyProfile')).data.role).toBe('athlete')
   })
@@ -61,7 +63,7 @@ describe('auth', () => {
     expect((await req('auth/signup', { body: { email: 'short@test.dev', password: '123' } })).status).toBe(400)
   })
   it('brute force is throttled', async () => {
-    await signUp('victim@test.dev')
+    await signUp('victim@test.dev', { invite: code })
     for (let i = 0; i < 10; i++) await req('auth/login', { body: { email: 'victim@test.dev', password: 'nope-nope' } })
     expect((await req('auth/login', { body: { email: 'victim@test.dev', password: PASS } })).status).toBe(429)
   })
@@ -89,11 +91,13 @@ describe('isolation', () => {
     expect((await rpc(coach, 'loadAthleteData', athlete.id)).status).toBe(200)
     expect((await rpc(coach, 'loadAthleteData', stranger.id)).status).toBe(403)
     const list = (await rpc(coach, 'listMyAthletes')).data as { athlete: { id: string } }[]
-    expect(list.map((x) => x.athlete.id)).toEqual([athlete.id])
+    expect(list.map((x) => x.athlete.id)).toContain(athlete.id)
+    expect(list.map((x) => x.athlete.id)).not.toContain(stranger.id)
     expect((await rpc(athlete, 'listMyAthletes')).data).toEqual([])
   })
   it('a second coach (promoted) cannot see another coach’s clients', async () => {
-    other = await signUp('coach2@test.dev')
+    other = await signUp('coach2@test.dev', { invite: code })
+    await db.prepare('DELETE FROM athlete_profiles WHERE id = ?').bind(other.id).run()
     await db.prepare("UPDATE profiles SET role = 'coach' WHERE id = ?").bind(other.id).run()
     expect((await rpc(other, 'loadAthleteData', athlete.id)).status).toBe(403)
     expect((await rpc(other, 'listMyAthletes')).data).toEqual([])
@@ -177,8 +181,9 @@ describe('invites and passwords', () => {
     expect((await rpc(athlete, 'getInviteCode')).status).toBe(400)
     const fresh = (await rpc(coach, 'resetInviteCode')).data
     expect(fresh).not.toBe(code)
-    const late = await signUp('late@test.dev', { invite: code })
-    expect((await rpc(coach, 'loadAthleteData', late.id)).status).toBe(403)
+    const late = await req('auth/signup', { body: { email: 'late@test.dev', password: PASS, invite: code } })
+    expect(late.status).toBe(400)
+    expect(((await late.json()) as { error: string }).error).toBe('INVITE_REQUIRED')
   })
   it('temporary password: only the client’s coach; old sessions end; client must change it', async () => {
     expect((await rpc(other, 'coachResetPassword', athlete.id)).status).toBe(403)
@@ -387,5 +392,78 @@ describe('initial questionnaire (API)', () => {
     expect((await rpc(athlete, 'saveIntake', { ...answers, age: 5 })).status).toBe(400)
     expect((await rpc(athlete, 'saveIntake', { ...answers, experience: 'expert' })).status).toBe(400)
     expect((await rpc(athlete, 'saveIntake', { ...answers, notes: 'x'.repeat(25000) })).status).toBe(400)
+  })
+})
+
+describe('personal invites, general link switch, pause and delete', () => {
+  it('sign-up without a valid invite is refused (only the very first account needs none)', async () => {
+    const r = await req('auth/signup', { body: { email: 'semconvite@test.dev', password: PASS } })
+    expect(r.status).toBe(400)
+    expect(((await r.json()) as { error: string }).error).toBe('INVITE_REQUIRED')
+    expect((await req('auth/signup', { body: { email: 'semconvite2@test.dev', password: PASS, invite: 'ffffffffff' } })).status).toBe(400)
+  })
+  it('a personal invite works exactly once and shows the invitee name', async () => {
+    const inv = (await rpc(coach, 'createInvite', 'Maria Souza')).data
+    expect(inv.code).toMatch(/^[0-9a-f]{16}$/)
+    expect((await rpc(athlete, 'createInvite', 'x')).status).toBe(403)
+    const info = await (await req(`invite?code=${inv.code}`)).json()
+    expect(info).toMatchObject({ valid: true, personal: true, name: 'Maria Souza' })
+    const maria = await signUp('maria@test.dev', { invite: inv.code })
+    expect((await rpc(coach, 'loadAthleteData', maria.id)).status).toBe(200)
+    // second use (another e-mail) is refused
+    const again = await req('auth/signup', { body: { email: 'maria2@test.dev', password: PASS, invite: inv.code } })
+    expect(((await again.json()) as { error: string }).error).toBe('INVITE_USED')
+    expect(await (await req(`invite?code=${inv.code}`)).json()).toMatchObject({ valid: false, used: true })
+    const list = (await rpc(coach, 'listInvites')).data as { code: string; used_by_name: string }[]
+    expect(list.find((x) => x.code === inv.code)!.used_by_name).toBe('maria')
+    // other coaches don't see / can't revoke it
+    expect((await rpc(other, 'listInvites')).data.some((x: { code: string }) => x.code === inv.code)).toBe(false)
+  })
+  it('an unused personal invite can be revoked', async () => {
+    const inv = (await rpc(coach, 'createInvite', 'Joana')).data
+    await rpc(other, 'revokeInvite', inv.code)
+    expect((await rpc(coach, 'listInvites')).data.some((x: { code: string }) => x.code === inv.code)).toBe(true)
+    await rpc(coach, 'revokeInvite', inv.code)
+    expect((await rpc(coach, 'listInvites')).data.some((x: { code: string }) => x.code === inv.code)).toBe(false)
+    expect((await req('auth/signup', { body: { email: 'joana@test.dev', password: PASS, invite: inv.code } })).status).toBe(400)
+  })
+  it('the general link can be switched off and on', async () => {
+    const g = (await rpc(coach, 'getGeneralLink')).data
+    expect(g.enabled).toBe(true)
+    expect((await rpc(coach, 'setGeneralLink', false)).data).toBe(false)
+    const r = await req('auth/signup', { body: { email: 'geral@test.dev', password: PASS, invite: g.code } })
+    expect(((await r.json()) as { error: string }).error).toBe('INVITE_REQUIRED')
+    expect((await (await req(`invite?code=${g.code}`)).json()).valid).toBe(false)
+    await rpc(coach, 'setGeneralLink', true)
+    expect((await req('auth/signup', { body: { email: 'geral@test.dev', password: PASS, invite: g.code } })).status).toBe(200)
+  })
+  it('paused client cannot use the app until reactivated; only their coach can pause', async () => {
+    const g = (await rpc(coach, 'getGeneralLink')).data
+    const z = await signUp('pausa@test.dev', { invite: g.code })
+    expect((await rpc(other, 'setClientFrozen', z.id, true)).status).toBe(403)
+    expect((await rpc(coach, 'setClientFrozen', z.id, true)).status).toBe(200)
+    expect((await rpc(z, 'getMyProfile')).data.frozen).toBe(true)
+    const blocked = await rpc(z, 'loadAthleteData', z.id)
+    expect([blocked.status, blocked.error]).toEqual([403, 'ACCOUNT_FROZEN'])
+    expect((await rpc(coach, 'listMyAthletes')).data.find((x: { athlete: { id: string } }) => x.athlete.id === z.id).athlete.frozen_at).toBeTruthy()
+    await rpc(coach, 'setClientFrozen', z.id, false)
+    expect((await rpc(z, 'loadAthleteData', z.id)).status).toBe(200)
+  })
+  it('deleting a client removes the account and all data; only their coach can', async () => {
+    const g = (await rpc(coach, 'getGeneralLink')).data
+    const dup = await signUp('duplicado@test.dev', { invite: g.code })
+    await rpc(dup, 'sendMessage', dup.id, 'athlete', 'oi')
+    await rpc(dup, 'setWater', dup.id, '2026-12-01', 500)
+    expect((await rpc(other, 'deleteClient', dup.id)).status).toBe(403)
+    expect((await rpc(athlete, 'deleteClient', dup.id)).status).toBe(403)
+    expect((await rpc(coach, 'deleteClient', dup.id)).status).toBe(200)
+    for (const t of ['users', 'profiles', 'athlete_profiles']) {
+      expect((await db.prepare(`SELECT count(*) AS n FROM ${t} WHERE id = ?`).bind(dup.id).first<{ n: number }>())!.n, t).toBe(0)
+    }
+    for (const t of ['programs', 'messages', 'water_logs']) {
+      expect((await db.prepare(`SELECT count(*) AS n FROM ${t} WHERE athlete_id = ?`).bind(dup.id).first<{ n: number }>())!.n, t).toBe(0)
+    }
+    expect((await rpc(dup, 'getMyProfile')).status).toBe(401)
+    expect((await req('auth/login', { body: { email: 'duplicado@test.dev', password: PASS } })).status).toBe(400)
   })
 })

@@ -157,6 +157,17 @@ function Gate() {
   if (recovery && session) return <UpdatePasswordPage />
   if (!session) return <LoginPage />
   if (error) return <div className="p-6"><ErrorBox message={error} onRetry={() => location.reload()} /></div>
+  if (profile?.frozen) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="card max-w-sm p-6 text-center" data-testid="frozen">
+          <p className="h-display text-xl font-semibold">{tr('Conta pausada')}</p>
+          <p className="mt-2 text-sm text-mist-300">{tr('Seu treinador pausou o seu acesso por enquanto. Seus dados estão guardados. Fale com seu treinador para reativar.')}</p>
+          <button className="btn btn-ghost mt-5 w-full" onClick={() => void signOut()}>{tr('Sair')}</button>
+        </div>
+      </div>
+    )
+  }
   if (!profile) {
     return (
       <div className="p-6">

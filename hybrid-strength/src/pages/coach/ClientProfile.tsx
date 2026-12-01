@@ -2,7 +2,10 @@ import { CalendarDays, ClipboardList, Dumbbell, LayoutTemplate, Mail, MessageCir
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { fmtDate } from '../../components/ui'
-import { getClientOverview, updateAthleteProfile } from '../../lib/api'
+import { canManageClients, deleteClient, getClientOverview, setClientFrozen, updateAthleteProfile } from '../../lib/api'
+import { useNavigate } from 'react-router-dom'
+import { PauseCircle, PlayCircle, Trash2 } from 'lucide-react'
+import { confirmDialog } from '../../components/ConfirmDialog'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import { tr } from '../../lib/i18n'
 import { completedSessions, fmtNum, rirLabel, weekStatus } from '../../lib/progression'
@@ -75,6 +78,7 @@ export function ClientProfile() {
       <IntakeSummary />
 
       <ProfileForm athlete={d.athlete} onSaved={(a) => setData((x) => ({ ...x, athlete: a }))} />
+      {canManageClients && <AccountActions />}
     </div>
   )
 }
@@ -141,5 +145,37 @@ function ProfileForm({ athlete, onSaved }: { athlete: AthleteProfile; onSaved: (
       {err && <p className="text-sm text-red-200">{err}</p>}
       <button className="btn btn-primary w-full" disabled={busy}>{busy ? tr('Salvando…') : tr('Salvar perfil')}</button>
     </form>
+  )
+}
+
+/** Coach: pause (freeze) or permanently delete the client's account. */
+function AccountActions() {
+  const { data, setData } = useAthleteData()
+  const d = data!
+  const nav = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const frozen = !!d.athlete.frozen_at
+  const name = d.profile.full_name
+  return (
+    <div className="card space-y-3 p-4" data-testid="account-actions">
+      <p className="text-xs font-semibold tracking-wide text-mist-400 uppercase">{tr('Conta do cliente')}</p>
+      {frozen && <p className="rounded-xl bg-ink-700 px-3 py-2 text-sm">{tr('Conta pausada desde {date}. O cliente não consegue usar o app; os dados estão guardados.', { date: fmtDate(d.athlete.frozen_at!, { day: '2-digit', month: 'short' }) })}</p>}
+      {err && <p className="text-sm text-red-200">{err}</p>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button className="btn btn-ghost text-sm" disabled={busy} onClick={async () => {
+          if (!(await confirmDialog(frozen ? tr('Reativar a conta de {name}?', { name }) : tr('Pausar a conta de {name}? O cliente não consegue usar o app até você reativar. Nada é apagado.', { name }), frozen ? tr('Reativar') : tr('Pausar')))) return
+          setBusy(true); setErr(null)
+          try { const at = await setClientFrozen(d.athleteId, !frozen); setData((x) => ({ ...x, athlete: { ...x.athlete, frozen_at: at } })) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+        }}>{frozen ? <PlayCircle className="h-4 w-4" /> : <PauseCircle className="h-4 w-4" />} {frozen ? tr('Reativar conta') : tr('Pausar conta')}</button>
+        <button className="btn btn-ghost text-sm text-red-300 hover:bg-red-500/10" disabled={busy} onClick={async () => {
+          if (!(await confirmDialog(tr('Excluir {name} definitivamente? Conta, treinos, medidas, fotos, questionário e mensagens serão apagados. Não dá para desfazer.', { name }), tr('Excluir')))) return
+          if (!(await confirmDialog(tr('Tem certeza? Esta é a última confirmação para excluir {name}.', { name }), tr('Excluir definitivamente')))) return
+          setBusy(true); setErr(null)
+          try { await deleteClient(d.athleteId); nav('/coach', { replace: true }) } catch (e) { setErr((e as Error).message); setBusy(false) }
+        }}><Trash2 className="h-4 w-4" /> {tr('Excluir cliente')}</button>
+      </div>
+      <p className="text-xs text-mist-400">{tr('Conta duplicada? Exclua a que não tem treinos nem questionário.')}</p>
+    </div>
   )
 }

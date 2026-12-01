@@ -16,9 +16,15 @@ const athlete = { email: `irma-${stamp}@test.dev`, pass: 'senha-forte-123', name
 const coach = { email: `coach-${stamp}@test.dev`, pass: 'senha-forte-123', name: 'Rob Coach' }
 const log = (...a) => console.log('✓', ...a)
 
+let FIRST_INVITE = null // web version: sign-up needs the coach's invite
 async function signup(page, u) {
-  await page.goto(BASE)
-  await page.getByRole('button', { name: 'Criar conta' }).click()
+  if (FIRST_INVITE) {
+    await page.goto(FIRST_INVITE)
+    await page.getByTestId('invite-banner').waitFor()
+  } else {
+    await page.goto(BASE)
+    await page.getByRole('button', { name: 'Criar conta' }).click()
+  }
   await page.getByLabel('Nome').fill(u.name)
   await page.getByLabel('E-mail').fill(u.email)
   await page.getByLabel('Senha').fill(u.pass)
@@ -31,6 +37,12 @@ async function signup(page, u) {
     // fresh database: the coach creates the first account
     const r = await api('auth/signup', { email: coach.email, password: coach.pass, full_name: coach.name })
     assert.equal(r.status, 200, 'coach bootstrap signup')
+    const cookie = r.headers.get('set-cookie').split(';')[0]
+    const g = await fetch(`${BASE}/api/rpc/getInviteCode`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1', cookie }, body: '{"args":[]}' })
+    FIRST_INVITE = `${BASE}/?convite=${(await g.json()).data}`
+    // without an invite nobody can sign up
+    const no = await api('auth/signup', { email: `sem-convite-${stamp}@test.dev`, password: 'senha-forte-123' })
+    assert.equal((await no.json()).error, 'INVITE_REQUIRED')
   } else {
     const { createClient } = require('@supabase/supabase-js')
     const sb = createClient(process.env.SUPABASE_URL || 'http://127.0.0.1:54321', process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0', { auth: { persistSession: false } })
@@ -229,7 +241,7 @@ async function signup(page, u) {
   }
   await cp.getByText('Painel do treinador').waitFor()
   // invite link: the existing athlete opens it while signed in and joins this coach
-  await cp.getByText('Convide clientes').waitFor()
+  await cp.getByText(WEB ? 'Convidar cliente' : 'Convide clientes').waitFor()
   const invite = (await cp.getByTestId('invite-link').textContent()).trim()
   assert.match(invite, /\?convite=[0-9a-f]{10}$/)
   await page.goto(invite)
@@ -545,6 +557,101 @@ async function signup(page, u) {
     await cp.getByRole('link', { name: 'Relatório' }).click()
     await cp.getByText('foram alterados no app', { exact: false }).waitFor()
     log(`support form: knee pain → 3 suggestions → swapped to "${firstName}" → coach got the report + approval banner`)
+
+    // personal single-use invite → sign-up → link refused the second time
+    await cp.goto(BASE + '/coach')
+    await cp.getByLabel('Nome da pessoa').fill('Ana Convite')
+    await cp.getByRole('button', { name: 'Criar link' }).click()
+    const personal = (await cp.getByTestId('personal-link').textContent()).trim()
+    assert.match(personal, /\?convite=[0-9a-f]{16}$/)
+    await cp.getByTestId('pending-invite').filter({ hasText: 'Ana Convite' }).waitFor()
+    await cp.screenshot({ path: `${OUT}/23-convites.png`, fullPage: false })
+    const ictx = await browser.newContext({ ...devices['iPhone 13'] })
+    await ictx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
+    const ip = await ictx.newPage()
+    await ip.goto(personal)
+    await ip.getByText('Olá, Ana Convite! Este é o seu convite pessoal', { exact: false }).waitFor()
+    assert.equal(await ip.getByLabel('Nome').inputValue(), 'Ana Convite')
+    await ip.getByLabel('E-mail').fill(`ana-${stamp}@test.dev`)
+    await ip.getByLabel('Senha').fill('senha-forte-123')
+    await ip.getByRole('button', { name: 'Criar conta' }).click()
+    await ip.getByRole('heading', { name: 'Questionário inicial' }).waitFor()
+    await ip.getByRole('button', { name: 'Responder depois' }).click()
+    await ip.getByText('Semana atual').waitFor()
+    // the same link in another browser cannot create a second account
+    const jctx = await browser.newContext({ ...devices['Pixel 7'] })
+    await jctx.addInitScript(() => { if (!localStorage.getItem('hs.lang')) localStorage.setItem('hs.lang', 'pt') })
+    const jp = await jctx.newPage()
+    await jp.goto(personal)
+    await jp.getByTestId('invite-invalid').getByText('Este convite já foi usado', { exact: false }).waitFor()
+    await jp.getByRole('button', { name: 'Criar conta' }).click()
+    await jp.getByLabel('Nome').fill('Ana de novo')
+    await jp.getByLabel('E-mail').fill(`ana2-${stamp}@test.dev`)
+    await jp.getByLabel('Senha').fill('senha-forte-123')
+    await jp.getByRole('button', { name: 'Criar conta' }).click()
+    await jp.getByRole('alert').getByText('Este convite já foi usado', { exact: false }).last().waitFor()
+    log('personal invite: name prefilled, one account only — second sign-up with the same link refused')
+
+    // general link off → it stops working
+    await cp.reload()
+    await cp.getByTestId('general-toggle').uncheck()
+    await cp.getByText('desligado', { exact: true }).waitFor()
+    await cp.waitForTimeout(500) // let the switch reach the server
+    const gctx = await browser.newContext()
+    const gp = await gctx.newPage()
+    await gp.goto(invite)
+    await gp.getByTestId('invite-invalid').waitFor()
+    await cp.getByTestId('general-toggle').check()
+    await cp.getByTestId('invite-link').waitFor()
+    log('general link can be switched off (sign-up blocked) and on again')
+
+    // duplicate badge, pause and delete
+    await cp.getByLabel('Nome da pessoa').fill('Ana Convite')
+    await cp.getByRole('button', { name: 'Criar link' }).click()
+    const dupLink = (await cp.getByTestId('personal-link').textContent()).trim()
+    const dctx2 = await browser.newContext()
+    await dctx2.addInitScript(() => { localStorage.setItem('hs.lang', 'pt'); sessionStorage.setItem('hs.intakeLater', '1') })
+    const dp2 = await dctx2.newPage()
+    await dp2.goto(dupLink)
+    await dp2.getByLabel('E-mail').fill(`ana-dup-${stamp}@test.dev`)
+    await dp2.getByLabel('Senha').fill('senha-forte-123')
+    await dp2.getByRole('button', { name: 'Criar conta' }).click()
+    await dp2.getByText('Semana atual').waitFor()
+    await cp.reload()
+    await cp.getByTestId('dup-badge').first().waitFor()
+    assert.equal(await cp.getByTestId('client-row').filter({ hasText: 'Ana Convite' }).getByTestId('dup-badge').count(), 2)
+    await cp.screenshot({ path: `${OUT}/24-duplicado.png`, fullPage: true })
+    // pause the first Ana → she sees the paused screen; reactivate
+    await cp.getByTestId('client-row').filter({ hasText: 'Ana Convite' }).first().click()
+    await cp.getByRole('button', { name: 'Pausar conta' }).click()
+    await cp.getByRole('button', { name: 'Pausar', exact: true }).click()
+    await cp.getByText('Conta pausada desde', { exact: false }).waitFor()
+    const paused = cp.url()
+    await ip.reload()
+    await ip.getByTestId('frozen').waitFor()
+    await cp.getByRole('button', { name: 'Reativar conta' }).click()
+    await cp.getByRole('button', { name: 'Reativar', exact: true }).click()
+    await cp.getByRole('button', { name: 'Pausar conta' }).waitFor()
+    await ip.reload()
+    await ip.getByText('Semana atual').waitFor()
+    log('pause: client sees "Conta pausada"; reactivate restores access')
+    // delete the duplicate (the second Ana)
+    await cp.goto(BASE + '/coach')
+    const rows = cp.getByTestId('client-row').filter({ hasText: 'Ana Convite' })
+    await rows.nth(1).waitFor()
+    const hrefs = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
+    const dupHref = hrefs.find((h) => !paused.endsWith(h))
+    await cp.goto(BASE + dupHref)
+    await cp.getByRole('button', { name: 'Excluir cliente' }).click()
+    await cp.getByRole('button', { name: 'Excluir', exact: true }).click()
+    await cp.getByRole('button', { name: 'Excluir definitivamente' }).click()
+    await cp.getByText('Painel do treinador').waitFor()
+    await cp.getByTestId('client-row').first().waitFor()
+    assert.equal(await cp.getByTestId('client-row').filter({ hasText: 'Ana Convite' }).count(), 1)
+    assert.equal(await cp.getByTestId('dup-badge').count(), 0)
+    await dp2.reload()
+    await dp2.getByRole('heading', { name: 'Entrar' }).waitFor()
+    log('delete: duplicate account removed (list + the deleted person is logged out)')
   }
 
   await browser.close()

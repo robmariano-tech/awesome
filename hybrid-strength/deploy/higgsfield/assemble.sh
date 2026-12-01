@@ -33,6 +33,7 @@ cp "$ROOT/worker/schema_0003.sql" "$DEST/migrations/0003_coach_settings.sql"
 cp "$ROOT/worker/schema_0004.sql" "$DEST/migrations/0004_exercise_videos.sql"
 cp "$ROOT/worker/schema_0005.sql" "$DEST/migrations/0005_more_measurements.sql"
 cp "$ROOT/worker/schema_0006.sql" "$DEST/migrations/0006_intake_forms.sql"
+cp "$ROOT/worker/schema_0007.sql" "$DEST/migrations/0007_invites_freeze.sql"
 cp "$HERE/server.ts" "$DEST/src/server.ts"
 cp "$HERE/app.manifest.json" "$DEST/app.manifest.json"
 # allow YouTube embeds (coach videos) in the site's Content-Security-Policy
