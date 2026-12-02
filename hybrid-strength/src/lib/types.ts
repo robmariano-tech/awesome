@@ -48,6 +48,12 @@ export interface Exercise {
   load_increment_kg: number
   category?: ExerciseCategory
   level?: string
+  /** Created by the coach (self-hosted version) */
+  custom?: boolean
+  /** Hidden from the library by the coach (still shown where already in a plan) */
+  hidden?: boolean
+  /** Storage refs of the coach's uploaded photos (custom exercises) */
+  image_refs?: string[]
   /** English version of the text fields (library data) */
   en?: {
     name: string
@@ -222,4 +228,21 @@ export interface ExerciseVideo {
   url: string
   youtube_id: string | null
   created_at: string
+}
+
+/** What the coach fills in to create / edit an exercise. */
+export interface CustomExerciseInput {
+  name_pt: string
+  name_en: string
+  category: ExerciseCategory
+  equipment: string
+  tracking: Tracking
+  load_increment_kg: number
+  muscles_primary: string[]
+  muscles_secondary: string[]
+  description: string
+  technique: string[]
+  common_mistakes: string[]
+  /** storage refs */
+  images: string[]
 }

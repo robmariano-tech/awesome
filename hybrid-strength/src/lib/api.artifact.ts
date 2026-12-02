@@ -536,3 +536,10 @@ export async function getCycle(_athleteId: string): Promise<import('./cycle').Cy
 export async function saveCycleSettings(_s: Omit<import('./cycle').CycleSettings, 'updated_at'>): Promise<void> { throw new Error('Indisponível nesta versão') }
 export async function logPeriod(_start: string, _end?: string | null): Promise<import('./cycle').CyclePeriod> { throw new Error('Indisponível nesta versão') }
 export async function deletePeriod(_id: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+
+// coach's own exercises
+export const canUseCustomExercises = false
+export async function saveCustomExercise(_id: string | null, _d: import('./types').CustomExerciseInput): Promise<Exercise> { throw new Error('Indisponível nesta versão') }
+export async function deleteCustomExercise(_id: string): Promise<'deleted' | 'hidden'> { throw new Error('Indisponível nesta versão') }
+export async function setExerciseHidden(_id: string, _hidden: boolean): Promise<void> { throw new Error('Indisponível nesta versão') }
+export async function uploadExerciseImage(_file: File): Promise<string> { throw new Error('Indisponível nesta versão') }

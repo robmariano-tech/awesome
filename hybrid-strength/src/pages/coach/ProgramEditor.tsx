@@ -173,7 +173,7 @@ function PERow({ pe, first, last, onMove, run, saved }: {
       )}
       <div className="flex items-center gap-2">
         <select className="input !min-h-11 flex-1 font-medium" value={f.exercise_id} onChange={(e) => setF({ ...f, exercise_id: e.target.value })} aria-label={tr('Exercício')}>
-          <ExerciseOptions exercises={data!.exercises} />
+          <ExerciseOptions exercises={data!.exercises} keep={f.exercise_id} />
         </select>
         <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={first} onClick={() => onMove(-1)} aria-label={tr('Subir')}><ArrowUp className="h-4 w-4" /></button>
         <button className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-800 disabled:opacity-30" disabled={last} onClick={() => onMove(1)} aria-label={tr('Descer')}><ArrowDown className="h-4 w-4" /></button>
@@ -207,7 +207,9 @@ function PERow({ pe, first, last, onMove, run, saved }: {
 }
 
 /** <option>s grouped by category, alphabetical — keeps 200 exercises easy to scan. */
-function ExerciseOptions({ exercises }: { exercises: Exercise[] }) {
+/** Exercises hidden by the coach are left out, except the one already chosen (`keep`). */
+function ExerciseOptions({ exercises: all, keep }: { exercises: Exercise[]; keep?: string }) {
+  const exercises = all.filter((e) => !e.hidden || e.id === keep)
   const cats: ExerciseCategory[] = ['gym', 'bodyweight', 'functional', 'home']
   return (
     <>

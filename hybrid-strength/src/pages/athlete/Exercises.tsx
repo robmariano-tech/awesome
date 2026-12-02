@@ -1,4 +1,7 @@
-import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Search, Target } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronRight, Clock, EyeOff, Plus, Search, Target } from 'lucide-react'
+import { useAuth } from '../../auth/AuthProvider'
+import { canUseCustomExercises } from '../../lib/api'
+import { CoachExerciseActions } from '../coach/CustomExercise'
 import { TrainingTabs } from '../../components/Layout'
 import { exMuscles, exName, exText } from '../../lib/exerciseText'
 import { useState } from 'react'
@@ -15,7 +18,7 @@ import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramExerc
 import { locale, tr } from '../../lib/i18n'
 
 type LibTab = 'program' | 'library'
-type CatFilter = 'all' | ExerciseCategory
+type CatFilter = 'all' | 'mine' | ExerciseCategory
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -25,34 +28,52 @@ export function ExerciseLibrary() {
   const [tab, setTab] = useState<LibTab>('program')
   const [cat, setCat] = useState<CatFilter>('all')
   const [muscle, setMuscle] = useState<MuscleKey | 'all'>('all')
+  const [showHidden, setShowHidden] = useState(false)
   const withVideo = useVideoExerciseIds()
+  const { profile } = useAuth()
+  const isCoach = profile?.role === 'coach' && canUseCustomExercises
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
+  const visible = data.exercises.filter((e) => !e.hidden)
+  const hiddenCount = data.exercises.length - visible.length
+  const viewingHidden = isCoach && showHidden && hiddenCount > 0
+  const pool = viewingHidden ? data.exercises.filter((e) => e.hidden) : visible
   const days = [...data.days].sort((a, b) => a.position - b.position)
   const inProgram = new Set(data.programExercises.map((p) => p.exercise_id))
   const match = (s: string) => norm(s).includes(norm(q))
   const matchEx = (ex: Exercise) => !q || match(ex.name_pt) || match(ex.name_en) || match(exName(ex)) || match(ex.equipment) || match(exMuscles(ex).equipment) || ex.muscles_primary.some(match) || exMuscles(ex).primary.some(match)
   const searching = q.trim().length > 0
-  const showLibrary = tab === 'library' || searching
+  const showLibrary = tab === 'library' || searching || viewingHidden
 
-  const counts: Record<CatFilter, number> = { all: data.exercises.length, gym: 0, bodyweight: 0, functional: 0, home: 0 }
-  for (const e of data.exercises) counts[e.category ?? 'gym']++
-  const libList = data.exercises
-    .filter((e) => cat === 'all' || (e.category ?? 'gym') === cat)
+  const counts: Record<CatFilter, number> = { all: pool.length, mine: 0, gym: 0, bodyweight: 0, functional: 0, home: 0 }
+  for (const e of pool) { counts[e.category ?? 'gym']++; if (e.custom) counts.mine++ }
+  const cats: CatFilter[] = counts.mine > 0 ? ['all', 'mine', 'gym', 'bodyweight', 'functional', 'home'] : ['all', 'gym', 'bodyweight', 'functional', 'home']
+  const libList = pool
+    .filter((e) => cat === 'all' || (cat === 'mine' ? !!e.custom : (e.category ?? 'gym') === cat))
     .filter((e) => muscle === 'all' || [...e.muscles_primary, ...e.muscles_secondary].some((m) => muscleKey(m) === muscle))
     .filter(matchEx)
 
   return (
     <div className="animate-in">
       {!readOnly && <TrainingTabs />}
-      <PageHeader title={tr('Exercícios')} subtitle={tr('{n} exercícios com técnica, músculos e erros comuns', { n: data.exercises.length })} />
+      <PageHeader title={tr('Exercícios')} subtitle={tr('{n} exercícios com técnica, músculos e erros comuns', { n: visible.length })} />
+      {isCoach && (
+        <div className="mb-3 flex gap-2">
+          <Link to="/exercicios/novo" className="btn btn-primary flex-1 text-sm" data-testid="new-exercise"><Plus className="h-4 w-4" />{tr('Novo exercício')}</Link>
+          {hiddenCount > 0 && (
+            <button className={`btn text-sm ${viewingHidden ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={viewingHidden} onClick={() => setShowHidden((x) => !x)} data-testid="show-hidden">
+              <EyeOff className="h-4 w-4" />{tr('Removidos ({n})', { n: hiddenCount })}
+            </button>
+          )}
+        </div>
+      )}
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-mist-400" />
         <input className="input pl-11" placeholder={tr('Buscar exercício, músculo ou equipamento')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Buscar exercício')} />
       </div>
-      {!searching && (
+      {!searching && !viewingHidden && (
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-ink-800 p-1" role="tablist">
-          {([['program', tr('Meu treino')], ['library', tr('Biblioteca ({n})', { n: data.exercises.length })]] as const).map(([k, l]) => (
+          {([['program', tr('Meu treino')], ['library', tr('Biblioteca ({n})', { n: visible.length })]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`min-h-11 rounded-xl text-sm font-semibold transition ${tab === k ? 'bg-violet-brand text-white' : 'text-mist-300'}`}>{l}</button>
           ))}
@@ -76,10 +97,10 @@ export function ExerciseLibrary() {
       {showLibrary && (
         <>
           <div className="-mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
-            {(['all', 'gym', 'bodyweight', 'functional', 'home'] as CatFilter[]).map((c) => (
+            {cats.map((c) => (
               <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
                 className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap ${cat === c ? 'bg-pink-brand text-ink-950' : 'bg-ink-800 text-mist-300'}`}>
-                {c === 'all' ? tr('Todos') : CATEGORY_LABEL[c]} <span className="opacity-70">{counts[c]}</span>
+                {c === 'all' ? tr('Todos') : c === 'mine' ? tr('Meus exercícios') : tr(CATEGORY_LABEL[c])} <span className="opacity-70">{counts[c]}</span>
               </button>
             ))}
           </div>
@@ -116,6 +137,8 @@ function ExerciseRow({ ex, sub, badge, video }: { ex: Exercise; sub: string; bad
         <p className="mt-0.5 truncate text-xs text-mist-400">{exMuscles(ex).primary.join(' · ')}</p>
         <p className="mt-1 truncate text-xs text-mist-300">{sub}</p>
         {badge && <span className="mt-1 inline-block rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">{badge}</span>}
+        {ex.custom && <span className="mt-1 mr-1 inline-block rounded-full bg-violet-brand/20 px-2 py-0.5 text-[10px] font-semibold text-violet-brand">{tr('Exercício do treinador')}</span>}
+        {ex.hidden && <span className="mt-1 mr-1 inline-block rounded-full bg-warn/15 px-2 py-0.5 text-[10px] font-semibold text-warn">{tr('Removido')}</span>}
         {video && <span className="mt-1 ml-1 inline-block rounded-full bg-pink-brand/15 px-2 py-0.5 text-[10px] font-semibold text-pink-brand">{tr('Vídeo do treinador')}</span>}
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-mist-400" />
@@ -126,6 +149,7 @@ function ExerciseRow({ ex, sub, badge, video }: { ex: Exercise; sub: string; bad
 export function ExerciseDetail() {
   const { slug } = useParams()
   const { data, loading, error, reload, phase } = useAthleteData()
+  const { profile } = useAuth()
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const ex = data.exercises.find((e) => e.slug === slug)
@@ -137,6 +161,7 @@ export function ExerciseDetail() {
   return (
     <div className="animate-in">
       <PageHeader back title={exName(ex)} subtitle={[tr(CATEGORY_LABEL[ex.category ?? 'gym']), exMuscles(ex).equipment, exMuscles(ex).level].filter(Boolean).join(' · ')} />
+      {profile?.role === 'coach' && <CoachExerciseActions ex={ex} />}
       <ExerciseImage exercise={ex} />
       {ex.images.length > 1 && <p className="mt-2 text-center text-xs text-mist-400">{tr('Toque na imagem para alternar entre posição inicial e final.')}</p>}
       <ExerciseVideos exerciseId={ex.id} />
@@ -164,7 +189,7 @@ export function ExerciseDetail() {
 
       {pes[0] && <WeekPlan exerciseId={ex.id} pe={pes[0]} />}
 
-      <Section title={tr('Execução correta')}>
+      {exText(ex).technique.length > 0 && <Section title={tr('Execução correta')}>
         <ol className="card space-y-3 p-4">
           {exText(ex).technique.map((t, i) => (
             <li key={i} className="flex gap-3 text-sm">
@@ -173,15 +198,15 @@ export function ExerciseDetail() {
             </li>
           ))}
         </ol>
-      </Section>
+      </Section>}
 
-      <Section title={tr('Erros comuns')}>
+      {exText(ex).mistakes.length > 0 && <Section title={tr('Erros comuns')}>
         <ul className="card space-y-3 p-4">
           {exText(ex).mistakes.map((t, i) => (
             <li key={i} className="flex gap-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" /><span>{t}</span></li>
           ))}
         </ul>
-      </Section>
+      </Section>}
 
       <Section title={tr('Seu desempenho')}>
         <div className="card space-y-3 p-4 text-sm">

@@ -94,9 +94,15 @@ function id(v: unknown): string {
   if (typeof v !== 'string' || !/^[0-9a-f-]{36}$/.test(v)) throw bad('Identificador inválido')
   return v
 }
+const CUSTOM_ID = /^c-[0-9a-f-]{36}$/
 function exerciseId(v: unknown): string {
-  if (typeof v !== 'string' || !EXERCISES.has(v)) throw bad('Exercício inválido')
+  if (typeof v !== 'string' || !(EXERCISES.has(v) || CUSTOM_ID.test(v))) throw bad('Exercício inválido')
   return v
+}
+function strList(v: unknown, maxItems: number, maxLen: number): string[] {
+  if (v == null) return []
+  if (!Array.isArray(v) || v.length > maxItems) throw bad('Lista inválida')
+  return v.map((x) => (str(x, maxLen) as string).trim()).filter(Boolean)
 }
 function obj(v: unknown): Row {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('Dados inválidos')
@@ -926,6 +932,69 @@ const rpc: Record<string, Handler> = {
     return at
   },
   /** Permanently deletes a client's account and all their data (workouts, photos, chat…). */
+  // ---------------------------------------------------------------- coach's own exercises
+  /** My coach's (or my own) exercises and the ids hidden from the library. */
+  async listCustomExercises(db, me) {
+    const coachId = await videoOwner(db, me)
+    if (!coachId) return { exercises: [], hidden: [] }
+    const [rows, hidden] = await Promise.all([
+      all(db, 'SELECT * FROM custom_exercises WHERE coach_id = ? ORDER BY created_at', coachId),
+      all(db, 'SELECT exercise_id FROM hidden_exercises WHERE coach_id = ?', coachId),
+    ])
+    return { exercises: rows.map(customOut), hidden: hidden.map((h) => h.exercise_id) }
+  },
+  async saveCustomExercise(db, me, [exId, data], env) {
+    if (me.role !== 'coach') throw forbidden()
+    const d = customData(me, obj(data))
+    if (exId == null) {
+      const n = await first(db, 'SELECT count(*) AS n FROM custom_exercises WHERE coach_id = ?', me.id)
+      if (Number(n?.n ?? 0) >= 500) throw bad('Limite de exercícios atingido')
+      const row = { id: `c-${uuid()}`, coach_id: me.id, data: JSON.stringify(d), created_at: now(), updated_at: now() }
+      await insert(db, 'custom_exercises', row).run()
+      return customOut(row)
+    }
+    const cid = exerciseId(exId)
+    const old = await first(db, 'SELECT * FROM custom_exercises WHERE id = ? AND coach_id = ?', cid, me.id)
+    if (!old) throw forbidden()
+    const prev = JSON.parse(old.data as string) as { images?: string[] }
+    if (env.STORAGE) for (const img of prev.images ?? []) if (!d.images.includes(img)) await env.STORAGE.delete(`exercise-images/${img}`)
+    await run(db, 'UPDATE custom_exercises SET data = ?, updated_at = ? WHERE id = ?', JSON.stringify(d), now(), cid)
+    return customOut({ ...old, data: JSON.stringify(d) })
+  },
+  /** Deletes my exercise; if any client already used it, it is only hidden so history stays intact. */
+  async deleteCustomExercise(db, me, [exId], env) {
+    if (me.role !== 'coach') throw forbidden()
+    const cid = exerciseId(exId)
+    const old = await first(db, 'SELECT * FROM custom_exercises WHERE id = ? AND coach_id = ?', cid, me.id)
+    if (!old) throw forbidden()
+    const used = await first(db, `SELECT 1 AS x FROM program_exercises WHERE exercise_id = ? OR original_exercise_id = ?
+      UNION SELECT 1 FROM set_records WHERE exercise_id = ? LIMIT 1`, cid, cid, cid)
+    if (used) {
+      await run(db, 'INSERT OR IGNORE INTO hidden_exercises (coach_id, exercise_id, created_at) VALUES (?, ?, ?)', me.id, cid, now())
+      return 'hidden'
+    }
+    const prev = JSON.parse(old.data as string) as { images?: string[] }
+    if (env.STORAGE) {
+      for (const img of prev.images ?? []) await env.STORAGE.delete(`exercise-images/${img}`)
+      const vids = await all(db, "SELECT ref FROM exercise_videos WHERE coach_id = ? AND exercise_id = ? AND kind = 'upload'", me.id, cid)
+      for (const v of vids) await env.STORAGE.delete(`exercise-videos/${v.ref}`)
+    }
+    await db.batch([
+      db.prepare('DELETE FROM exercise_videos WHERE coach_id = ? AND exercise_id = ?').bind(me.id, cid),
+      db.prepare('DELETE FROM hidden_exercises WHERE coach_id = ? AND exercise_id = ?').bind(me.id, cid),
+      db.prepare('DELETE FROM custom_exercises WHERE id = ?').bind(cid),
+    ])
+    return 'deleted'
+  },
+  async setExerciseHidden(db, me, [exId, hidden]) {
+    if (me.role !== 'coach') throw forbidden()
+    const ex = exerciseId(exId)
+    if (CUSTOM_ID.test(ex) && !(await first(db, 'SELECT 1 AS x FROM custom_exercises WHERE id = ? AND coach_id = ?', ex, me.id))) throw forbidden()
+    if (bool(hidden)) await run(db, 'INSERT OR IGNORE INTO hidden_exercises (coach_id, exercise_id, created_at) VALUES (?, ?, ?)', me.id, ex, now())
+    else await run(db, 'DELETE FROM hidden_exercises WHERE coach_id = ? AND exercise_id = ?', me.id, ex)
+    return null
+  },
+
   async deleteClient(db, me, [a], env) {
     const athleteId = id(a)
     await mustCoach(db, me, athleteId)
@@ -1021,10 +1090,40 @@ async function readVideo(db: Db, me: Me, req: Request, url: URL, env: HsEnv) {
   return new Response(obj.body, { headers: { ...base, 'content-length': String(size) } })
 }
 
-// ------------------------------------------------------------------ photos
+// ------------------------------------------------------------------ custom exercises
 
-async function uploadPhoto(db: Db, me: Me, req: Request, env: HsEnv) {
-  if (!env.STORAGE) throw new HttpError(503, 'Armazenamento indisponível')
+const IMG_REF = /^([0-9a-f-]{36})\/[0-9a-f-]{36}\.(jpg|png|webp|heic|heif)$/
+function customData(me: Me, o: Row) {
+  const name_pt = (str(o.name_pt, 80) as string).trim()
+  if (name_pt.length < 2) throw bad('Dê um nome ao exercício')
+  const images = strList(o.images, 2, 200)
+  for (const i of images) if (IMG_REF.exec(i)?.[1] !== me.id) throw bad('Imagem inválida')
+  return {
+    name_pt,
+    name_en: (str(o.name_en ?? '', 80) as string).trim(),
+    category: oneOf(o.category, ['gym', 'bodyweight', 'functional', 'home'] as const),
+    equipment: (str(o.equipment ?? '', 60) as string).trim(),
+    tracking: oneOf(o.tracking, ['weight', 'bodyweight', 'time'] as const),
+    load_increment_kg: num(o.load_increment_kg ?? 2.5, 0, 20, false),
+    muscles_primary: strList(o.muscles_primary, 6, 40),
+    muscles_secondary: strList(o.muscles_secondary, 8, 40),
+    description: (str(o.description ?? '', 1500) as string).trim(),
+    technique: strList(o.technique, 12, 300),
+    common_mistakes: strList(o.common_mistakes, 12, 300),
+    images,
+  }
+}
+function customOut(r: Row) {
+  const d = JSON.parse(r.data as string) as ReturnType<typeof customData>
+  return {
+    ...d, id: r.id, slug: r.id, name_en: d.name_en || d.name_pt, custom: true, image_is_illustration: false,
+    image_refs: d.images, images: d.images.map((i) => `/api/exercise-image?path=${encodeURIComponent(i)}`),
+    created_at: r.created_at, updated_at: r.updated_at,
+  }
+}
+
+/** Checks size and magic bytes of an uploaded image; returns its bytes, type and extension. */
+async function readImageUpload(req: Request) {
   const len = Number(req.headers.get('content-length') ?? 0)
   if (len > MAX_PHOTO + 64 * 1024) throw bad('Foto muito grande (máx. 10 MB)')
   const form = await req.formData()
@@ -1041,8 +1140,37 @@ async function uploadPhoto(db: Db, me: Me, req: Request, env: HsEnv) {
   const isWebp = head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50
   const isHeic = head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70
   if (!(isJpeg || isPng || isWebp || isHeic)) throw bad('Arquivo não é uma imagem')
+  return { bytes, type: f.type, ext }
+}
+
+async function uploadExerciseImage(db: Db, me: Me, req: Request, env: HsEnv) {
+  if (me.role !== 'coach') throw forbidden()
+  if (!env.STORAGE) throw new HttpError(503, 'Armazenamento indisponível')
+  const { bytes, type, ext } = await readImageUpload(req)
   const path = `${me.id}/${uuid()}.${ext}`
-  await env.STORAGE.put(`progress-photos/${path}`, bytes, { httpMetadata: { contentType: f.type } })
+  await env.STORAGE.put(`exercise-images/${path}`, bytes, { httpMetadata: { contentType: type } })
+  return path
+}
+
+async function readExerciseImage(db: Db, me: Me, url: URL, env: HsEnv) {
+  const path = url.searchParams.get('path') ?? ''
+  const m = IMG_REF.exec(path)
+  if (!m) throw bad('Caminho inválido')
+  if ((await videoOwner(db, me)) !== m[1]) throw forbidden()
+  const obj = env.STORAGE ? await env.STORAGE.get(`exercise-images/${path}`) : null
+  if (!obj || !obj.body) throw new HttpError(404, 'Imagem não encontrada')
+  return new Response(obj.body, {
+    headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=86400' },
+  })
+}
+
+// ------------------------------------------------------------------ photos
+
+async function uploadPhoto(db: Db, me: Me, req: Request, env: HsEnv) {
+  if (!env.STORAGE) throw new HttpError(503, 'Armazenamento indisponível')
+  const { bytes, type, ext } = await readImageUpload(req)
+  const path = `${me.id}/${uuid()}.${ext}`
+  await env.STORAGE.put(`progress-photos/${path}`, bytes, { httpMetadata: { contentType: type } })
   return path
 }
 
@@ -1110,6 +1238,8 @@ export async function handleApi(req: Request, env: HsEnv): Promise<Response | nu
     }
     if (path === 'photo' && req.method === 'POST') return json({ data: await uploadPhoto(db, me, req, env) })
     if (path === 'photo' && req.method === 'GET') return await readPhoto(db, me, url, env)
+    if (path === 'exercise-image' && req.method === 'POST') return json({ data: await uploadExerciseImage(db, me, req, env) })
+    if (path === 'exercise-image' && req.method === 'GET') return await readExerciseImage(db, me, url, env)
     if (path === 'video' && req.method === 'POST') return json({ data: await uploadVideo(db, me, req, url, env) })
     if (path === 'video' && req.method === 'GET') return await readVideo(db, me, req, url, env)
 

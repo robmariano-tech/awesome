@@ -31,7 +31,7 @@ export function ExercisePicker({ exercises, title, similarTo, excludeIds = [], o
       return overlap * 10 + (e.category === similarTo.category ? 2 : 0) + (e.equipment === similarTo.equipment ? 1 : 0)
     }
     return exercises
-      .filter((e) => !excl.has(e.id))
+      .filter((e) => !excl.has(e.id) && !e.hidden)
       .filter((e) => cat === 'all' || (e.category ?? 'gym') === cat)
       .filter((e) => !q || norm(e.name_pt).includes(norm(q)) || norm(e.name_en).includes(norm(q)) || norm(e.equipment).includes(norm(q)))
       .map((e) => ({ e, s: score(e) }))

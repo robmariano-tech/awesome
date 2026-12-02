@@ -105,3 +105,8 @@ export function daysSinceLastWorkout(sessions: WorkoutSession[], now = new Date(
   const d1 = new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime()
   return Math.round((d1 - d0) / 86_400_000)
 }
+
+/** Name saved on exercises the coach creates — chosen so `muscleKey` maps it back to the same group. */
+export const MUSCLE_STORE: Record<MuscleKey, string> = {
+  ...MUSCLE_LABEL, hamstrings: 'Posteriores de coxa', upper_back: 'Romboides / trapézio',
+}

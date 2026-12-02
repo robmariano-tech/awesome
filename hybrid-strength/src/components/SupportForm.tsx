@@ -49,7 +49,7 @@ export function SupportForm() {
     const ex = exById.get(pe.exercise_id)!
     setBusy(true); setErr(null); setSwapped(null)
     const sameDay = new Set(d.programExercises.filter((p) => p.day_id === pe.day_id).map((p) => p.exercise_id))
-    const sugg = suggestAlternatives(ex, d.exercises, { issue, area: issue === 'dislike' ? null : (area as Area), exclude: sameDay })
+    const sugg = suggestAlternatives(ex, d.exercises.filter((e) => !e.hidden), { issue, area: issue === 'dislike' ? null : (area as Area), exclude: sameDay })
     let sent = false
     try {
       if (notify) {

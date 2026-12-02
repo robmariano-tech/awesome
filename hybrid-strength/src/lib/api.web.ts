@@ -23,9 +23,16 @@ export async function getMyProfile(_userId: string): Promise<Profile | null> { r
 export async function getAthleteProfile(id: string): Promise<AthleteProfile> { return call('getAthleteProfile', id) }
 export async function listMyAthletes(_coachId: string): Promise<{ athlete: AthleteProfile; profile: Profile; pending?: boolean }[]> { return call('listMyAthletes') }
 
+/** Built-in library + the coach's own exercises; hidden ones are flagged (kept so old plans still resolve). */
+async function allExercises(): Promise<Exercise[]> {
+  const c = await call<{ exercises: Exercise[]; hidden: string[] }>('listCustomExercises')
+  const h = new Set(c.hidden)
+  return [...exercises, ...c.exercises].map((e) => (h.has(e.id) ? { ...e, hidden: true } : e))
+}
+
 export async function loadAthleteData(athleteId: string): Promise<AthleteData> {
-  const d = await call<Omit<AthleteData, 'exercises'>>('loadAthleteData', athleteId)
-  return { ...d, exercises }
+  const [d, ex] = await Promise.all([call<Omit<AthleteData, 'exercises'>>('loadAthleteData', athleteId), allExercises()])
+  return { ...d, exercises: ex }
 }
 
 // workouts
@@ -116,7 +123,7 @@ export async function applyProgramTemplate(athleteId: string, id: string): Promi
 
 // coach videos
 export const canUseVideos = true
-export async function loadExercises(): Promise<Exercise[]> { return exercises }
+export async function loadExercises(): Promise<Exercise[]> { return allExercises() }
 export async function listExerciseVideos(exerciseId?: string): Promise<ExerciseVideo[]> { return call('listExerciseVideos', exerciseId ?? null) }
 export async function addYoutubeVideo(exerciseId: string, link: string, title: string): Promise<ExerciseVideo> { return call('addYoutubeVideo', exerciseId, link, title) }
 export async function deleteExerciseVideo(id: string): Promise<void> { await call('deleteExerciseVideo', id) }
@@ -170,3 +177,32 @@ export async function getCycle(athleteId: string): Promise<import('./cycle').Cyc
 export async function saveCycleSettings(s: Omit<import('./cycle').CycleSettings, 'updated_at'>): Promise<void> { await call('saveCycleSettings', s) }
 export async function logPeriod(start: string, end?: string | null): Promise<import('./cycle').CyclePeriod> { return call('logPeriod', start, end ?? null) }
 export async function deletePeriod(id: string): Promise<void> { await call('deletePeriod', id) }
+
+// coach's own exercises
+export const canUseCustomExercises = true
+export async function saveCustomExercise(id: string | null, d: import('./types').CustomExerciseInput): Promise<Exercise> { return call('saveCustomExercise', id, d) }
+/** 'hidden' when a client already used it (history is kept), otherwise 'deleted'. */
+export async function deleteCustomExercise(id: string): Promise<'deleted' | 'hidden'> { return call('deleteCustomExercise', id) }
+export async function setExerciseHidden(id: string, hidden: boolean): Promise<void> { await call('setExerciseHidden', id, hidden) }
+
+/** Shrinks a phone photo (max 1280 px, JPEG) before upload; keeps the original if the browser cannot decode it. */
+async function shrinkImage(file: File): Promise<File> {
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return file
+  try {
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height))
+    const c = document.createElement('canvas')
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale)
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.85))
+    return blob ? new File([blob], 'exercise.jpg', { type: 'image/jpeg' }) : file
+  } catch { return file }
+}
+export async function uploadExerciseImage(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', await shrinkImage(file))
+  const res = await fetch('/api/exercise-image', { method: 'POST', body: form, credentials: 'same-origin', headers: { 'x-hs': '1' } })
+  const data = await res.json().catch(() => ({})) as { data?: string; error?: string }
+  if (!res.ok || !data.data) throw new Error(data.error ?? 'Falha ao enviar a foto')
+  return data.data
+}

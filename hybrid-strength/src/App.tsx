@@ -15,6 +15,7 @@ import { flush } from './lib/syncQueue'
 import { BodyPage } from './pages/athlete/Body'
 import { Dashboard } from './pages/athlete/Dashboard'
 import { ExerciseDetail, ExerciseLibrary } from './pages/athlete/Exercises'
+import { CustomExerciseForm } from './pages/coach/CustomExercise'
 import { DayPreview, ProgramPage, SessionHistory } from './pages/athlete/Program'
 import { ProgressPage } from './pages/athlete/Progress'
 import { SessionDetail } from './pages/athlete/SessionDetail'
@@ -87,17 +88,21 @@ function AthleteApp({ athleteId }: { athleteId: string }) {
 }
 
 /** Coach's exercise library uses the first linked athlete's program for context. */
-function CoachLibrary({ detail }: { detail?: boolean }) {
+type LibPage = 'list' | 'detail' | 'new' | 'edit'
+function libPage(page: LibPage) {
+  return page === 'detail' ? <ExerciseDetail /> : page === 'new' || page === 'edit' ? <CustomExerciseForm /> : <ExerciseLibrary />
+}
+function CoachLibrary({ page = 'list' }: { page?: LibPage }) {
   const { profile } = useAuth()
   const [id, setId] = useState<string | null | undefined>(undefined)
   useEffect(() => { if (profile) void listMyAthletes(profile.id).then((l) => setId(l[0]?.athlete.id ?? null)).catch(() => setId(null)) }, [profile])
   if (id === undefined) return <Spinner />
-  if (id === null) return <LibraryOnly detail={detail} />
-  return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
+  if (id === null) return <LibraryOnly page={page} />
+  return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{libPage(page)}</AthleteDataProvider>
 }
 
 /** No client yet: the coach still browses the library (and adds videos). */
-function LibraryOnly({ detail }: { detail?: boolean }) {
+function LibraryOnly({ page }: { page: LibPage }) {
   const { profile } = useAuth()
   const [data, setData] = useState<AthleteData | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -109,7 +114,7 @@ function LibraryOnly({ detail }: { detail?: boolean }) {
   }, [profile])
   if (err) return <ErrorBox message={err} />
   if (!data) return <Spinner />
-  return <AthleteDataProvider athleteId="" readOnly base="/coach" initialData={data}>{detail ? <ExerciseDetail /> : <ExerciseLibrary />}</AthleteDataProvider>
+  return <AthleteDataProvider athleteId="" readOnly base="/coach" initialData={data}>{libPage(page)}</AthleteDataProvider>
 }
 
 function CoachChat() {
@@ -135,7 +140,9 @@ function CoachApp() {
         </Route>
         <Route path="coach/mural" element={<CoachBoardPage />} />
         <Route path="exercicios" element={<CoachLibrary />} />
-        <Route path="exercicios/:slug" element={<CoachLibrary detail />} />
+        <Route path="exercicios/novo" element={<CoachLibrary key="new" page="new" />} />
+        <Route path="exercicios/:slug" element={<CoachLibrary key="detail" page="detail" />} />
+        <Route path="exercicios/:slug/editar" element={<CoachLibrary key="edit" page="edit" />} />
         <Route path="perfil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/coach" replace />} />
       </Route>

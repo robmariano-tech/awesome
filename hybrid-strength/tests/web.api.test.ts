@@ -508,3 +508,73 @@ describe('menstrual cycle (API)', () => {
     expect((await rpc(n, 'getCycle', n.id)).data.periods).toHaveLength(0)
   })
 })
+
+describe('coach’s own exercises (API)', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 3])
+  async function img(c: Client) {
+    const form = new FormData()
+    form.append('file', new File([jpeg], 'e.jpg', { type: 'image/jpeg' }))
+    const r = await req('exercise-image', { c, raw: form })
+    return { status: r.status, path: ((await r.json()) as { data?: string }).data }
+  }
+  const base = {
+    name_pt: 'Agachamento com pausa', name_en: '', category: 'gym', equipment: 'Barra', tracking: 'weight', load_increment_kg: 2.5,
+    muscles_primary: ['Quadríceps', 'Glúteos'], muscles_secondary: ['Abdômen'], description: 'Desce e segura 2 s.',
+    technique: ['Pés na largura do quadril', 'Pausa de 2 s embaixo'], common_mistakes: ['Perder a pausa'],
+  }
+
+  it('coach creates with photos; own clients see it and its photos; other coaches do not', async () => {
+    const up = await img(coach)
+    expect(up.status).toBe(200)
+    expect((await img(athlete)).status).toBe(403)
+    const created = await rpc(coach, 'saveCustomExercise', null, { ...base, images: [up.path] })
+    expect(created.status).toBe(200)
+    expect(created.data.id).toMatch(/^c-[0-9a-f-]{36}$/)
+    expect(created.data).toMatchObject({ custom: true, name_pt: 'Agachamento com pausa', slug: created.data.id })
+    const url = created.data.images[0].replace('/api/', '')
+    expect((await req(url, { c: athlete })).status).toBe(200)
+    expect((await req(url, { c: other })).status).toBe(403)
+    expect((await req(url)).status).toBe(401)
+    const mine = (await rpc(athlete, 'listCustomExercises')).data
+    expect(mine.exercises.map((e: { id: string }) => e.id)).toContain(created.data.id)
+    expect((await rpc(other, 'listCustomExercises')).data.exercises).toEqual([])
+    // athletes and other coaches cannot create or edit
+    expect((await rpc(athlete, 'saveCustomExercise', null, base)).status).toBe(403)
+    expect((await rpc(other, 'saveCustomExercise', created.data.id, base)).status).toBe(403)
+    // a photo of another coach cannot be attached
+    const theirs = await img(other)
+    expect((await rpc(coach, 'saveCustomExercise', null, { ...base, images: [theirs.path] })).status).toBe(400)
+    // validation
+    expect((await rpc(coach, 'saveCustomExercise', null, { ...base, name_pt: 'x' })).status).toBe(400)
+    expect((await rpc(coach, 'saveCustomExercise', null, { ...base, tracking: 'nope' })).status).toBe(400)
+    // edit: removing the photo deletes it from storage
+    const edited = await rpc(coach, 'saveCustomExercise', created.data.id, { ...base, name_pt: 'Agachamento pausado', images: [] })
+    expect(edited.data).toMatchObject({ name_pt: 'Agachamento pausado', images: [] })
+    expect((await req(url, { c: coach })).status).toBe(404)
+  })
+
+  it('can be used in a plan; deleting a used exercise only hides it; unused ones are deleted', async () => {
+    const ex = (await rpc(coach, 'saveCustomExercise', null, base)).data
+    const day = (await rpc(coach, 'loadAthleteData', athlete.id)).data.days[0]
+    const pe = await rpc(coach, 'addProgramExercise', { day_id: day.id, exercise_id: ex.id, position: 99, sets: 3, reps_min: 8, reps_max: 10, per_side: false, rest_seconds: 90, target_load_kg: null, coach_notes: '' })
+    expect(pe.status).toBe(200)
+    expect((await rpc(coach, 'deleteCustomExercise', ex.id)).data).toBe('hidden')
+    expect((await rpc(athlete, 'listCustomExercises')).data.hidden).toContain(ex.id)
+    expect((await rpc(coach, 'setExerciseHidden', ex.id, false)).status).toBe(200)
+    await rpc(coach, 'deleteProgramExercise', pe.data.id)
+    expect((await rpc(other, 'deleteCustomExercise', ex.id)).status).toBe(403)
+    expect((await rpc(coach, 'deleteCustomExercise', ex.id)).data).toBe('deleted')
+    expect((await rpc(athlete, 'listCustomExercises')).data.exercises.map((e: { id: string }) => e.id)).not.toContain(ex.id)
+  })
+
+  it('coach hides library exercises for own clients only; athletes cannot hide', async () => {
+    expect((await rpc(coach, 'setExerciseHidden', 'leg-press', true)).status).toBe(200)
+    expect((await rpc(athlete, 'listCustomExercises')).data.hidden).toContain('leg-press')
+    expect((await rpc(other, 'listCustomExercises')).data.hidden).not.toContain('leg-press')
+    expect((await rpc(athlete, 'setExerciseHidden', 'leg-press', false)).status).toBe(403)
+    expect((await rpc(coach, 'setExerciseHidden', 'not-an-exercise', true)).status).toBe(400)
+    expect((await rpc(other, 'setExerciseHidden', `c-${crypto.randomUUID()}`, true)).status).toBe(403)
+    await rpc(coach, 'setExerciseHidden', 'leg-press', false)
+    expect((await rpc(athlete, 'listCustomExercises')).data.hidden).toEqual([])
+  })
+})
