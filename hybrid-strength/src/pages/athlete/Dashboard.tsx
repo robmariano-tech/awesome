@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { canUseIntake, getIntake } from '../../lib/api'
 import { CycleHomeCard } from '../../components/CycleCards'
 import { exName } from '../../lib/exerciseText'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { WorkoutResultCard } from '../../components/WorkoutResultCard'
 import { useAuth } from '../../auth/AuthProvider'
 import { WeeklyMuscleCard } from '../../components/MuscleCards'
 import { Empty, ErrorBox, ProgressRing, Section, Spinner, Stat, fmtDate } from '../../components/ui'
@@ -25,6 +26,8 @@ export function Dashboard() {
   const { profile } = useAuth()
   const { data, loading, error, reload, week, phase, pesForDay } = useAthleteData()
   const nav = useNavigate()
+  const [params] = useSearchParams()
+  const justSaved = params.get('treino')
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   if (!data.program) return <Empty title={tr('Nenhum programa ativo')}>{tr('Fale com seu treinador para ativar o programa.')}</Empty>
@@ -58,6 +61,8 @@ export function Dashboard() {
         <h1 className="h-display mt-1 text-3xl font-semibold">{tr('Olá,')} {firstName || tr('atleta')} <span className="text-gradient">✦</span></h1>
         <p className="mt-1 text-sm text-mist-400">{tr('Força hoje, forma amanhã. Vamos para mais um treino.')}</p>
       </div>
+
+      {justSaved && <WorkoutResultCard justSavedId={justSaved} />}
 
       {/* Week hero */}
       <div className="card-glow p-5">
@@ -108,6 +113,8 @@ export function Dashboard() {
           </div>
         </div>
       )}
+
+      {!justSaved && <WorkoutResultCard />}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={tr('Treinos concluídos')} value={total} hint={tr('desde o início')} accent />

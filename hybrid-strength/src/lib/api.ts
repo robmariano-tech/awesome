@@ -323,3 +323,9 @@ export async function saveCustomExercise(_id: string | null, _d: import('./types
 export async function deleteCustomExercise(_id: string): Promise<'deleted' | 'hidden'> { throw new Error('Indisponível nesta versão') }
 export async function setExerciseHidden(_id: string, _hidden: boolean): Promise<void> { throw new Error('Indisponível nesta versão') }
 export async function uploadExerciseImage(_file: File): Promise<string> { throw new Error('Indisponível nesta versão') }
+
+// planned load per set + day order
+export const canUseSetLoads = false
+export async function reorderDay(_dayId: string, ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i++) await updateProgramExercise(ids[i], { position: i + 1 })
+}

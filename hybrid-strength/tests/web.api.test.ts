@@ -578,3 +578,36 @@ describe('coach’s own exercises (API)', () => {
     expect((await rpc(athlete, 'listCustomExercises')).data.hidden).toEqual([])
   })
 })
+
+describe('planned load per set and exercise order (API)', () => {
+  it('coach saves kg per set; client reads it; bad values refused; clients cannot change it', async () => {
+    const d = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    const pe = d.programExercises[0]
+    const r = await rpc(coach, 'updateProgramExercise', pe.id, { set_loads: [40, 42.5, null] })
+    expect(r.status).toBe(200)
+    expect(r.data.set_loads).toEqual([40, 42.5, null])
+    const mine = (await rpc(athlete, 'loadAthleteData', athlete.id)).data.programExercises.find((p: { id: string }) => p.id === pe.id)
+    expect(mine.set_loads).toEqual([40, 42.5, null])
+    expect((await rpc(coach, 'updateProgramExercise', pe.id, { set_loads: [9999] })).status).toBe(400)
+    expect((await rpc(coach, 'updateProgramExercise', pe.id, { set_loads: Array(11).fill(10) })).status).toBe(400)
+    expect((await rpc(athlete, 'updateProgramExercise', pe.id, { set_loads: [1] })).status).toBe(403)
+    // all empty → cleared
+    expect((await rpc(coach, 'updateProgramExercise', pe.id, { set_loads: [null, null] })).data.set_loads).toBeNull()
+  })
+
+  it('coach reorders a day; the list must be exactly that day’s exercises; others refused', async () => {
+    const d = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    const day = d.days[0]
+    const ids = d.programExercises.filter((p: { day_id: string }) => p.day_id === day.id).sort((a: { position: number }, b: { position: number }) => a.position - b.position).map((p: { id: string }) => p.id)
+    const rev = [...ids].reverse()
+    expect((await rpc(coach, 'reorderDay', day.id, rev)).status).toBe(200)
+    const after = (await rpc(athlete, 'loadAthleteData', athlete.id)).data.programExercises
+      .filter((p: { day_id: string }) => p.day_id === day.id).sort((a: { position: number }, b: { position: number }) => a.position - b.position).map((p: { id: string }) => p.id)
+    expect(after).toEqual(rev)
+    expect((await rpc(coach, 'reorderDay', day.id, rev.slice(1))).status).toBe(400)
+    expect((await rpc(coach, 'reorderDay', day.id, [...rev.slice(1), rev[1]])).status).toBe(400)
+    expect((await rpc(athlete, 'reorderDay', day.id, ids)).status).toBe(403)
+    expect((await rpc(other, 'reorderDay', day.id, ids)).status).toBe(403)
+    await rpc(coach, 'reorderDay', day.id, ids)
+  })
+})

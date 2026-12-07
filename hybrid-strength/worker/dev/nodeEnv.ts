@@ -17,6 +17,7 @@ export function nodeEnv(dbFile: string, bucketDir: string): { db: Db; bucket: Bu
   sqlite.exec(readFileSync(path.join(root, 'worker/schema_0008.sql'), 'utf8'))
   sqlite.exec(readFileSync(path.join(root, 'worker/schema_0009.sql'), 'utf8'))
   sqlite.exec(readFileSync(path.join(root, 'worker/schema_0010.sql'), 'utf8'))
+  sqlite.exec(readFileSync(path.join(root, 'worker/schema_0011.sql'), 'utf8'))
 
   const norm = (v: unknown) => (typeof v === 'boolean' ? (v ? 1 : 0) : v === undefined ? null : v)
   function stmt(sql: string, args: unknown[] = []): Stmt & { exec(): unknown } {

@@ -107,6 +107,8 @@ export interface ProgramExercise {
   per_side: boolean
   rest_seconds: number
   target_load_kg: number | null
+  /** Planned kg per set (index 0 = set 1); null entries = no plan for that set */
+  set_loads?: (number | null)[] | null
   coach_notes: string
   /** Set when the athlete changed the coach's plan */
   athlete_change?: 'swapped' | 'added' | null

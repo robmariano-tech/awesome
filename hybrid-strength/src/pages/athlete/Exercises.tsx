@@ -182,6 +182,7 @@ export function ExerciseDetail() {
               <p className="text-[10px] text-mist-400">{ex.tracking === 'time' ? 'segundos' : pe.per_side ? 'cada lado' : tr('repetições')}</p></div>
             <div><p className="text-[11px] text-mist-300 uppercase">{tr('Descanso')}</p><p className="h-display flex items-center justify-center gap-1 text-2xl font-semibold"><Clock className="h-4 w-4" />{formatRest(pe.rest_seconds)}</p></div>
             <p className="col-span-3 mt-1 text-xs text-mist-300">{day?.name} {tr('· meta da semana')} <b className="text-pink-brand">{rirLabel(phase)}</b>{pe.target_load_kg != null && <> {tr('· carga planejada')} <b>{fmtKg(pe.target_load_kg)}</b></>}</p>
+            {ex.tracking === 'weight' && pe.set_loads?.some((x) => x != null) && <p className="col-span-3 text-xs text-pink-brand">{tr('Carga planejada:')} {pe.set_loads.slice(0, pe.sets).map((x, i) => `${tr('S{n}', { n: i + 1 })} ${x != null ? fmtKg(x) : '—'}`).join(' · ')}</p>}
             {pe.coach_notes && <p className="col-span-3 text-xs text-violet-brand">{tr('Treinador:')} {pe.coach_notes}</p>}
           </div>
         )

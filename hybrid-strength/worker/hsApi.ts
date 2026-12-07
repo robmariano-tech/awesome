@@ -115,7 +115,7 @@ const BOOL_COLS = new Set(['active', 'per_side', 'completed', 'technique_ok', 'p
 function out<T = Row>(r: Row | null): T {
   if (!r) return r as T
   const o: Row = {}
-  for (const [k, v] of Object.entries(r)) o[k] = BOOL_COLS.has(k) ? Boolean(v) : v
+  for (const [k, v] of Object.entries(r)) o[k] = BOOL_COLS.has(k) ? Boolean(v) : k === 'set_loads' && typeof v === 'string' ? JSON.parse(v) : v
   return o as T
 }
 const outAll = <T = Row>(rs: Row[]) => rs.map((r) => out<T>(r))
@@ -371,6 +371,15 @@ const PE_SPEC: Record<string, (v: unknown) => unknown> = {
   coach_notes: (v) => str(v ?? '', 2000),
   athlete_change: (v) => oneOf(v, ['swapped', 'added'] as const, true),
   original_exercise_id: (v) => (v == null ? null : exerciseId(v)),
+  set_loads: setLoads,
+}
+
+/** Planned kg per set: null, or up to 10 entries (kg or null); stored as JSON. */
+function setLoads(v: unknown): string | null {
+  if (v == null) return null
+  if (!Array.isArray(v) || v.length > 10) throw bad('Cargas por série inválidas')
+  const a = v.map((x) => num(x, 0, 500))
+  return a.some((x) => x != null) ? JSON.stringify(a) : null
 }
 
 const ATHLETE_SPEC: Record<string, (v: unknown) => unknown> = {
@@ -613,11 +622,23 @@ const rpc: Record<string, Handler> = {
     const dayId = id(o.day_id)
     await mustCoach(db, me, await dayAthlete(db, dayId))
     const row: Row = { id: uuid(), day_id: dayId, updated_at: now() }
-    for (const k of ['exercise_id', 'position', 'sets', 'reps_min', 'reps_max', 'per_side', 'rest_seconds', 'target_load_kg', 'coach_notes']) row[k] = PE_SPEC[k](o[k])
+    for (const k of ['exercise_id', 'position', 'sets', 'reps_min', 'reps_max', 'per_side', 'rest_seconds', 'target_load_kg', 'coach_notes', 'set_loads']) row[k] = PE_SPEC[k](o[k])
     row.athlete_change = null; row.original_exercise_id = null
     if (Number(row.reps_max) < Number(row.reps_min)) row.reps_max = row.reps_min
     await insert(db, 'program_exercises', row).run()
     return out(row)
+  },
+  /** Coach sets the order of a day's exercises in one go (ids in the new order). */
+  async reorderDay(db, me, [did, ids]) {
+    const dayId = id(did)
+    await mustCoach(db, me, await dayAthlete(db, dayId))
+    if (!Array.isArray(ids) || ids.length > 60) throw bad('Ordem inválida')
+    const want = ids.map(id)
+    const have = (await all(db, 'SELECT id FROM program_exercises WHERE day_id = ?', dayId)).map((r) => r.id as string)
+    if (want.length !== have.length || new Set(want).size !== want.length || want.some((x) => !have.includes(x))) throw bad('Ordem inválida')
+    const t = now()
+    await db.batch(want.map((x, i) => db.prepare('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?').bind(i + 1, t, x)))
+    return null
   },
   async deleteProgramExercise(db, me, [peId]) {
     const pe = id(peId)

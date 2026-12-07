@@ -206,3 +206,8 @@ export async function uploadExerciseImage(file: File): Promise<string> {
   if (!res.ok || !data.data) throw new Error(data.error ?? 'Falha ao enviar a foto')
   return data.data
 }
+
+// planned load per set + day order
+export const canUseSetLoads = true
+/** Saves the new order of a day's exercises (ids in order) in one request. */
+export async function reorderDay(dayId: string, ids: string[]): Promise<void> { await call('reorderDay', dayId, ids) }

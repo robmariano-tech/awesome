@@ -154,10 +154,20 @@ async function signup(page, u) {
   await page.getByRole('button', { name: 'Fechar cronômetro' }).click()
   await page.getByText('6/15 séries').waitFor()
   await page.getByLabel(/Como foi o treino/).fill('Me senti forte hoje!')
-  await page.getByRole('button', { name: /Finalizar treino/ }).click()
+  await page.getByRole('button', { name: /Salvar treino/ }).click()
   await page.getByText('Qual foi a intensidade do treino hoje?').waitFor()
   await page.getByRole('button', { name: /Moderado/ }).click()
-  await page.getByText('Treino concluído!').waitFor()
+  // after saving, the home screen shows the results
+  const res = page.getByTestId('workout-result')
+  await res.getByText('Treino salvo!').waitFor()
+  await res.getByText('60 kg × 12 · 62,5 kg × 12 · 62,5 kg × 11').waitFor()
+  await res.getByText('30 kg × 12 · 35 kg × 12 · 35 kg × 12').waitFor()
+  assert.equal(await res.getByTestId('result-exercise').count(), 2)
+  await res.getByText('Moderado').waitFor()
+  await page.getByText('Semana atual').waitFor()
+  await page.screenshot({ path: `${OUT}/05-resultado-inicio.png`, fullPage: false })
+  log('"Salvar treino" → home screen shows the results (sets per exercise, volume, intensity)')
+  await res.getByRole('link', { name: /Ver detalhes e sugestões/ }).click()
   await page.getByText('Próximo treino: Sugestão: subir para 40 kg').waitFor()
   log('finished; recommendation for Hip Thrust = 40 kg (35 + 5)')
   await page.screenshot({ path: `${OUT}/05-resumo.png`, fullPage: true })
@@ -328,6 +338,31 @@ async function signup(page, u) {
   await cp.getByText('✓ Salvo').first().waitFor()
   await cp.screenshot({ path: `${OUT}/12-coach-programa.png`, fullPage: false })
   log('coach edits program (Leg Press 4 sets)')
+  if (WEB) {
+    // planned load for each set
+    await cp.getByLabel('Carga planejada série 1 Leg Press 45°').fill('60')
+    await cp.getByLabel('Carga planejada série 2 Leg Press 45°').fill('62,5')
+    await cp.getByLabel('Carga planejada série 3 Leg Press 45°').fill('65')
+    await cp.getByLabel('Carga planejada série 4 Leg Press 45°').fill('65')
+    await cp.getByRole('button', { name: 'Salvar' }).first().click()
+    await cp.getByText('✓ Salvo').first().waitFor()
+    await cp.screenshot({ path: `${OUT}/29-carga-por-serie.png`, fullPage: false })
+    // order: move the first exercise of day 1 down, check, move it back
+    const firstSel = () => cp.locator('select[aria-label="Exercício"]').first()
+    const firstName = await firstSel().evaluate((el) => el.options[el.selectedIndex].text)
+    await cp.getByRole('button', { name: 'Descer' }).first().click()
+    await cp.getByText('✓ Ordem salva').first().waitFor()
+    assert.notEqual(await firstSel().evaluate((el) => el.options[el.selectedIndex].text), firstName)
+    assert.equal(await cp.locator('select[aria-label="Exercício"]').nth(1).evaluate((el) => el.options[el.selectedIndex].text), firstName)
+    await page.goto(`${BASE}/treinos`)
+    await page.getByRole('link', { name: /Inferiores A/ }).first().click()
+    await page.getByText(firstName).first().waitFor()
+    const order = await page.locator('main').innerText()
+    assert.ok(order.indexOf(firstName) > order.indexOf('Elevação Pélvica'), 'client sees the new order')
+    await cp.getByRole('button', { name: 'Subir' }).nth(1).click()
+    await cp.waitForFunction((n) => { const s = document.querySelector('select[aria-label="Exercício"]'); return s && s.options[s.selectedIndex].text === n }, firstName)
+    log('coach: load per set (60/62,5/65/65 kg) + exercise order changed and restored; client sees the order')
+  }
 
   // athlete sees the change
   await page.goto(`${BASE}/treinos`)
@@ -336,6 +371,23 @@ async function signup(page, u) {
   await page.goto(BASE)
   await page.getByText('Recado do treinador').waitFor()
   log('athlete sees program change + coach note')
+  if (WEB) {
+    // the client's workout is prefilled with the coach's load for each set
+    await page.goto(`${BASE}/exercicios/leg-press`)
+    await page.getByText('Carga planejada: S1 60 kg · S2 62,5 kg · S3 65 kg · S4 65 kg').waitFor()
+    await page.goto(`${BASE}/treinos`)
+    await page.getByRole('link', { name: /Inferiores A/ }).first().click()
+    await page.getByRole('button', { name: /Treinar novamente/ }).click()
+    await page.getByTestId('planned-loads').first().waitFor()
+    assert.equal(await page.getByLabel('Carga série 1').inputValue(), '60')
+    assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
+    assert.equal(await page.getByLabel('Carga série 4').inputValue(), '65')
+    await page.screenshot({ path: `${OUT}/30-treino-carga-por-serie.png`, fullPage: false })
+    await page.getByRole('button', { name: /Descartar treino/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Descartar' }).click()
+    await page.getByText('Meu programa').waitFor()
+    log('client workout prefilled with the planned load of each set (60 / 62,5 / … / 65)')
+  }
 
   // revert so the program stays as prescribed
   await cp.getByLabel('Séries Leg Press 45°').fill('3')

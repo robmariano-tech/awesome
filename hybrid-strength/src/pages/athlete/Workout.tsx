@@ -69,7 +69,8 @@ function Tracker({ sessionId }: { sessionId: string }) {
           continue
         }
         const prevSet = prev?.sets.find((s) => s.set_number === n) ?? prev?.sets[prev.sets.length - 1]
-        const w = ex?.tracking === 'weight' ? (lastThisSession ?? pe.target_load_kg ?? prevSet?.weight_kg ?? null) : null
+        const planned = pe.set_loads?.[n - 1] ?? null
+        const w = ex?.tracking === 'weight' ? (planned ?? lastThisSession ?? pe.target_load_kg ?? prevSet?.weight_kg ?? null) : null
         cells[k] = { weight: showNum(w), reps: '', completed: false }
       }
       const pf = pending.find((w) => w.kind === 'fb' && w.row.program_exercise_id === pe.id)?.row as Fb | undefined
@@ -132,7 +133,7 @@ function Tracker({ sessionId }: { sessionId: string }) {
       timer.stop()
       setData((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === s.id ? s : x)) }))
       await reload()
-      nav(`/historico/${sessionId}?resumo=1`, { replace: true })
+      nav(`/?treino=${sessionId}`, { replace: true })
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
       setFinishing(false)
@@ -240,7 +241,7 @@ function Tracker({ sessionId }: { sessionId: string }) {
       <div className="mt-5 space-y-3">
         <button className="btn btn-primary w-full text-base" onClick={() => setAskIntensity(true)} disabled={finishing}>
           {finishing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}
-          {tr('Finalizar treino')} {doneSets < totalSets && `(${doneSets}/${totalSets})`}
+          {tr('Salvar treino')} {doneSets < totalSets && `(${doneSets}/${totalSets})`}
         </button>
         <button className="btn btn-danger w-full" onClick={discard}><Trash2 className="h-4 w-4" /> {tr('Descartar treino')}</button>
       </div>
@@ -340,7 +341,9 @@ function ExerciseTracker(props: {
             ) : (
               <p className="text-mist-400">{tr('Primeira vez com este exercício. Escolha uma carga em que você termine com')} {rirLabel(phase)}.</p>
             )}
-            {pe.target_load_kg != null && ex.tracking === 'weight' && <p className="mt-1 text-xs text-pink-brand">{tr('Carga planejada:')} {fmtKg(pe.target_load_kg)}</p>}
+            {ex.tracking === 'weight' && pe.set_loads?.some((x) => x != null) ? (
+              <p className="mt-1 text-xs text-pink-brand" data-testid="planned-loads">{tr('Carga planejada:')} {pe.set_loads.slice(0, pe.sets).map((x, i) => `${tr('S{n}', { n: i + 1 })} ${x != null ? fmtKg(x) : '—'}`).join(' · ')}</p>
+            ) : pe.target_load_kg != null && ex.tracking === 'weight' && <p className="mt-1 text-xs text-pink-brand">{tr('Carga planejada:')} {fmtKg(pe.target_load_kg)}</p>}
             {pe.coach_notes && <p className="mt-2 text-xs text-violet-brand">{tr('Treinador:')} {pe.coach_notes}</p>}
           </div>
 
@@ -376,7 +379,9 @@ function ExerciseTracker(props: {
                 return (
                   <div key={n}>
                     <div className={`grid grid-cols-[52px_1fr_1fr_56px] items-center gap-2 rounded-2xl p-1 ${c.completed ? 'bg-ok/10' : ''}`}>
-                      <span className="pl-2 text-sm font-semibold text-mist-300">{n}</span>
+                      <span className="pl-2 text-sm leading-tight font-semibold text-mist-300">{n}
+                        {ex.tracking === 'weight' && pe.set_loads?.[n - 1] != null && <span className="block text-[10px] font-normal text-pink-brand" title={tr('Carga planejada')}>{showNum(pe.set_loads[n - 1])} kg</span>}
+                      </span>
                       {ex.tracking === 'weight' ? (
                         <input
                           aria-label={tr('Carga série {n}', { n })} inputMode="decimal" className="input !min-h-12 text-center text-lg font-semibold"
