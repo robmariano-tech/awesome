@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>HYROBX × Blue and The Bear — Friedrichstraße 122–123</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0e0f12;color:#f1efe9;font-family:'Helvetica Neue',Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;touch-action:none}
+  button{background:#1d1d21;border:1px solid #34343a;color:#eee;border-radius:7px;padding:6px 8px;font-size:12px;cursor:pointer}
+  button:hover{background:#2a2a30} button.on{background:#f1efe9;color:#111;border-color:#f1efe9}
+  .k{color:#9a978f;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+  #panel{position:fixed;top:12px;left:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;background:rgba(16,16,19,.92);border:1px solid #2b2b30;border-radius:12px;padding:14px;font-size:12.5px;line-height:1.4;backdrop-filter:blur(8px);z-index:2}
+  body.collapsed #panel .body{display:none} body.collapsed #panel{width:auto}
+  #toggle{position:absolute;top:10px;right:10px;padding:1px 8px}
+  h1{font-size:15px;margin:2px 0 0;padding-right:30px} #floor-name{color:#c9c5bc;font-size:12px;margin-top:2px}
+  .sec{margin-top:11px;padding-top:9px;border-top:1px solid #26262b}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px} .g2{grid-template-columns:1fr 1fr}
+  #palette{display:grid;gap:4px;margin-top:6px;max-height:190px;overflow:auto} #palette button{text-align:left}
+  table{width:100%;border-collapse:collapse;margin-top:4px} td{padding:2px 0;border-bottom:1px solid #222} td.r{text-align:right}
+  .tot{display:flex;justify-content:space-between;font-weight:700;margin-top:6px;font-size:13.5px}
+  .help{color:#9a978f;font-size:11.5px} label{display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer}
+  input[type=range]{width:100%;accent-color:#e0a050}
+  body[data-mode=walk] .edit-only, body[data-mode=tour] .edit-only{opacity:.35;pointer-events:none}
+  #sel{display:none;position:fixed;right:12px;bottom:12px;width:280px;background:rgba(16,16,19,.94);border:1px solid #4da3ff;border-radius:12px;padding:12px;font-size:12.5px;z-index:2}
+  #sel-name{font-weight:700;font-size:14px} #sel-size{color:#9a978f}
+  #resize{gap:6px;margin-top:8px;align-items:center} #resize input{width:56px;background:#1d1d21;border:1px solid #34343a;color:#fff;border-radius:6px;padding:4px}
+  .del{background:#5a1f1a;border-color:#8e2f27}
+  #pad{position:fixed;right:16px;bottom:16px;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;z-index:2}
+  #pad button{font-size:20px;border-radius:12px;background:rgba(20,20,24,.8);touch-action:none}
+  #label{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(12,12,14,.82);border:1px solid #3a3a40;border-radius:12px;padding:12px 18px;max-width:520px;text-align:center;opacity:0;transition:opacity .6s;pointer-events:none;z-index:2}
+  #label b{display:block;font-size:17px} #label span{color:#e0a050;font-size:12px;letter-spacing:.1em} #label p{color:#c9c5bc;font-size:13px;margin-top:4px}
+  #tour-ui{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;gap:8px;z-index:3}
+  #top-right{position:fixed;top:12px;right:12px;display:flex;gap:6px;z-index:3}
+  #contact{background:#e0a050;color:#111;border-color:#e0a050;font-weight:700}
+  #contact-card{position:fixed;top:56px;right:12px;width:260px;background:rgba(16,16,19,.96);border:1px solid #3a3a40;border-radius:12px;padding:14px;display:none;z-index:4;font-size:13px}
+  #contact-card.show{display:block} #contact-card a{display:block;text-align:center;margin-top:8px;padding:8px;border-radius:8px;background:#1d1d21;border:1px solid #34343a;color:#fff;text-decoration:none}
+  #welcome{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 20%,rgba(40,36,30,.92),rgba(8,8,10,.97))}
+  #welcome .box{max-width:560px;padding:32px;text-align:left}
+  #welcome h2{font-size:42px;line-height:1;text-transform:uppercase;font-weight:800;letter-spacing:-.01em;margin:10px 0}
+  #welcome p{color:#c9c5bc;font-size:15px;line-height:1.5} #welcome .pills span{display:inline-block;border:1px solid #55534e;border-radius:20px;padding:5px 12px;font-size:12px;margin:10px 6px 0 0}
+  #welcome .cta{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap} #welcome .cta button{padding:12px 20px;font-size:15px;border-radius:10px}
+  #start{background:#e0a050;color:#111;border-color:#e0a050;font-weight:700}
+  @media (max-width:700px){#panel{width:calc(100% - 24px);max-height:40%}#sel{left:12px;right:12px;width:auto}#label{bottom:150px;width:90%}#welcome h2{font-size:32px}}
+</style>
+</head>
+<body data-mode="edit">
+<div id="app"></div>
+<div id="welcome"><div class="box">
+  <div class="k">Friedrichstraße 122–123 · 10117 Berlin-Mitte</div>
+  <h2>HYROBX<br><span style="font-weight:300">×</span> Blue and The Bear</h2>
+  <p>Strength, HYROX conditioning and mat Pilates in one house — café at the street, training on the ground floor, Pilates, yoga and recovery downstairs.</p>
+  <div class="pills"><span>326 m² · 2 floors</span><span>12 athletes per class</span><span>Opening 2027</span></div>
+  <div class="cta"><button id="start">▶ Start the tour</button><button id="explore">Explore &amp; edit</button></div>
+</div></div>
+<div id="panel">
+  <button id="toggle">–</button>
+  <div class="k">HYROBX · Friedrichstraße 122–123</div>
+  <h1>3D house planner</h1><div id="floor-name"></div>
+  <div class="body">
+    <div class="sec"><div class="k">Floor</div><div class="grid g2"><button data-floor="eg">Ground · HYROBX</button><button data-floor="kg">Basement · Mat</button></div></div>
+    <div class="sec"><div class="k">View</div><div class="grid"><button id="m-edit">Dollhouse</button><button id="m-plan">Plan</button><button id="m-walk">Walk</button></div>
+      <button id="m-tour" style="width:100%;margin-top:5px">▶ Guided tour</button></div>
+    <div class="sec"><div class="k">Style</div><div class="grid"><button data-style="performance">Dark</button><button data-style="industrial">Industrial</button><button data-style="light">Light</button></div></div>
+    <div class="sec"><div class="k">Time of day · <span id="tod-label"></span></div><input id="tod" type="range" min="0" max="1" step="0.01" value="0.35">
+      <label><input id="open-wall" type="checkbox"> Basement: open the wall between the two studios</label></div>
+    <div class="sec edit-only"><div class="k">Add equipment to this floor</div><div id="palette"></div></div>
+    <div class="sec"><div class="k">On this floor</div><table id="list"></table><div class="tot"><span>Equipment estimate</span><span id="total">€0</span></div></div>
+    <div class="sec"><div class="grid"><button id="b-export">Save file</button><button id="b-import">Open file</button><button id="b-shot">Photo</button></div>
+      <button id="b-reset" style="width:100%;margin-top:5px">Reset to starting layout</button><input id="file" type="file" accept=".json" hidden></div>
+    <div class="sec help"><b>Edit (Dollhouse/Plan):</b> drag items to move · R rotate · Del delete · Ctrl/⌘+D duplicate · arrows nudge.<br>
+      <b>Walk:</b> W/A/S/D or arrows, drag to look; on phones use the pad. Walk into the stairs to change floor.<br>Layout saves automatically in this browser.</div>
+  </div>
+</div>
+<div id="top-right"><button id="mute">🔊</button><button id="contact">Contact</button></div>
+<div id="contact-card"><div class="k">Get in touch</div><div style="font-size:16px;font-weight:700;margin-top:6px" id="c-name"></div><div style="color:#9a978f" id="c-role"></div><div style="margin-top:6px" id="c-phone"></div>
+  <div id="c-actions"><a id="c-call" href="#">📞 Call</a><a id="c-wa" href="#" target="_blank">WhatsApp</a></div></div>
+<div id="sel"><div id="sel-name">—</div><div id="sel-size">—</div>
+  <div class="grid"><button id="b-rotl">⟲ 90°</button><button id="b-rot15">↻ 15°</button><button id="b-rotr">⟳ 90°</button></div>
+  <div id="resize"><span>W</span><input id="rw" type="number" step="0.1"><span>D</span><input id="rd" type="number" step="0.1"><button id="b-apply">Apply</button></div>
+  <div class="grid g2"><button id="b-dup">Duplicate</button><button id="b-del" class="del">Delete</button></div></div>
+<div id="pad"><button data-move="tl">⟲</button><button data-move="f">▲</button><button data-move="tr">⟳</button><button data-move="l">◀</button><button data-move="b">▼</button><button data-move="r">▶</button></div>
+<div id="label"></div>
+<div id="tour-ui"><button id="tour-next">Next ▶</button><button id="tour-stop">End tour</button></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
