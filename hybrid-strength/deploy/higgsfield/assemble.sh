@@ -38,6 +38,7 @@ cp "$ROOT/worker/schema_0008.sql" "$DEST/migrations/0008_session_intensity.sql"
 cp "$ROOT/worker/schema_0009.sql" "$DEST/migrations/0009_cycle.sql"
 cp "$ROOT/worker/schema_0010.sql" "$DEST/migrations/0010_custom_exercises.sql"
 cp "$ROOT/worker/schema_0011.sql" "$DEST/migrations/0011_set_loads.sql"
+cp "$ROOT/worker/schema_0012.sql" "$DEST/migrations/0012_marked_by.sql"
 cp "$HERE/server.ts" "$DEST/src/server.ts"
 cp "$HERE/app.manifest.json" "$DEST/app.manifest.json"
 # allow YouTube embeds (coach videos) in the site's Content-Security-Policy

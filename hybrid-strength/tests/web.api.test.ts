@@ -611,3 +611,39 @@ describe('planned load per set and exercise order (API)', () => {
     await rpc(coach, 'reorderDay', day.id, ids)
   })
 })
+
+describe('tick a workout as done (API)', () => {
+  it('coach and client can tick/untick; strangers refused; days with logged sets cannot be unticked', async () => {
+    const d = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    const done = new Set(d.sessions.filter((s: { status: string; week_number: number }) => s.status === 'completed' && s.week_number === 5).map((s: { program_day_id: string }) => s.program_day_id))
+    const days = d.days.filter((x: { id: string }) => !done.has(x.id))
+    const [a, b] = days
+    expect((await rpc(stranger, 'markDayDone', { athleteId: athlete.id, dayId: a.id, week: 5 })).status).toBe(403)
+    expect((await rpc(other, 'markDayDone', { athleteId: athlete.id, dayId: a.id, week: 5 })).status).toBe(403)
+
+    const byCoach = await rpc(coach, 'markDayDone', { athleteId: athlete.id, dayId: a.id, week: 5 })
+    expect(byCoach.status).toBe(200)
+    expect(byCoach.data).toMatchObject({ status: 'completed', week_number: 5, marked_by: 'coach', athlete_id: athlete.id })
+    // idempotent
+    expect((await rpc(athlete, 'markDayDone', { athleteId: athlete.id, dayId: a.id, week: 5 })).data.id).toBe(byCoach.data.id)
+    const byClient = await rpc(athlete, 'markDayDone', { athleteId: athlete.id, dayId: b.id, week: 5 })
+    expect(byClient.data.marked_by).toBe('athlete')
+    const seen = (await rpc(athlete, 'loadAthleteData', athlete.id)).data.sessions.map((s: { id: string }) => s.id)
+    expect(seen).toEqual(expect.arrayContaining([byCoach.data.id, byClient.data.id]))
+
+    expect((await rpc(stranger, 'unmarkDayDone', byClient.data.id)).status).toBe(403)
+    expect((await rpc(coach, 'unmarkDayDone', byClient.data.id)).status).toBe(200)
+    expect((await rpc(athlete, 'unmarkDayDone', byCoach.data.id)).status).toBe(200)
+
+    // an in-progress workout with sets: ticking completes it and keeps the sets; unticking is refused
+    const s = (await rpc(athlete, 'startSession', { athleteId: athlete.id, programId: d.program.id, dayId: a.id, week: 5 })).data
+    const pe = d.programExercises.find((p: { day_id: string }) => p.day_id === a.id)
+    await rpc(athlete, 'upsertSet', { session_id: s.id, athlete_id: athlete.id, program_exercise_id: pe.id, exercise_id: pe.exercise_id, set_number: 1, weight_kg: 50, reps: 8, completed: true })
+    const t = await rpc(coach, 'markDayDone', { athleteId: athlete.id, dayId: a.id, week: 5 })
+    expect(t.data).toMatchObject({ id: s.id, status: 'completed' })
+    expect(t.data.marked_by ?? null).toBeNull()
+    expect((await rpc(coach, 'unmarkDayDone', s.id)).status).toBe(400)
+    const sets = (await rpc(athlete, 'loadAthleteData', athlete.id)).data.sets.filter((r: { session_id: string }) => r.session_id === s.id)
+    expect(sets).toHaveLength(1)
+  })
+})

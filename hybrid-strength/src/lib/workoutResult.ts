@@ -71,7 +71,7 @@ export function workoutResult(
     exercises.push({ programExerciseId: peId, exercise: ex, sets: ss, best, prevBest, change: prevBest ? compare(best, prevBest, ex.tracking) : 'new', pr })
   }
 
-  const prevSame = [...earlier].reverse().find((s) => s.program_day_id === session.program_day_id)
+  const prevSame = [...earlier].reverse().find((s) => s.program_day_id === session.program_day_id && !s.marked_by)
   const minutes = session.completed_at ? Math.max(1, Math.round((new Date(session.completed_at).getTime() - new Date(session.started_at).getTime()) / 60000)) : null
   return {
     session, minutes, setsDone: mine.length, volume: volume(mine),

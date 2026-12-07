@@ -211,3 +211,8 @@ export async function uploadExerciseImage(file: File): Promise<string> {
 export const canUseSetLoads = true
 /** Saves the new order of a day's exercises (ids in order) in one request. */
 export async function reorderDay(dayId: string, ids: string[]): Promise<void> { await call('reorderDay', dayId, ids) }
+
+// tick a workout as done (athlete or coach)
+export const canMarkDone = true
+export async function markDayDone(p: { athleteId: string; dayId: string; week: number }): Promise<WorkoutSession> { return call('markDayDone', p) }
+export async function unmarkDayDone(sessionId: string): Promise<void> { await call('unmarkDayDone', sessionId) }

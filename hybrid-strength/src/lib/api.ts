@@ -329,3 +329,8 @@ export const canUseSetLoads = false
 export async function reorderDay(_dayId: string, ids: string[]): Promise<void> {
   for (let i = 0; i < ids.length; i++) await updateProgramExercise(ids[i], { position: i + 1 })
 }
+
+// tick a workout as done (athlete or coach)
+export const canMarkDone = false
+export async function markDayDone(_p: { athleteId: string; dayId: string; week: number }): Promise<import('./types').WorkoutSession> { throw new Error('Indisponível nesta versão') }
+export async function unmarkDayDone(_sessionId: string): Promise<void> { throw new Error('Indisponível nesta versão') }

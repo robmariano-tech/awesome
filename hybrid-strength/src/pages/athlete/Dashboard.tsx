@@ -4,6 +4,8 @@ import { canUseIntake, getIntake } from '../../lib/api'
 import { CycleHomeCard } from '../../components/CycleCards'
 import { exName } from '../../lib/exerciseText'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { DoneToggle } from '../../components/DoneToggle'
+import { canMarkDone } from '../../lib/api'
 import { WorkoutResultCard } from '../../components/WorkoutResultCard'
 import { useAuth } from '../../auth/AuthProvider'
 import { WeeklyMuscleCard } from '../../components/MuscleCards'
@@ -148,19 +150,23 @@ export function Dashboard() {
       </Section>
 
       <Section title={tr('Agenda da semana')}>
+        {canMarkDone && <p className="mb-2 text-xs text-mist-400">{tr('Toque no círculo para marcar o treino como feito.')}</p>}
         <div className="grid gap-3 md:grid-cols-3">
           {days.map((d) => {
             const done = ws.completedDayIds.has(d.id)
             return (
-              <Link key={d.id} to={`/treinos/dia/${d.id}`} className={`card flex items-center gap-3 p-4 transition hover:border-violet-brand/50 ${done ? 'opacity-80' : ''}`}>
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xs font-bold ${done ? 'bg-ok/15 text-ok' : 'bg-violet-deep/60 text-violet-brand'}`}>
-                  {done ? <CheckCircle2 className="h-5 w-5" /> : weekdayName(d.weekday).slice(0, 3).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold">{tr(d.name)}</p>
-                  <p className="truncate text-xs text-mist-400">{weekdayName(d.weekday)} · {tr(d.focus)}</p>
-                </div>
-              </Link>
+              <div key={d.id} className="card flex items-center gap-3 p-3 transition hover:border-violet-brand/50" data-testid="week-day">
+                <Link to={`/treinos/dia/${d.id}`} className={`flex min-w-0 flex-1 items-center gap-3 ${done ? 'opacity-80' : ''}`}>
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xs font-bold ${done ? 'bg-ok/15 text-ok' : 'bg-violet-deep/60 text-violet-brand'}`}>
+                    {done && !canMarkDone ? <CheckCircle2 className="h-5 w-5" /> : weekdayName(d.weekday).slice(0, 3).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{tr(d.name)}</p>
+                    <p className="truncate text-xs text-mist-400">{done ? tr('Feito ✓') : weekdayName(d.weekday)} · {tr(d.focus)}</p>
+                  </div>
+                </Link>
+                <DoneToggle day={d} week={week} fallback={<span />} />
+              </div>
             )
           })}
         </div>

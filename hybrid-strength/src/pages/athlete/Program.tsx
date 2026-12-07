@@ -9,7 +9,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
 import { TargetMusclesCard } from '../../components/MuscleCards'
 import { Empty, ErrorBox, PageHeader, Section, Spinner, fmtDate } from '../../components/ui'
-import { athleteAddExercise, athleteSwapExercise, startSession } from '../../lib/api'
+import { athleteAddExercise, athleteSwapExercise, canMarkDone, startSession } from '../../lib/api'
+import { DoneToggle } from '../../components/DoneToggle'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   weekdayName, completedSessions, fmtKg, formatRest, previousPerformance, repsLabel, rirLabel, volume, weekStatus,
@@ -62,11 +63,13 @@ export function ProgramPage() {
       </details>
 
       <Section title={tr('Treinos da semana {n}', { n: week })}>
+        {canMarkDone && <p className="mb-2 text-xs text-mist-400">{tr('Toque no círculo para marcar o treino como feito.')}</p>}
         <div className="space-y-3">
           {days.map((d) => (
-            <Link key={d.id} to={`/treinos/dia/${d.id}`} className="card flex items-center gap-4 p-4 transition hover:border-violet-brand/50">
+            <div key={d.id} className="card flex items-center gap-2 p-3 transition hover:border-violet-brand/50" data-testid="week-day">
+            <Link to={`/treinos/dia/${d.id}`} className="flex min-w-0 flex-1 items-center gap-4 p-1">
               <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${ws.completedDayIds.has(d.id) ? 'bg-ok/15 text-ok' : 'bg-violet-deep/60 text-violet-brand'}`}>
-                {ws.completedDayIds.has(d.id) ? <CheckCircle2 className="h-6 w-6" /> : <span className="h-display text-lg font-semibold">{d.position}</span>}
+                {ws.completedDayIds.has(d.id) && !canMarkDone ? <CheckCircle2 className="h-6 w-6" /> : <span className="h-display text-lg font-semibold">{d.position}</span>}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs tracking-wide text-mist-400 uppercase">{weekdayName(d.weekday)}</p>
@@ -75,6 +78,8 @@ export function ProgramPage() {
               </div>
               <ChevronRight className="h-5 w-5 text-mist-400" />
             </Link>
+            <DoneToggle day={d} week={week} fallback={<span />} />
+            </div>
           ))}
         </div>
       </Section>
@@ -105,7 +110,7 @@ export function SessionHistory({ title = tr('Histórico de treinos') }: { title?
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{day?.name ?? tr('Treino')}{intensityOf(s.intensity) && <span className="ml-2 text-sm" title={tr(intensityOf(s.intensity)!.label)}>{intensityOf(s.intensity)!.emoji}</span>}</p>
-                  <p className="text-xs text-mist-400">{tr('Semana')} {s.week_number} · {ss.length} {tr('séries ·')} {Math.round(volume(ss)).toLocaleString(locale())} {tr('kg de volume')}</p>
+                  <p className="text-xs text-mist-400">{tr('Semana')} {s.week_number} · {s.marked_by && !ss.length ? tr('Marcado como feito') : <>{ss.length} {tr('séries ·')} {Math.round(volume(ss)).toLocaleString(locale())} {tr('kg de volume')}</>}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-mist-400" />
               </Link>

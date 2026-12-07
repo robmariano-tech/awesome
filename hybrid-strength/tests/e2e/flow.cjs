@@ -318,6 +318,37 @@ async function signup(page, u) {
   await cp.getByText('1/3').first().waitFor()
   await cp.getByText('Volume por músculo · semana 1').waitFor()
   log('coach sees weekly report with adherence 1/3 and athlete notes')
+  if (WEB) {
+    // coach ticks a workout as done, then unticks it
+    await cp.getByText('Toque no círculo para marcar o treino como feito.').waitFor()
+    await cp.getByRole('button', { name: /^Marcar .* como feito$/ }).first().click()
+    await cp.getByText('2/3').first().waitFor()
+    await cp.getByText('marcado pelo treinador').waitFor()
+    await cp.screenshot({ path: `${OUT}/31-coach-marcou-feito.png`, fullPage: false })
+    // the logged workout (with sets) cannot be unticked → message; the coach-ticked one can
+    const ticked = cp.getByTestId('week-day').filter({ hasText: 'marcado pelo treinador' }).getByTestId('done-toggle')
+    const logged = cp.getByTestId('week-day').filter({ hasText: 'Me senti forte hoje!' }).getByTestId('done-toggle')
+    await logged.click()
+    await cp.getByRole('dialog').getByText('Este treino tem séries registradas e não pode ser desmarcado.').waitFor()
+    await cp.getByRole('dialog').getByRole('button', { name: 'OK' }).click()
+    await ticked.click()
+    await cp.getByRole('dialog').getByRole('button', { name: 'Desmarcar' }).click()
+    await cp.getByText('marcado pelo treinador').waitFor({ state: 'detached' })
+    await cp.getByText('1/3').first().waitFor()
+    log('coach ticks a workout as done (2/3) and unticks it; logged workout cannot be unticked')
+
+    // client ticks from the home screen and unticks
+    await page.goto(`${BASE}/`)
+    const row = page.getByTestId('week-day').filter({ has: page.getByRole('button', { name: /^Marcar .* como feito$/ }) }).first()
+    const name = (await row.locator('p.font-semibold').innerText()).trim()
+    await row.getByTestId('done-toggle').click()
+    await page.getByTestId('week-day').filter({ hasText: name }).getByText(/Feito ✓/).waitFor()
+    await page.screenshot({ path: `${OUT}/32-cliente-marcou-feito.png`, fullPage: false })
+    await page.getByTestId('week-day').filter({ hasText: name }).getByTestId('done-toggle').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Desmarcar' }).click()
+    await page.getByTestId('week-day').filter({ hasText: name }).getByRole('button', { name: /^Marcar .* como feito$/ }).waitFor()
+    log('client ticks a workout as done on the home screen and unticks it')
+  }
   await cp.getByPlaceholder(/Escreva um feedback/).fill('Excelente começo! Mantenha a técnica no hip thrust.')
   await cp.getByRole('button', { name: 'Salvar nota' }).click()
   await cp.getByText('Excelente começo!', { exact: false }).last().waitFor()

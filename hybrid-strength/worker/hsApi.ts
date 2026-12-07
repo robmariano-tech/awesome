@@ -543,6 +543,43 @@ const rpc: Record<string, Handler> = {
     ])
     return null
   },
+  /** Tick a workout of the active plan as done for a week (athlete or their coach). Never touches logged sets. */
+  async markDayDone(db, me, [p]) {
+    const o = obj(p)
+    const athleteId = id(o.athleteId), dayId = id(o.dayId)
+    const week = int(o.week, 1, 52)
+    if (!(await canView(db, me, athleteId))) throw forbidden()
+    const prog = await first(db, `SELECT p.id FROM program_days d JOIN programs p ON p.id = d.program_id
+      WHERE d.id = ? AND p.athlete_id = ? AND p.active = 1`, dayId, athleteId)
+    if (!prog) throw forbidden()
+    const done = await first(db, `SELECT * FROM workout_sessions WHERE athlete_id = ? AND program_day_id = ? AND week_number = ? AND status = 'completed'`, athleteId, dayId, week)
+    if (done) return out(done)
+    const ts = now()
+    const open = await first(db, `SELECT id FROM workout_sessions WHERE athlete_id = ? AND program_day_id = ? AND week_number = ? AND status = 'in_progress'
+      ORDER BY started_at DESC LIMIT 1`, athleteId, dayId, week)
+    if (open) {
+      await run(db, `UPDATE workout_sessions SET status = 'completed', completed_at = ?, updated_at = ? WHERE id = ?`, ts, ts, open.id)
+      return out(await first(db, 'SELECT * FROM workout_sessions WHERE id = ?', open.id))
+    }
+    const row = {
+      id: uuid(), athlete_id: athleteId, program_id: prog.id as string, program_day_id: dayId, week_number: week, status: 'completed',
+      started_at: ts, completed_at: ts, athlete_notes: '', updated_at: ts, marked_by: me.id === athleteId ? 'athlete' : 'coach',
+    }
+    await insert(db, 'workout_sessions', row).run()
+    return row
+  },
+  /** Undo a tick. Refused when the workout has logged sets, so recorded training is never lost. */
+  async unmarkDayDone(db, me, [sid]) {
+    const sessionId = id(sid)
+    const a = await sessionAthlete(db, sessionId)
+    if (!a || !(await canView(db, me, a))) throw forbidden()
+    if (await first(db, 'SELECT 1 AS x FROM set_records WHERE session_id = ? LIMIT 1', sessionId)) throw bad('Este treino tem séries registradas e não pode ser desmarcado')
+    await db.batch([
+      db.prepare('DELETE FROM exercise_feedback WHERE session_id = ?').bind(sessionId),
+      db.prepare('DELETE FROM workout_sessions WHERE id = ?').bind(sessionId),
+    ])
+    return null
+  },
   async acceptLoad(db, me, [peId, kg]) {
     const pe = id(peId)
     const load = num(kg, 0, 500, false)

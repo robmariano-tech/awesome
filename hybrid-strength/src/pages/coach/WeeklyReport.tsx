@@ -14,6 +14,8 @@ import {
 } from '../../lib/progression'
 import { chartTheme } from '../athlete/Progress'
 import { NotesPanel } from './Notes'
+import { DoneToggle } from '../../components/DoneToggle'
+import { canMarkDone } from '../../lib/api'
 import { IS_ARTIFACT } from '../../lib/storage'
 import { tr } from '../../lib/i18n'
 
@@ -75,15 +77,20 @@ export function WeeklyReport() {
       </div>
 
       <Section title={tr('Treinos da semana')}>
+        {canMarkDone && week <= currentWeek && <p className="no-print mb-2 text-xs text-mist-400">{tr('Toque no círculo para marcar o treino como feito.')}</p>}
         <div className="grid gap-2 md:grid-cols-3">
           {days.map((day) => {
             const s = sessionsThisWeek.find((x) => x.program_day_id === day.id)
             return (
-              <div key={day.id} className="card flex items-center gap-3 p-3">
-                {s ? <CheckCircle2 className="h-5 w-5 text-ok" /> : <Circle className="h-5 w-5 text-mist-400" />}
-                <div className="text-sm">
+              <div key={day.id} className="card flex items-center gap-3 p-3" data-testid="week-day">
+                {week <= currentWeek
+                  ? <DoneToggle day={day} week={week} fallback={s ? <CheckCircle2 className="h-5 w-5 text-ok" /> : <Circle className="h-5 w-5 text-mist-400" />} />
+                  : <Circle className="h-5 w-5 text-mist-400" />}
+                <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium">{tr(day.name)} <span className="text-xs text-mist-400">({weekdayName(day.weekday)})</span></p>
-                  <p className="text-xs text-mist-400">{s ? tr('Feito em {date}', { date: fmtDate(s.completed_at!, { weekday: 'short', day: '2-digit', month: 'short' }) }) : tr('Não realizado')}</p>
+                  <p className="text-xs text-mist-400">{s ? tr('Feito em {date}', { date: fmtDate(s.completed_at!, { weekday: 'short', day: '2-digit', month: 'short' }) }) : tr('Não realizado')}
+                    {s?.marked_by && <span> · {s.marked_by === 'coach' ? tr('marcado pelo treinador') : tr('marcado pelo cliente')}</span>}</p>
+                  {s && !s.marked_by && <Link to={`${base}/historico/${s.id}`} className="no-print mt-1 inline-block text-xs text-pink-brand">{tr('Ver treino')}</Link>}
                   {intensityOf(s?.intensity) && <p className="mt-1 text-xs" data-testid="session-intensity">{intensityOf(s!.intensity)!.emoji} {tr(intensityOf(s!.intensity)!.label)}</p>}
                   {s && phaseOn(cycle ?? null, s.completed_at ?? s.started_at) && <p className="mt-0.5 text-xs text-mist-400" data-testid="session-phase">{phaseLabel(phaseOn(cycle ?? null, s.completed_at ?? s.started_at)!)}</p>}
                   {s?.athlete_notes && <p className="mt-1 text-xs text-mist-300">“{s.athlete_notes}”</p>}

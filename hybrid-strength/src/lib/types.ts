@@ -127,6 +127,8 @@ export interface WorkoutSession {
   athlete_notes: string
   /** Perceived intensity of the whole session (asked when finishing) */
   intensity?: 'hard' | 'moderate' | 'easy' | null
+  /** Set when the workout was ticked as done without logging it in the app */
+  marked_by?: 'athlete' | 'coach' | null
 }
 
 export interface SetRecord {

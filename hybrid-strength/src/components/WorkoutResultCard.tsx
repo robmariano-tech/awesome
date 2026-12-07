@@ -24,7 +24,8 @@ const CHANGE: Record<Change, { icon: typeof ArrowUpRight; cls: string; label: st
 export function WorkoutResultCard({ justSavedId }: { justSavedId?: string | null }) {
   const { data, exerciseById, pesForDay } = useAthleteData()
   const d = data!
-  const done = completedSessions(d.sessions)
+  // sessions only ticked as done (no sets logged) have no results to show
+  const done = completedSessions(d.sessions).filter((s) => !s.marked_by)
   const session = (justSavedId && done.find((s) => s.id === justSavedId)) || done.at(-1)
   if (!session) return null
   const fresh = session.id === justSavedId
