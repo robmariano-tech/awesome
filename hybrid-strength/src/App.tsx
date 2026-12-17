@@ -8,7 +8,7 @@ import { Layout } from './components/Layout'
 import { RestTimerProvider } from './components/RestTimer'
 import { ErrorBox, Spinner } from './components/ui'
 import { AthleteDataProvider } from './lib/AthleteDataContext'
-import { joinCoach, listMyAthletes, loadExercises } from './lib/api'
+import { joinCoach, loadExercises } from './lib/api'
 import type { AthleteData } from './lib/types'
 import { isConfigured } from './lib/supabase'
 import { flush } from './lib/syncQueue'
@@ -92,29 +92,28 @@ type LibPage = 'list' | 'detail' | 'new' | 'edit'
 function libPage(page: LibPage) {
   return page === 'detail' ? <ExerciseDetail /> : page === 'new' || page === 'edit' ? <CustomExerciseForm /> : <ExerciseLibrary />
 }
+/**
+ * Coach's exercise library. It is the coach's own library, not any client's plan: a client's
+ * workout is seen and edited only in Athletes → client → Program, so the coach and the client
+ * always look at the same plan.
+ */
 function CoachLibrary({ page = 'list' }: { page?: LibPage }) {
   const { profile } = useAuth()
-  const [id, setId] = useState<string | null | undefined>(undefined)
-  useEffect(() => { if (profile) void listMyAthletes(profile.id).then((l) => setId(l[0]?.athlete.id ?? null)).catch(() => setId(null)) }, [profile])
-  if (id === undefined) return <Spinner />
-  if (id === null) return <LibraryOnly page={page} />
-  return <AthleteDataProvider athleteId={id} readOnly base={`/coach/atleta/${id}`}>{libPage(page)}</AthleteDataProvider>
-}
-
-/** No client yet: the coach still browses the library (and adds videos). */
-function LibraryOnly({ page }: { page: LibPage }) {
-  const { profile } = useAuth()
-  const [data, setData] = useState<AthleteData | null>(null)
+  const [data, setData] = useState<{ d: AthleteData; n: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    loadExercises().then((exercises) => setData({
-      athleteId: '', profile: profile!, athlete: { id: '', coach_id: null, age: null, height_cm: null, training_level: null, injuries: null, goal: null },
-      program: null, phases: [], days: [], programExercises: [], exercises, sessions: [], sets: [], feedback: [], measurements: [], notes: [], water: [],
-    })).catch((e) => setErr(String(e?.message ?? e)))
-  }, [profile])
+    if (!profile) return
+    loadExercises().then((exercises) => setData((prev) => ({
+      n: (prev?.n ?? 0) + 1,
+      d: {
+        athleteId: '', profile, athlete: { id: '', coach_id: null, age: null, height_cm: null, training_level: null, injuries: null, goal: null },
+        program: null, phases: [], days: [], programExercises: [], exercises, sessions: [], sets: [], feedback: [], measurements: [], notes: [], water: [],
+      },
+    }))).catch((e) => setErr(String(e?.message ?? e)))
+  }, [profile, page])
   if (err) return <ErrorBox message={err} />
   if (!data) return <Spinner />
-  return <AthleteDataProvider athleteId="" readOnly base="/coach" initialData={data}>{libPage(page)}</AthleteDataProvider>
+  return <AthleteDataProvider key={data.n} athleteId="" readOnly base="/coach" initialData={data.d}>{libPage(page)}</AthleteDataProvider>
 }
 
 function CoachChat() {

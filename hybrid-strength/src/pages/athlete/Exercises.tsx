@@ -32,6 +32,8 @@ export function ExerciseLibrary() {
   const withVideo = useVideoExerciseIds()
   const { profile } = useAuth()
   const isCoach = profile?.role === 'coach' && canUseCustomExercises
+  // the coach's library is not a client's plan: no "My workout" tab there
+  const coachLib = profile?.role === 'coach'
   if (loading) return <Spinner />
   if (error || !data) return <ErrorBox message={error ?? tr('Sem dados')} onRetry={reload} />
   const visible = data.exercises.filter((e) => !e.hidden)
@@ -43,7 +45,7 @@ export function ExerciseLibrary() {
   const match = (s: string) => norm(s).includes(norm(q))
   const matchEx = (ex: Exercise) => !q || match(ex.name_pt) || match(ex.name_en) || match(exName(ex)) || match(ex.equipment) || match(exMuscles(ex).equipment) || ex.muscles_primary.some(match) || exMuscles(ex).primary.some(match)
   const searching = q.trim().length > 0
-  const showLibrary = tab === 'library' || searching || viewingHidden
+  const showLibrary = coachLib || tab === 'library' || searching || viewingHidden
 
   const counts: Record<CatFilter, number> = { all: pool.length, mine: 0, gym: 0, bodyweight: 0, functional: 0, home: 0 }
   for (const e of pool) { counts[e.category ?? 'gym']++; if (e.custom) counts.mine++ }
@@ -71,7 +73,8 @@ export function ExerciseLibrary() {
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-mist-400" />
         <input className="input pl-11" placeholder={tr('Buscar exercício, músculo ou equipamento')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Buscar exercício')} />
       </div>
-      {!searching && !viewingHidden && (
+      {coachLib && <p className="mb-3 rounded-2xl bg-ink-800 p-3 text-xs text-mist-300" data-testid="coach-plan-hint">{tr('O treino de cada cliente fica em Atletas → cliente → Programa. É exatamente o que o cliente vê no app dele.')}</p>}
+      {!coachLib && !searching && !viewingHidden && (
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-ink-800 p-1" role="tablist">
           {([['program', tr('Meu treino')], ['library', tr('Biblioteca ({n})', { n: visible.length })]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -209,7 +212,7 @@ export function ExerciseDetail() {
         </ul>
       </Section>}
 
-      <Section title={tr('Seu desempenho')}>
+      {profile?.role !== 'coach' && <Section title={tr('Seu desempenho')}>
         <div className="card space-y-3 p-4 text-sm">
           {prev ? (
             <>
@@ -232,7 +235,7 @@ export function ExerciseDetail() {
             <p className="text-mist-400">{tr('Ainda sem registros. Seus números aparecem aqui depois do primeiro treino.')}</p>
           )}
         </div>
-      </Section>
+      </Section>}
       {ex.image_is_illustration && <p className="mt-4 text-xs text-mist-400">{tr('Imagem ilustrativa da posição correta.')}</p>}
     </div>
   )

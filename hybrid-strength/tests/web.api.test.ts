@@ -647,3 +647,30 @@ describe('tick a workout as done (API)', () => {
     expect(sets).toHaveLength(1)
   })
 })
+
+describe('coach and client see the same plan (API)', () => {
+  it('every day has the same exercises, count and order for the coach and for the client, also after edits', async () => {
+    const shape = (d: { days: { id: string; name: string; position: number }[]; programExercises: { id: string; day_id: string; exercise_id: string; position: number; sets: number; reps_min: number; reps_max: number; rest_seconds: number }[] }) =>
+      [...d.days].sort((a, b) => a.position - b.position).map((day) => ({
+        day: day.name,
+        ex: d.programExercises.filter((p) => p.day_id === day.id).sort((a, b) => a.position - b.position)
+          .map((p) => [p.exercise_id, p.sets, p.reps_min, p.reps_max, p.rest_seconds]),
+      }))
+    const c0 = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    const a0 = (await rpc(athlete, 'loadAthleteData', athlete.id)).data
+    expect(shape(a0)).toEqual(shape(c0))
+    // the coach adds 4 more exercises to day 1 (→ 8+) and the client gets all of them, in order
+    const day = [...c0.days].sort((a: { position: number }, b: { position: number }) => a.position - b.position)[0]
+    const lib = c0.programExercises.filter((p: { day_id: string }) => p.day_id !== day.id).slice(0, 4).map((p: { exercise_id: string }) => ({ id: p.exercise_id }))
+    expect(lib).toHaveLength(4)
+    const before = c0.programExercises.filter((p: { day_id: string }) => p.day_id === day.id).length
+    for (let i = 0; i < lib.length; i++) {
+      const r = await rpc(coach, 'addProgramExercise', { day_id: day.id, exercise_id: lib[i].id, position: before + i + 1, sets: 3, reps_min: 8, reps_max: 12, per_side: false, rest_seconds: 90, target_load_kg: null, coach_notes: '' })
+      expect([r.status, r.data]).toEqual([200, expect.anything()])
+    }
+    const c1 = (await rpc(coach, 'loadAthleteData', athlete.id)).data
+    const a1 = (await rpc(athlete, 'loadAthleteData', athlete.id)).data
+    expect(shape(a1)).toEqual(shape(c1))
+    expect(shape(a1)[0].ex).toHaveLength(before + 4)
+  })
+})

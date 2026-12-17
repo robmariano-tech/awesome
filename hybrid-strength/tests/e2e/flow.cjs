@@ -718,8 +718,10 @@ async function signup(page, u) {
     await cp.getByRole('button', { name: 'Salvar alterações' }).click()
     await cp.getByRole('heading', { name: 'Agachamento Pausado RM 2s' }).waitFor()
     // library: "Meus exercícios" filter
+    // the coach's library is never a client's plan: no "Meu treino" tab, a pointer to the client's Program instead
     await cp.goto(BASE + '/exercicios')
-    await cp.getByRole('tab', { name: /Biblioteca/ }).click()
+    await cp.getByTestId('coach-plan-hint').waitFor()
+    assert.equal(await cp.getByRole('tab', { name: 'Meu treino' }).count(), 0)
     await cp.getByRole('button', { name: /Meus exercícios/ }).click()
     await cp.getByText('Agachamento Pausado RM 2s').waitFor()
     // hide a library exercise
@@ -738,6 +740,10 @@ async function signup(page, u) {
     await addSel.selectOption({ label: 'Agachamento Pausado RM 2s' })
     await addSel.locator('xpath=..').getByRole('button').click()
     await cp.locator('select[aria-label="Exercício"]').filter({ has: cp.locator('option:checked', { hasText: 'Agachamento Pausado RM 2s' }) }).first().waitFor()
+    // the client's own plan gets it right away, on the same day
+    await page.goto(`${BASE}/treinos`)
+    await page.getByTestId('week-day').first().getByRole('link').click()
+    await page.getByText('Agachamento Pausado RM 2s').first().waitFor()
     // the client sees the new exercise (photo, video) and no longer finds the hidden one
     await page.goto(`${BASE}/exercicios`)
     await page.getByLabel('Buscar exercício').fill('Pausado RM')

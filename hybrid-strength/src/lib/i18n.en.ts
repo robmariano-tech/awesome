@@ -1009,4 +1009,5 @@ export const EN: Record<string, string> = {
   'Feito ✓': 'Done ✓',
   'Toque no círculo para marcar o treino como feito.': 'Tap the circle to mark the workout as done.',
   'Marcado como feito': 'Marked as done',
+  'O treino de cada cliente fica em Atletas → cliente → Programa. É exatamente o que o cliente vê no app dele.': 'Each client’s workout is in Athletes → client → Program. It is exactly what the client sees in their app.',
 }
