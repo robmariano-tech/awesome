@@ -33,6 +33,11 @@ tr.t td { color: var(--ink); font-weight: 700; border-bottom: none; }
 .cover { padding: 0; display: grid; grid-template-columns: 118mm 1fr; }
 .cover .l { padding: 16mm 14mm 12mm 16mm; display: flex; flex-direction: column; }
 .cover img { width: 100%; height: 167mm; object-fit: cover; }
+.rg { display:grid; grid-template-columns:repeat(4,1fr); gap:3.5mm; }
+.rc { background:var(--card); border:1px solid var(--line); border-radius:3px; overflow:hidden; font-size:8.6pt; color:#D9D2C6; }
+.rc img { width:100%; height:34mm; object-fit:cover; display:block; } .rc div { padding:2.5mm 3mm; } .rc b { display:block; color:var(--ink); font-size:9pt; margin:1mm 0 .6mm; }
+.shot { width:100%; object-fit:cover; border-radius:3px; border:1px solid var(--line); display:block; }
+.cap { font-size:8pt; color:var(--mut); margin-top:1.5mm; }
 </style></head><body>
 
 <!-- 1 COVER -->
@@ -44,7 +49,7 @@ tr.t td { color: var(--ink); font-weight: 700; border-bottom: none; }
     <div class="lead" style="margin-top:5mm">Reformer strength and a hybrid red-light performance room, under one roof, with shared reception, coffee and showers.</div>
     <div style="margin-top:auto;font-size:7.5pt;letter-spacing:.16em;color:var(--mut);text-transform:uppercase">December 2026 · For discussion · Non-binding</div>
   </div>
-  <img src="hero.jpg" alt="">
+  <img src="img/02-hot-performance.jpg" alt="">
 </section>
 
 <!-- 2 WHAT WE AGREE ON -->
@@ -84,69 +89,30 @@ tr.t td { color: var(--ink); font-weight: 700; border-bottom: none; }
 <section class="p"><div class="brand">CLUB 1062 × HYROBX</div>
   <div class="k">03 / The HYROBX room</div>
   <h2>One room, four moods.</h2>
-  <div class="sub">Wall-mounted kit keeps the floor free. Turf rolls away. Curtains, projection and smart light change the mood in minutes.</div>
-  <div class="g4">
-    <div class="c r"><span class="tag r">Hot performance</span><h3>Red light on · 30–34 °C</h3>Hot Strength, Hot Kettlebell, Hot Calisthenics. Small groups, coached.</div>
-    <div class="c a"><span class="tag a">Hybrid arena</span><h3>Turf down · heat off</h3>HYROX-inspired: sleds, SkiErg, RowErg, wall balls, sandbags + outdoor run loops.</div>
-    <div class="c m"><span class="tag m">Mobility</span><h3>Turf away · warm</h3>Hot Mobility, stretching, joint prep. Bridges both studios' clients.</div>
-    <div class="c r"><span class="tag r">Mind &amp; recovery</span><h3>Curtains · projection</h3>Breathwork, red-light recovery, guided down-regulation sessions.</div>
-  </div>
-  <table style="margin-top:5mm">
-    <tr><th>How it runs</th><th>Detail</th></tr>
-    <tr><td>Heat blocks</td><td>Hot classes grouped (e.g. 07:00–10:00 and 17:00–21:00) so the room doesn't swing hot ↔ cold all day; 15 min changeover.</td></tr>
-    <tr><td>Climate</td><td>Fresh-air ventilation + dehumidifier in the HYROBX room (your humidity point); own electricity sub-meter for the heat.</td></tr>
-    <tr><td>Sound &amp; impact</td><td>Impact floor with acoustic underlay; acoustic buffer to the Reformer room; no sled work during quiet classes next door.</td></tr>
-  </table>
+  <div class="sub" style="margin-bottom:3.5mm">Wall-mounted kit keeps the floor free. Turf rolls away. Curtains, projection and smart light change the mood in minutes.</div>
+  <div class="rg"><div class="rc"><img src="img/02-hot-performance.jpg"><div><span class="tag r">Hot performance</span><b>Red light on · 30–34 °C</b>Hot Strength, Hot Kettlebell, Hot Calisthenics.</div></div><div class="rc"><img src="img/03-hybrid-arena.jpg"><div><span class="tag a">Hybrid arena</span><b>Turf down · heat off</b>Sleds, SkiErg, RowErg, wall balls + outdoor runs.</div></div><div class="rc"><img src="img/04-mobility.jpg"><div><span class="tag m">Mobility</span><b>Turf away · warm</b>Hot Mobility and stretching on mats.</div></div><div class="rc"><img src="img/05-mind-ocean.jpg"><div><span class="tag r">Mind &amp; recovery</span><b>Curtains · projection</b>Breathwork and red-light recovery.</div></div></div>
+  <table style="margin-top:3.5mm"><tr><th>How it runs</th><th>Detail</th></tr><tr><td>Heat blocks</td><td>Hot classes grouped (e.g. 07:00–10:00 and 17:00–21:00); 15 min changeover.</td></tr><tr><td>Climate</td><td>Fresh-air ventilation + dehumidifier; own electricity sub-meter for the heat.</td></tr><tr><td>Sound &amp; impact</td><td>Impact floor + acoustic underlay; acoustic wall and corridor buffer to the Reformer room.</td></tr></table>
 </section>
 
 <!-- 5 SPACE PLAN -->
 <section class="p"><div class="brand">CLUB 1062 × HYROBX</div>
   <div class="k">04 / Space</div>
-  <h2>~280–300 m², two rooms + shared heart.</h2>
-  <div style="display:grid;grid-template-columns:168mm 1fr;gap:6mm;margin-top:3mm">
-    <svg viewBox="0 0 680 400" width="168mm" height="99mm" style="background:#151311;border:1px solid #2E2A26;border-radius:3px">
-      <defs><pattern id="turf" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#2a3a25"/><path d="M0 10 L10 0" stroke="#34492e" stroke-width="2"/></pattern></defs>
-      <!-- HYROBX room -->
-      <rect x="12" y="12" width="370" height="230" fill="#2a1512" stroke="#E0301E" stroke-width="2"/>
-      <rect x="30" y="160" width="300" height="48" fill="url(#turf)" opacity=".95"/>
-      <g fill="#E0301E" opacity=".55"><rect x="50" y="30" width="60" height="16"/><rect x="150" y="30" width="60" height="16"/><rect x="250" y="30" width="60" height="16"/><rect x="50" y="80" width="60" height="16"/><rect x="150" y="80" width="60" height="16"/><rect x="250" y="80" width="60" height="16"/></g>
-      <rect x="355" y="30" width="14" height="180" fill="#3a3430"/>
-      <text x="24" y="130" fill="#F3EEE6" font-size="17" font-weight="700" font-family="Helvetica">HYROBX · HYBRID RED-LIGHT ROOM</text>
-      <text x="24" y="150" fill="#FF7A66" font-size="12" font-family="Helvetica">~125 m² · red-light ceiling · 14–16 per class</text>
-      <text x="40" y="190" fill="#cfe6c6" font-size="11" font-family="Helvetica">roll-out turf lane · sleds</text>
-      <text x="300" y="232" fill="#A39C91" font-size="10" font-family="Helvetica">wall rig</text>
-      <!-- Reformer -->
-      <rect x="392" y="12" width="276" height="170" fill="#221d19" stroke="#A39C91" stroke-width="2"/>
-      <g fill="#4a423b"><rect x="410" y="34" width="22" height="58"/><rect x="442" y="34" width="22" height="58"/><rect x="474" y="34" width="22" height="58"/><rect x="506" y="34" width="22" height="58"/><rect x="410" y="104" width="22" height="58"/><rect x="442" y="104" width="22" height="58"/><rect x="474" y="104" width="22" height="58"/><rect x="506" y="104" width="22" height="58"/></g>
-      <text x="545" y="80" fill="#F3EEE6" font-size="14" font-weight="700" font-family="Helvetica">CLUB 1062</text>
-      <text x="545" y="98" fill="#A39C91" font-size="11" font-family="Helvetica">Reformer</text>
-      <text x="545" y="113" fill="#A39C91" font-size="11" font-family="Helvetica">8 machines</text>
-      <text x="545" y="128" fill="#A39C91" font-size="11" font-family="Helvetica">~70 m²</text>
-      <!-- massage + PT -->
-      <rect x="392" y="190" width="130" height="52" fill="#221d19" stroke="#A39C91"/><text x="402" y="220" fill="#D9D2C6" font-size="11" font-family="Helvetica">Massage ~10 m²</text>
-      <rect x="530" y="190" width="138" height="52" fill="#2a1512" stroke="#E0301E"/><text x="540" y="214" fill="#D9D2C6" font-size="11" font-family="Helvetica">PT / assessment</text><text x="540" y="230" fill="#A39C91" font-size="10" font-family="Helvetica">~12 m² (HYROBX)</text>
-      <!-- buffer -->
-      <rect x="12" y="250" width="656" height="20" fill="#1c1a18" stroke="#3a3430" stroke-dasharray="4 3"/><text x="20" y="264" fill="#A39C91" font-size="10" font-family="Helvetica">acoustic buffer / storage ~15 m²</text>
-      <!-- shared -->
-      <rect x="12" y="278" width="200" height="110" fill="#2b2216" stroke="#F2A23A" stroke-width="2"/><text x="24" y="320" fill="#F3EEE6" font-size="13" font-weight="700" font-family="Helvetica">WC + SHOWERS</text><text x="24" y="338" fill="#F2A23A" font-size="11" font-family="Helvetica">~30 m² · shared</text>
-      <rect x="220" y="278" width="448" height="110" fill="#2b2216" stroke="#F2A23A" stroke-width="2"/><text x="236" y="318" fill="#F3EEE6" font-size="13" font-weight="700" font-family="Helvetica">RECEPTION · COFFEE · LOUNGE</text><text x="236" y="336" fill="#F2A23A" font-size="11" font-family="Helvetica">~35 m² · shared · one entrance</text>
-      <rect x="600" y="372" width="40" height="16" fill="#F2A23A"/><text x="575" y="366" fill="#F2A23A" font-size="9" font-family="Helvetica">ENTRANCE</text>
-    </svg>
+  <h2>~300 m², two rooms + shared heart.</h2>
+  <div style="display:grid;grid-template-columns:172mm 1fr;gap:6mm;margin-top:3mm">
+    <div><img class="shot" src="img/01-overview.jpg" style="height:97mm"><div class="cap">3D overview: HYROBX room (left, red light on) · CLUB 1062 Reformer room (right) · shared front with reception, coffee, WC + showers.</div></div>
     <div>
-      <table>
-        <tr><th>Area</th><th class="n">m²</th></tr>
-        <tr><td>HYROBX hybrid red-light room</td><td class="n">~125</td></tr>
-        <tr><td>CLUB 1062 Reformer room</td><td class="n">~70</td></tr>
-        <tr><td>PT / assessment (HYROBX)</td><td class="n">~12</td></tr>
-        <tr><td>Massage (CLUB 1062)</td><td class="n">~10</td></tr>
-        <tr><td>WC + showers (shared)</td><td class="n">~30</td></tr>
-        <tr><td>Reception, coffee, lounge (shared)</td><td class="n">~35</td></tr>
-        <tr><td>Acoustic buffer / storage</td><td class="n">~15</td></tr>
-        <tr class="t"><td>Total</td><td class="n">~297</td></tr>
-      </table>
-      <div class="note">Schematic only. Final layout depends on the property. Ground floor preferred, ceiling ≥ 3 m, power for the hot ceiling (~15–20 kW).</div>
+      <table><tr><th>Area</th><th class="n">m²</th></tr><tr><td>HYROBX hybrid red-light room</td><td class="n">~120</td></tr><tr><td>CLUB 1062 Reformer room (8 machines)</td><td class="n">~78</td></tr><tr><td>PT / assessment (HYROBX)</td><td class="n">~10</td></tr><tr><td>Massage (CLUB 1062)</td><td class="n">~9</td></tr><tr><td>WC + showers (shared)</td><td class="n">~23</td></tr><tr><td>Reception, coffee, lounge (shared)</td><td class="n">~28</td></tr><tr><td>Corridor · acoustic buffer (shared)</td><td class="n">~22</td></tr><tr class="t"><td>Total (net)</td><td class="n">~290</td></tr></table>
+      <div class="note">Schematic 3D model, not a surveyed building. Ground floor preferred, ceiling ≥ 3 m, power for the hot ceiling (~15–20 kW). Interactive 3D model and 2D plan available.</div>
     </div>
   </div>
+</section>
+
+<!-- 5b WALK THROUGH -->
+<section class="p"><div class="brand">CLUB 1062 × HYROBX</div>
+  <div class="k">04b / Walk through</div>
+  <h2>Two rooms. Two identities. One entrance.</h2>
+  <div class="sub">Separate rooms and businesses, with one shared front door, reception and community.</div>
+  <div class="g3"><div><img class="shot" src="img/07-reformer-club1062.jpg" style="height:56mm"><h3 style="margin-top:2.5mm">CLUB 1062 · Reformer room</h3><div class="cap" style="color:#D9D2C6">Calm, warm wood, mirror wall, 8 machines.</div></div><div><img class="shot" src="img/08-reception-lounge.jpg" style="height:56mm"><h3 style="margin-top:2.5mm">Shared reception · coffee · lounge</h3><div class="cap" style="color:#D9D2C6">One check-in for both studios; coffee as pop-up counter.</div></div><div><img class="shot" src="img/06-mind-cosmic.jpg" style="height:56mm"><h3 style="margin-top:2.5mm">HYROBX · Mind (cosmic projection)</h3><div class="cap" style="color:#D9D2C6">Immersive projection: ocean, jungle or cosmic.</div></div></div>
 </section>
 
 <!-- 6 WHO OFFERS WHAT -->
