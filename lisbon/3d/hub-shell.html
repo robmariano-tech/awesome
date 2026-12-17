@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>CLUB 1062 × HYROBX — Lisbon hub 3D</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0b0a09;color:#F3EEE6;font-family:'Helvetica Neue',Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;touch-action:none}
+  button{background:#1c1a18;border:1px solid #34302b;color:#eee;border-radius:7px;padding:7px 8px;font-size:12px;cursor:pointer}
+  button:hover{background:#2a2622} button.on{background:#E0301E;border-color:#E0301E;color:#fff}
+  .k{color:#E0301E;font-size:10px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+  #panel{position:fixed;top:12px;left:12px;width:310px;max-height:calc(100% - 24px);overflow:auto;background:rgba(14,13,12,.92);border:1px solid #2E2A26;border-radius:12px;padding:14px;font-size:12.5px;line-height:1.4;backdrop-filter:blur(8px);z-index:2}
+  body.collapsed #panel .body{display:none} body.collapsed #panel{width:auto}
+  #toggle{position:absolute;top:10px;right:10px;padding:2px 9px}
+  h1{font-size:16px;margin:3px 0 0;padding-right:34px;font-weight:600} .sub{color:#A39C91;font-size:12px;margin-top:2px}
+  .sec{margin-top:11px;padding-top:9px;border-top:1px solid #26231f}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px} .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+  #mode-info{margin-top:8px;background:#171513;border-left:3px solid #E0301E;padding:8px 10px;border-radius:4px}
+  #mode-info b{display:block;font-size:13px} #mode-info span{color:#F2A23A;font-size:11px} #mode-info p{color:#cfc8bd;margin-top:3px}
+  table{width:100%;border-collapse:collapse;margin-top:4px;font-size:11.5px} td{padding:3px 0;border-bottom:1px solid #221f1c;color:#d9d2c6} td.r{text-align:right;white-space:nowrap}
+  td i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px} tr.t td{font-weight:700;color:#fff;border:0}
+  label{display:flex;gap:6px;align-items:center;margin-top:7px;cursor:pointer;color:#cfc8bd} .help{color:#8f887d;font-size:11px;margin-top:6px}
+  #pad{position:fixed;right:16px;bottom:16px;display:none;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;z-index:2}
+  body[data-view=walk] #pad{display:grid}
+  #pad button{font-size:19px;border-radius:12px;background:rgba(20,18,16,.85);touch-action:none}
+  #cap{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(12,11,10,.85);border:1px solid #3a342e;border-radius:12px;padding:12px 18px;max-width:560px;width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .6s;pointer-events:none;z-index:2}
+  #cap b{display:block;font-size:18px;font-weight:600} #cap span{color:#F2A23A;font-size:11px;letter-spacing:.12em;text-transform:uppercase} #cap p{color:#cfc8bd;font-size:13px;margin-top:4px}
+  #tour-ui{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;gap:8px;z-index:3} body[data-view=tour] #tour-ui{display:flex}
+  #welcome{position:fixed;inset:0;background:radial-gradient(ellipse at 70% 30%,rgba(224,48,30,.25),rgba(11,10,9,.96) 60%);display:flex;align-items:center;justify-content:center;z-index:5;padding:20px}
+  #welcome .box{max-width:480px;text-align:center} #welcome h2{font-size:34px;font-weight:300;margin:10px 0} #welcome p{color:#cfc8bd;margin-bottom:18px;line-height:1.5}
+  #welcome button{font-size:14px;padding:11px 18px;margin:4px} #start{background:#E0301E;border-color:#E0301E}
+  @media (max-width:640px){ #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:46%;border-radius:12px 12px 0 0} body[data-view=walk] #panel,body[data-view=tour] #panel{display:none} #cap{bottom:150px} #pad{bottom:12px;right:12px} }
+</style>
+</head>
+<body data-view="orbit">
+<div id="app"></div>
+<div id="panel">
+  <button id="toggle">–</button>
+  <div class="k">Lisbon · shared hub · schematic</div>
+  <h1>CLUB 1062 × HYROBX</h1>
+  <div class="sub">Two studios · one home · ~300 m²</div>
+  <div class="body">
+    <div class="sec"><div class="k">View</div>
+      <div class="grid g4 views"><button id="v-orbit">3D</button><button id="v-plan">Plan</button><button id="v-walk">Walk</button><button id="v-tour">Tour</button></div>
+      <label><input type="checkbox" id="lbl" checked> Room labels</label>
+    </div>
+    <div class="sec"><div class="k">HYROBX room · mode</div>
+      <div class="grid"><button data-mode="hot">Hot performance</button><button data-mode="hybrid">Hybrid arena</button><button data-mode="mobility">Mobility</button><button data-mode="mind">Mind &amp; recovery</button></div>
+      <div class="grid g3" id="themes" style="display:none"><button data-theme="ocean" class="on">Ocean</button><button data-theme="jungle">Jungle</button><button data-theme="cosmic">Cosmic</button></div>
+      <div id="mode-info"></div>
+    </div>
+    <div class="sec"><div class="k">Rooms</div><table id="rooms"></table></div>
+    <div class="sec"><button id="shot">Save image</button>
+      <div class="help">Walk: W A S D or arrows, drag to look (phone: on-screen pad). Schematic layout. The final plan depends on the property.</div></div>
+  </div>
+</div>
+<div id="cap"></div>
+<div id="tour-ui"><button id="tour-next">Next ›</button><button id="tour-stop">End tour</button></div>
+<div id="pad"><button data-k="tl">⟲</button><button data-k="f">▲</button><button data-k="tr">⟳</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button></div>
+<div id="welcome"><div class="box">
+  <div class="k">Lisbon · 2027</div>
+  <h2>Two studios.<br>One home.</h2>
+  <p>CLUB 1062 Reformer and the HYROBX hybrid red-light room, with shared reception, coffee and showers. See the HYROBX room change between hot, hybrid, mobility and mind modes.</p>
+  <button id="start">Start guided tour</button><button id="explore">Explore freely</button>
+</div></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
