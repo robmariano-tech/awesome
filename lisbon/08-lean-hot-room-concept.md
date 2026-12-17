@@ -29,6 +29,21 @@
 
 *Cautious = 30 members at opening, 8 new a month, 6% leaving a month. Profit before tax, depreciation and owner salary. Coach pay €22 + €5 bonus (hiring mix, lisbon/07).
 
+### Where the rents come from
+- **Together, €3,000 total:** the partner's own budget (her proposal, slide 9). It matches real listings such as Rua de Macau 34, Paço de Arcos: 378 m² for €2,500. **€1,500 is your 50% share. €1,850 is your share if the rent were split by room size (~62%).** These are your shares, not the price of 300 m².
+- **Alone, €1,800 for ~160 m²: this was my assumption, not a specific listing.** I took it as a mid-point of real idealista listings (7 and 17 Dec 2026). The real range is wider:
+
+| Real listing (idealista) | m² | Rent | Link | Alone with this rent: break-even / year-1 profit |
+|---|---|---|---|---|
+| Lapa, R. de Sant'Ana à Lapa | 150 | €1,350 | [35422073](https://www.idealista.pt/imovel/35422073/) | 60 members / €84k |
+| Algés, R. Eduardo A. Pedroso 18 (ground + basement) | 201 | €1,500 | [34903462](https://www.idealista.pt/imovel/34903462/) | — (2 floors, not ideal) |
+| Marvila, R. Vale Formoso de Cima (warehouse) | 260 | €1,950 | [35541710](https://www.idealista.pt/imovel/35541710/) | 69 / €71k |
+| Lapa, Av. Infante Santo 58-G | 159 | €2,500 | [35485089](https://www.idealista.pt/imovel/35485089/) | 70 / €70k |
+| Paço de Arcos, warehouse (4 m ceiling) | 220 | €2,640 | [35464993](https://www.idealista.pt/imovel/35464993/) | — |
+| Belém, R. do Embaixador 126A | 155 | €2,750 | [35413846](https://www.idealista.pt/imovel/35413846/) | 72 / €67k |
+
+So **alone realistically costs €1,350–2,750 rent**, i.e. break-even at **60–72 members**, versus **65** together. Together still gives more (reception, showers, café) for about the same money.
+
 **Key result: on paper, together and alone cost about the same.** For the same money, together gives you more (staffed reception, showers, café, a bigger premium place, a partner who does admin). Alone gives you more freedom and less dependency.
 **Not in the model (upside of together):** her Reformer clients crossing over. Even **10–15 extra members** from her community would make "together" clearly better.
 

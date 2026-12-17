@@ -310,7 +310,7 @@ CAP_FIRST, CAP_LAST = L(7), L(6 + 2 * N)
 d = wb.create_sheet("Dashboard", 1)
 widths(d, [3, 48, 18, 4, 30, 40])
 d["B2"] = "HYROBX Lisbon — Dashboard"; d["B2"].font = TITLE
-d["B4"] = "Choose scenario (A–E)"; d["B4"].font = B; inp(d["C4"]); d["C4"] = "E"
+d["B4"] = "Choose scenario (A–E)"; d["B4"].font = B; inp(d["C4"]); d["C4"] = "F"
 d["B5"] = "Fit-out level (Lean / Premium)"; d["B5"].font = B; inp(d["C5"]); d["C5"] = "Lean"
 d["B6"] = "Working capital buffer (months of costs)"; d["B6"].font = B; inp(d["C6"], NUM); d["C6"] = 3
 dv1 = DataValidation(type="list", formula1='"' + ",".join(KEYS) + '"'); dv2 = DataValidation(type="list", formula1='"Lean,Premium"')
