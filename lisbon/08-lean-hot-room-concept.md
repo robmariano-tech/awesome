@@ -1,56 +1,76 @@
-# HYROBX Lean — one red-light hot room (together or alone)
+# HYROBX Lisbon — hybrid hot room: team up or go alone?
 
-*17 Dec 2026. Planning estimates from `HYROBX-Lisbon-financial-model.xlsx` (options E, F, G). Not quotes. Your share only.*
+*17 Dec 2026 (corrected). Planning estimates from `HYROBX-Lisbon-financial-model.xlsx`, options **F** (together) and **G** (alone). Not quotes. HYROBX side only.*
 
-## 1. The lean concept in one line
-**One 120–130 m² convertible room with an infrared / red-light ceiling** that runs all four HYROBX modes with low-cost tools: roll-out turf, wall-mounted kit, manual curtains, a projector and smart lights. No treadmills (outdoor runs), self check-in, coaches from our own training programme.
+## 1. The HYROBX room (same in both options)
+**One ~120–130 m² hybrid room** with an **infrared / red-light ceiling** and a **roll-out turf lane**:
+- **Hot classes** with the red light on: Hot Strength, Hot Kettlebell, Hot Calisthenics, Hot Mobility.
+- **Hybrid HYROX-inspired classes** on the turf with the heat off: sleds, SkiErg/RowErg, wall balls, sandbags, plus outdoor run loops (no treadmills).
+- **Mind / recovery** with curtains closed, projection and red glow: breathwork, red-light recovery.
+- Wall-mounted rig and bars keep the floor free. Projector, manual curtains and smart lights change the mood cheaply.
+- Group hot classes in blocks (e.g. 07–10, 17–21), 15 min changeover, dehumidifier + fresh air, and check the unit's power (~15–20 kW for the ceiling).
 
-| Mode | Room set-up | Heat | Example classes |
+## 2. The two options
+**F — TOGETHER (what you discussed with her):** one space of ~250–300 m² with **two separate rooms**. **Your hybrid hot room** and **her Reformer/Megaformer room** (8 machines, ~65–75 m²), plus shared reception, café counter, WC/showers and the massage/PT room. **Two independent companies** with shared costs under a cost-sharing agreement. No room renting between you.
+
+**G — ALONE:** your own ~150–180 m² space with the same hybrid hot room, a WC/shower and self check-in.
+
+| HYROBX side | **F — Together (50/50 split)** | F — split by room size (~62/38) | **G — Alone** |
 |---|---|---|---|
-| **HOT PERFORMANCE** | Turf down, KB/DB out, red ceiling on | 30–34 °C (moderate for HIIT) | Hot Strength, Hot HIIT, Hot Calisthenics |
-| **HYROX ARENA** | Turf lane, sleds, 2 Ski + 2 Row, wall balls; outdoor run loop | Off, full ventilation | HYROX Small Group, Race Prep, Run Club |
-| **FLOW STUDIO** | Turf rolled away, mats, warm light | 36–38 °C or neutral | Hot Pilates (partner or ours), Hot Mobility, Yoga |
-| **MIND EXPERIENCE** | Curtains closed, projection (ocean/jungle/cosmic), red glow only | Warm, low | Breathwork, Red-Light Recovery, Meditation |
+| Space / your rent | ~300 m² / €1,500 | ~300 m² / €1,850 | ~160 m² / €1,800 |
+| What you get | Hot room + staffed reception, showers, café, massage/PT room, bigger "destination" | same | Hot room + basic WC/shower, self check-in |
+| **Upfront (lean / premium)** | **€61k / €97k** | €61k | **€65k / €109k** |
+| Cash needed incl. 3 months buffer (lean) | €85k | €87k | €89k |
+| Monthly costs | €8.0k | €8.4k | €8.2k |
+| **Break-even members** | **65** | 69 | **64** |
+| Profit year 1: base / cautious* | €77k / –€10k | €72k / –€15k | €78k / –€9k |
+| Profit year 2: base / cautious | €185k / €44k | €180k / €38k | €186k / €44k |
+| Payback: base / cautious | m11 / m32 | m12 / m36 | m11 / m32 |
 
-**What we drop to keep it lean:** motorised curtains, LED video walls, treadmills, a separate hot studio, a staffed reception (G), a kitchen.
-**Rules that make it work:** group hot classes in blocks (e.g. 07–10 and 17–21) so the room doesn't swing hot↔cold all day; 15 min changeover; a dehumidifier plus fresh-air ventilation (the partner flagged humidity); check the **electrical power** of the unit (an infrared ceiling for 130 m² needs roughly 15–20 kW).
+*Cautious = 30 members at opening, 8 new a month, 6% leaving a month. Profit before tax, depreciation and owner salary. Coach pay €22 + €5 bonus (hiring mix, lisbon/07).
 
-## 2. Together or alone — side by side
-| | **E — her proposal as sent** | **F — LEAN together** | **G — LEAN alone** |
-|---|---|---|---|
-| Set-up | Hub ~300 m²: HYROBX 90 m² room + separate shared 40 m² Hot Pilates room | Hub ~260 m²: **HYROBX room *is* the hot room**; her Hot Pilates rents slots in it | Own ~160 m² (e.g. Algés, Marvila, Linda-a-Velha), one hot room, WC, self check-in |
-| Rent (total / your share) | €3,000 / €1,500 | €2,600 / €1,300 | €1,800 / €1,800 |
-| Class size | 14 | 16 | 16 |
-| Coach pay used | €28 (+€5 bonus) | €22 (+€5): hiring mix from lisbon/07 | €22 (+€5) |
-| **Upfront — lean / premium** | €49.5k / €92.7k | **€52.1k / €86.8k** | €64.8k / €108.9k |
-| Cash needed incl. 3 months buffer (lean) | €75.7k | **€75.4k** | €89.3k |
-| Monthly costs | €8.7k (€7.9k at €22 coach pay) | **€7.8k** | €8.2k |
-| Other income | ~€700 Hot Pilates share | ~€700 her slots in our room | ~€300 off-peak room hire / PT |
-| **Break-even members** | 65 (58 at €22) | **57** | 64 |
-| Capacity | ~190 | ~220 | ~220 |
-| Profit year 1 — base / cautious* | €74k / –€11k | **€88k / +€1k** | €78k / –€9k |
-| Profit year 2 — base / cautious | €175k / €43k | **€196k / €54k** | €186k / €44k |
-| Payback — base / cautious | m10 / m29 | **m10 / m24** | m11 / m32 |
-| Control of the hot room + HYROBX concept | Low (shared room, one operator) | **High (our room, she rents it)** | Full |
-| Brand / expansion freedom | Umbrella co-owned 50/50 | Umbrella co-owned → negotiate limits | **Full** |
-| Workload / risk | Shared | Shared | All on you (lease, cleaning, front desk) |
+**Key result: on paper, together and alone cost about the same.** For the same money, together gives you more (staffed reception, showers, café, a bigger premium place, a partner who does admin). Alone gives you more freedom and less dependency.
+**Not in the model (upside of together):** her Reformer clients crossing over. Even **10–15 extra members** from her community would make "together" clearly better.
 
-*Cautious = 30 members at opening, 8 new a month, 6% leaving a month. Profit is before tax, depreciation and owner salary.
+## 3. Reading the call: what each side brings
+| She brings | You bring |
+|---|---|
+| Organisation, admin, finance planning (business plan, bank file) | 15 years opening and running studios; HYROX / hot / strength know-how |
+| Bank-financing route for her side (application planned for January) | **Technical Director title**, which the law requires for the premises. Valuable to her too |
+| Family network for air-con, humidity control and engineering | Angel network, run clubs, Berlin community, events |
+| Market research (Lisbon competitors, pricing), TikTok know-how | Equipment sourcing, coach training programme |
+| Reformer/Megaformer concept: different machines, mostly different clients | Hybrid hot + HYROX concept: complementary, not competing |
 
-## 3. What the numbers say
-1. **Monthly costs are close in all three (€7.8–8.7k).** The real differences are **control, upfront cash and risk**, not monthly profit.
-2. **F is the strongest:** lowest break-even (57), the only option that stays **positive in year 1 even in the cautious case**, and HYROBX keeps its signature hot room. She saves money too: no separate 40 m² hot studio and a smaller unit (~€400/month less rent for the hub).
-3. **G (alone) costs ~€13k more upfront and needs ~7 more members**, but gives full freedom (brand, Berlin, timetable). It's a solid plan B if terms with her limit HYROBX.
-4. **E as proposed** shrinks HYROBX to a 90 m² room without its hot concept. Only choose it if the brand and Hot-room terms are clearly in your favour.
+**Fit:** strong. The two concepts are complementary (machine Pilates vs hot strength / hybrid). Her clients are a natural market for recovery, mobility and strength, and yours for core/Pilates. Your skills fill each other's gaps, which was your own point on the call (avoid inactive partners like in Berlin).
 
-## 4. Recommendation
-**Propose F to her: "one hub, one hot room, two businesses."** HYROBX builds and runs the red-light hot room. Her Hot Pilates uses it in fixed slots, either as a room fee or a revenue share. Shared costs stay 50/50. **Keep G ready as the fall-back** (shortlist 2–3 spaces of 150–200 m² with WC and enough power).
+## 4. Risks of teaming up (and how to cover them)
+| Risk | Cover |
+|---|---|
+| **Her bank loan or timing slips → the whole project waits** | Agree a deadline. If financing isn't approved by a date (e.g. March), each side is free. Keep G spaces on the shortlist |
+| **One side fails or leaves → the other carries the space** | Two direct leases; exit clause with 6 months' notice; right to find a replacement tenant; buy-out of shared works at depreciated value |
+| **Noise / vibration** (sleds, drops next to Reformers) | Acoustic buffer (she already planned 15 m²), impact floor + underlay, timetable rules (no sled sessions during her quiet classes) |
+| **Overlap** (Hot Pilates, mat Pilates, café, therapy room) | Written "who offers what" list: **she** Reformer/Megaformer + massage; **you** hot strength, hybrid/HYROX, mobility, breathwork. Hot Mat Pilates: decide now (your room, your coaches, or not at all) |
+| **Brand co-ownership limits HYROBX** (Berlin next) | HYROBX stays 100% yours. Start with **co-branding** ("HYROBX × CLUB 1062"). Only co-own a location name, licensed for this site only, with exit rules |
+| **Cost split fairness** | Her proposal is 50/50. Your room is about twice hers, so she may later ask for a split by size (~62/38). That's ~€350/month more for you. Agree the rule up front so it doesn't become a fight |
+| **Capital amounts in her deck** | Remove both companies' capital figures before the deck goes to any bank or third party |
 
-## 5. Next steps after this topic
-1. **Get 3 quotes** for an infrared / red-light ceiling + ventilation/dehumidifying for ~130 m². This is the biggest unknown (€16–26k in the model vs €50–60k mentioned on the call) and decides F vs G.
-2. **Meet her with F (preferred) and E** (her version), plus your points: brand terms that don't limit HYROBX, removing both companies' capital figures from the deck, and reception hours.
-3. **Visit 2–3 spaces** that fit both F and G: Paço de Arcos (Rua de Macau 34, 378 m², €2,500), Marvila (316 m² €3,400; 260 m² €1,950), Algés (201 m² €1,500). Check ceiling ≥ 3 m, electrical power, WC/showers, licence of use.
-4. **2D plan + 3D app of the lean hot room** (4 modes) → renders for her, the bank and the pitch deck.
-5. **Founding-100 pre-sale + TikTok plan**, starting ~3 months before opening (with run clubs).
-6. **Accountant + labour lawyer session**: cost-sharing contract, two leases, coach contracts (lisbon/07 questions).
-7. **Update the pitch deck** for angel investors (no personal investment amounts).
+## 5. Verdict
+**Teaming up makes sense, under conditions.** The money is the same as going alone, so you team up for the extras (reception, showers, café, premium place, admin partner, cross-selling), and only if:
+1. The space has **two rooms + showers for ≤ ~€3,000/month** (Paço de Arcos, Marvila, Beato, not Lapa).
+2. **HYROBX stays independent** (brand, expansion, timetable in your room).
+3. There's a **clear exit** and a **financing deadline**.
+4. Hot room cost is confirmed by **quotes** (it's all yours in both options).
+
+If any of these fails, **go alone (G)**: same profit, about €4k more upfront, more work for you.
+
+## 6. How to team up — step by step
+1. **Heads of terms (1–2 pages, non-binding), now:** two companies, two rooms, shared areas, cost split rule, who offers what, brand approach, exit, financing deadline.
+2. **Space search together:** 250–300 m², two rooms + showers, ceiling ≥ 3 m, power for the hot ceiling, licence of use for fitness (+ café counter).
+3. **Quotes:** hot ceiling + ventilation (you), Reformer machines (her), common works (shared).
+4. **Lawyer + accountant:** cost-sharing agreement, two leases, VAT on recharges, who employs the receptionist. Rob as Technical Director for the premises: agree a fee or count it in the cost split.
+5. **Test the partnership before signing a lease:** 2–3 joint pop-up events (outdoor HYROX run + Reformer/mobility sessions with a run club) and a shared founding-member pre-sale page.
+6. **Sign leases → fit-out → pre-sale (3 months) → open.**
+
+## 7. Next deliverables
+- **2D plan + 3D app of the two-room hub** (your hybrid hot room in 4 modes + her Reformer room + shared areas). Use it with her, the landlord and the bank.
+- Draft **heads of terms** to discuss with her.
