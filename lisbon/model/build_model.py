@@ -26,8 +26,8 @@ EUR2 = '€#,##0.00'
 PCT = '0%'
 NUM = '#,##0'
 
-KEYS = ["A", "B", "C", "D", "E"]
-SC = ["C", "D", "E", "F", "G"]          # scenario columns on Scenarios / Compare
+KEYS = ["A", "B", "C", "D", "E", "F", "G"]
+SC = ["C", "D", "E", "F", "G", "H", "I"]          # scenario columns on Scenarios / Compare
 LASTC = SC[-1]
 N = len(KEYS)
 
@@ -58,6 +58,8 @@ lines = [
     "2. 'Pricing' = membership prices, plan mix, VAT, founding offer, growth, churn, coach bonus.",
     "3. 'Scenarios' = the 5 space options (A–E): rent, size, sharing, classes, coach pay, monthly costs.",
     "   E = the shared-hub proposal from the Pilates partner (Dec 2026): ~300 m², 50/50 shared costs, separate companies.",
+    "   F = LEAN together: smaller hub, HYROBX room IS the red-light hot room (her Hot Pilates rents slots in it).",
+    "   G = LEAN alone: own ~160 m² space, one convertible red-light hot room, self check-in, no reception.",
     "4. 'Capex' = fit-out and equipment, Lean vs Premium. A–D are scaled by size; E uses the partner proposal's shared works.",
     "5. 'Dashboard' = pick a scenario and fit-out level; key numbers, break-even and payback.",
     "6. 'Monthly' = 36-month plan for the chosen scenario. 'Compare' = all options side by side.",
@@ -122,27 +124,32 @@ s["B2"] = "The space options"; s["B2"].font = TITLE
 hdr(s, 4, [""] + KEYS + ["Notes"], col=2)
 NC = 3 + N  # notes column
 srows = [
-    (5, "Option", ["100 m² shared", "Lapa 150 m², shared", "100 m² alone", "~200 m² alone", "Shared hub ~300 m² (partner proposal)"], None, ""),
-    (6, "Example listing", ["(Lapa 130 m² €1,000 — rejected, damp)", "R. Sant'Ana à Lapa", "Av. Infante Santo", "LX Factory / Almirante Reis", "Paço de Arcos / Marvila / Beato"], None, "see lisbon/05 and 06"),
-    (7, "Size (m²) — total space", [100, 150, 100, 200, 300], NUM, ""),
-    (8, "Total rent / month", [1000, 1350, 1250, 3000, 3000], EUR, "Asking rent; E = partner budget"),
-    (9, "Partner pays share of space", [.5, .5, 0, 0, .5], PCT, "Rent, utilities and shared fit-out"),
-    (10, "HYROBX classes / week", [25, 30, 40, 50, 40], NUM, "E: own 90 m² room"),
-    (11, "Classes / week coached by Rob (unpaid)", [8, 8, 8, 8, 8], NUM, "Set 0 if all coaches are paid"),
-    (12, "Coach base pay per class", [28, 28, 28, 28, 28], EUR, "Agreed range €24 (new) – €35 (experienced)"),
-    (13, "Utilities €/m² / month (energy, water, internet)", [5, 5, 5, 5, 2.27], EUR2, "E: €680 total in partner budget"),
-    (14, "Insurance (own)", [60, 60, 100, 120, 60], EUR, ""),
-    (15, "Booking software + app (own)", [120, 120, 150, 180, 120], EUR, "E: one shared website, own booking"),
-    (16, "Accountant (own)", [150, 150, 200, 250, 150], EUR, ""),
-    (17, "Cleaning + towels", [200, 200, 350, 500, 250], EUR, "E: your 50% of €500"),
-    (18, "Marketing (ads, content)", [600, 600, 900, 1000, 750], EUR, "E: €600 own + €150 shared"),
-    (19, "Music licence", [40, 40, 60, 70, 40], EUR, ""),
-    (20, "Maintenance / security", [100, 100, 150, 200, 140], EUR, "E: your 50% of €280"),
-    (21, "Other / contingency", [30, 30, 90, 80, 100], EUR, "E: your 50% of €200"),
-    (22, "Reception / manager", [0, 0, 0, 1800, 700], EUR, "E: your 50% of €1,400 shared reception"),
-    (23, "Owner salary (optional)", [0, 0, 0, 0, 0], EUR, "e.g. €900 min. wage ×14/12 + social security ≈ €1,300"),
-    (24, "Spots per class", [14, 14, 14, 16, 14], NUM, "E: 90 m² HYROX/strength room"),
-    (25, "Other income / month (net)", [0, 0, 0, 0, 700], EUR, "E: share of Hot Pilates result (~€730 in her example) + PT room — TBC"),
+    (5, "Option", ["100 m² shared", "Lapa 150 m², shared", "100 m² alone", "~200 m² alone",
+                   "Shared hub ~300 m² (partner proposal)", "LEAN together: hub ~260 m², 1 hot room",
+                   "LEAN alone: ~160 m², 1 hot room"], None, ""),
+    (6, "Example listing", ["(Lapa 130 m² €1,000 — rejected, damp)", "R. Sant'Ana à Lapa", "Av. Infante Santo",
+                            "LX Factory / Almirante Reis", "Paço de Arcos / Marvila / Beato",
+                            "Paço de Arcos / Marvila (~€10/m²)", "Algés / Marvila / Linda-a-Velha"], None, "see lisbon/05, 06, 08"),
+    (7, "Size (m²) — total space", [100, 150, 100, 200, 300, 260, 160], NUM, ""),
+    (8, "Total rent / month", [1000, 1350, 1250, 3000, 3000, 2600, 1800], EUR, "Asking rent; E = partner budget"),
+    (9, "Partner pays share of space", [.5, .5, 0, 0, .5, .5, 0], PCT, "Rent, utilities and shared fit-out"),
+    (10, "HYROBX classes / week", [25, 30, 40, 50, 40, 40, 40], NUM, "E: own 90 m² room; F/G: 120–130 m² hot room"),
+    (11, "Classes / week coached by Rob (unpaid)", [8, 8, 8, 8, 8, 8, 8], NUM, "Set 0 if all coaches are paid"),
+    (12, "Coach base pay per class", [28, 28, 28, 28, 28, 22, 22], EUR, "F/G: hiring mix (interns + part-time contract), see lisbon/07"),
+    (13, "Utilities €/m² / month (energy, water, internet)", [5, 5, 5, 5, 2.27, 3.08, 4], EUR2, "E: €680; F: €800 total (more heat); G: €640"),
+    (14, "Insurance (own)", [60, 60, 100, 120, 60, 60, 100], EUR, ""),
+    (15, "Booking software + app (own)", [120, 120, 150, 180, 120, 120, 150], EUR, "G: incl. self check-in / door access"),
+    (16, "Accountant (own)", [150, 150, 200, 250, 150, 150, 200], EUR, ""),
+    (17, "Cleaning + towels", [200, 200, 350, 500, 250, 250, 350], EUR, "E/F: your 50% of €500"),
+    (18, "Marketing (ads, content)", [600, 600, 900, 1000, 750, 750, 900], EUR, "E/F: €600 own + €150 shared"),
+    (19, "Music licence", [40, 40, 60, 70, 40, 40, 60], EUR, ""),
+    (20, "Maintenance / security", [100, 100, 150, 200, 140, 140, 150], EUR, "E/F: your 50% of €280"),
+    (21, "Other / contingency", [30, 30, 90, 80, 100, 100, 90], EUR, "E/F: your 50% of €200"),
+    (22, "Reception / manager", [0, 0, 0, 1800, 700, 700, 0], EUR, "E/F: your 50% of €1,400; G: self check-in"),
+    (23, "Owner salary (optional)", [0, 0, 0, 0, 0, 0, 0], EUR, "Gerente on min. wage ≈ €1,330 with TSU (lisbon/07)"),
+    (24, "Spots per class", [14, 14, 14, 16, 14, 16, 16], NUM, "E: 90 m² room; F/G: 120–130 m² room"),
+    (25, "Other income / month (net)", [0, 0, 0, 0, 700, 700, 300], EUR,
+     "E: Hot Pilates result share; F: her Hot Pilates rents slots in our room; G: off-peak room hire / PT"),
 ]
 for r, n, vals, f, note in srows:
     s.cell(row=r, column=2, value=n)
@@ -219,45 +226,82 @@ for i, (n, l, pm, sc_, sh) in enumerate(items):
                      f"*IF($E{r}=\"changing\",IF({m2}>=200,1.6,IF({m2}>=150,1.3,1)),1)"
                      f"*IF($F{r}=\"yes\",1-{part},1)")
             x.cell(row=r, column=col, value=f).number_format = EUR
-    for lvl in (0, 1):
-        x.cell(row=r, column=7 + 4 * 2 + lvl, value="see E block").font = NOTE
+    for k in range(4, N):
+        for lvl in (0, 1):
+            x.cell(row=r, column=7 + k * 2 + lvl, value=f"see {KEYS[k]} block").font = NOTE
 tr = last + 1
 x.cell(row=tr, column=2, value="TOTAL UPFRONT (your share)").font = B
 
-# E block — partner proposal (Dec 2026)
+# Custom blocks for options E, F, G (your share)
+blocks = {
+    "E": ("Option E — shared hub (partner proposal, Dec 2026): your share", [
+        ("Shared works + Hot Pilates studio (your 50%)", 15000, 22250, "Proposal: €44,500 upper estimate total, €22,250 each; Hot studio €14k of it"),
+        ("Deposit (your share)", 3000, 3000, "Proposal: €3,000 each"),
+        ("Performance kit: rig, sleds, KB/DB, SkiErg/rower", 15000, 25000, "Exclusive HYROBX equipment"),
+        ("Impact floor + turf, acoustic mats (90 m² room)", 4000, 8000, "Proposal: impact-resistant floor + insulation"),
+        ("AV, lighting scenes, projector (own room)", 3000, 8000, ""),
+        ("Infrared / red-light in HYROBX room (optional)", 0, 6000, "Hot studio is shared; this is extra for HOT PERFORMANCE"),
+        ("Brand, website, booking set-up, photos", 3000, 7000, "Umbrella brand costs shared — TBC"),
+        ("Pre-launch marketing (founding 100)", 2000, 5000, ""),
+    ]),
+    "F": ("Option F — LEAN together: HYROBX room = the hot room (your share)", [
+        ("Shared works: WC/showers, reception, acoustics (your 50%)", 10000, 13000, "No separate 40 m² hot studio to build → smaller common works"),
+        ("Deposit (your share)", 2600, 3000, ""),
+        ("Infrared + red-light ceiling, electrics, extra ventilation (130 m²) — net", 9000, 19000, "€16–26k install minus €7k the partner planned for her hot studio. GET QUOTES"),
+        ("Wall rig / bars + rings, bands", 3000, 5000, "Wall-mounted, Berlin-style calisthenics set-up"),
+        ("Free weights: KB, DB, sandbags, wall balls", 5000, 8000, ""),
+        ("2 sleds + roll-out turf lane", 3000, 5000, "Turf rolls away for Flow / Mind / Hot Pilates"),
+        ("2 SkiErg + 2 RowErg (refurbished → new)", 2800, 4400, "No treadmills: outdoor runs"),
+        ("Impact floor (rubber tiles)", 4000, 5500, ""),
+        ("Curtains (manual), projector, sound, smart light scenes", 4000, 8000, "Projection instead of LED walls"),
+        ("Brand, website, booking set-up", 2000, 4000, ""),
+        ("Pre-launch marketing (founding 100)", 2000, 4000, ""),
+    ]),
+    "G": ("Option G — LEAN alone: own ~160 m², one hot room", [
+        ("Deposit (2 months)", 3600, 3600, ""),
+        ("Licences, project", 2000, 4000, ""),
+        ("Light works: paint, electrics, acoustic panels", 5000, 9000, ""),
+        ("WC / shower (if not existing)", 6000, 12000, "Choose a space that already has WC + water"),
+        ("Infrared + red-light ceiling, electrics, ventilation (120–130 m² room)", 16000, 26000, "Whole cost — no partner contribution. GET QUOTES"),
+        ("Wall rig / bars + rings, bands", 3000, 5000, ""),
+        ("Free weights: KB, DB, sandbags, wall balls", 5000, 8000, ""),
+        ("2 sleds + roll-out turf lane", 3000, 5000, ""),
+        ("2 SkiErg + 2 RowErg (refurbished → new)", 2800, 4400, "No treadmills: outdoor runs"),
+        ("Impact floor (rubber tiles)", 4500, 6000, ""),
+        ("Curtains (manual), projector, sound, smart light scenes", 4000, 8000, ""),
+        ("Brand, website, booking + self check-in set-up", 2000, 4000, ""),
+        ("Pre-launch marketing (founding 100)", 2000, 4000, ""),
+    ]),
+}
+totals = {}
 eb = tr + 3
-x.cell(row=eb, column=2, value="Option E — shared hub (partner proposal, Dec 2026): your share").font = Font(bold=True, color=RED)
-hdr(x, eb + 1, ["Item", "Lean", "Premium", "", "Note"], col=2)
-eitems = [
-    ("Shared works + Hot Pilates studio (your 50%)", 15000, 22250, "Proposal: €44,500 upper estimate total, €22,250 each; Hot studio €14k of it"),
-    ("Deposit (your share)", 3000, 3000, "Proposal: €3,000 each"),
-    ("Performance kit: rig, sleds, KB/DB, SkiErg/rower", 15000, 25000, "Exclusive HYROBX equipment"),
-    ("Impact floor + turf, acoustic mats (90 m² room)", 4000, 8000, "Proposal: impact-resistant floor + insulation"),
-    ("AV, lighting scenes, projector (own room)", 3000, 8000, ""),
-    ("Infrared / red-light in HYROBX room (optional)", 0, 6000, "Hot studio is shared; this is extra for HOT PERFORMANCE"),
-    ("Brand, website, booking set-up, photos", 3000, 7000, "Umbrella brand costs shared — TBC"),
-    ("Pre-launch marketing (founding 100)", 2000, 5000, ""),
-]
-r0 = eb + 2
-for i, (n, l, pm, note) in enumerate(eitems):
-    r = r0 + i
-    x.cell(row=r, column=2, value=n)
-    inp(x.cell(row=r, column=3, value=l), EUR); inp(x.cell(row=r, column=4, value=pm), EUR)
-    x.cell(row=r, column=6, value=note).font = NOTE
-rc = r0 + len(eitems)
-x.cell(row=rc, column=2, value="Contingency (% of the above)")
-inp(x.cell(row=rc, column=3, value=.10), PCT); inp(x.cell(row=rc, column=4, value=.10), PCT)
-x.cell(row=rc + 1, column=2, value="TOTAL option E (your share)").font = B
-for col in ("C", "D"):
-    c = x[f"{col}{rc+1}"]; c.value = f"=SUM({col}{r0}:{col}{rc-1})*(1+{col}{rc})"
-    c.number_format = EUR; c.font = B; c.fill = TOT
-x.cell(row=rc + 2, column=2, value="Proposal also suggests a €9,540 cash reserve each — covered by the Dashboard working-capital buffer.").font = NOTE
+for key in KEYS[4:]:
+    title, its = blocks[key]
+    x.cell(row=eb, column=2, value=title).font = Font(bold=True, color=RED)
+    hdr(x, eb + 1, ["Item", "Lean", "Premium", "", "Note"], col=2)
+    r0 = eb + 2
+    for i, (n, l, pm, note) in enumerate(its):
+        r = r0 + i
+        x.cell(row=r, column=2, value=n)
+        inp(x.cell(row=r, column=3, value=l), EUR); inp(x.cell(row=r, column=4, value=pm), EUR)
+        x.cell(row=r, column=6, value=note).font = NOTE
+    rc = r0 + len(its)
+    x.cell(row=rc, column=2, value="Contingency (% of the above)")
+    inp(x.cell(row=rc, column=3, value=.10), PCT); inp(x.cell(row=rc, column=4, value=.10), PCT)
+    x.cell(row=rc + 1, column=2, value=f"TOTAL option {key} (your share)").font = B
+    for col in ("C", "D"):
+        c = x[f"{col}{rc+1}"]; c.value = f"=SUM({col}{r0}:{col}{rc-1})*(1+{col}{rc})"
+        c.number_format = EUR; c.font = B; c.fill = TOT
+    totals[key] = rc + 1
+    eb = rc + 4
+x.cell(row=eb - 2, column=2, value="Partner proposal also suggests a €9,540 cash reserve each — covered by the Dashboard working-capital buffer.").font = NOTE
 
 for col in range(7, 7 + 2 * N):
-    if col < 7 + 8:
+    k = (col - 7) // 2
+    if k < 4:
         v = f"=SUM({L(col)}{first}:{L(col)}{last})"
     else:
-        v = f"=C{rc+1}" if col == 7 + 8 else f"=D{rc+1}"
+        v = f"={'C' if (col - 7) % 2 == 0 else 'D'}{totals[KEYS[k]]}"
     c = x.cell(row=tr, column=col, value=v); c.number_format = EUR; c.font = B; c.fill = TOT
 CAPEX_TOTAL_ROW = tr
 CAP_FIRST, CAP_LAST = L(7), L(6 + 2 * N)
