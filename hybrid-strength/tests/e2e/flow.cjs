@@ -85,12 +85,21 @@ async function signup(page, u) {
   await page.getByRole('link', { name: /Inferiores A/ }).first().click()
   await page.getByText('Leg Press 45°').waitFor()
   for (const n of ['Leg Press 45°', 'Elevação Pélvica (Hip Thrust)', 'Agachamento Búlgaro', 'Cadeira Extensora', 'Panturrilha em Pé', 'Dead Bug']) await page.getByText(n, { exact: true }).waitFor()
+  // the HYBRID standard: 8 exercises in 3 blocks
+  for (const b of ['mobility', 'main', 'cardio']) await page.getByTestId(`block-${b}`).waitFor()
+  await page.getByText('Alongamento do Maior do Mundo', { exact: true }).waitFor()
+  await page.getByText('Corrida na esteira', { exact: true }).waitFor()
+  await page.getByText('15 min', { exact: true }).waitFor()
+  await page.getByText('8 exercícios').waitFor()
+  log('day shows 8 exercises: mobility → main block → 15 min cardio')
   await page.getByText('Músculos-alvo').waitFor()
   await page.getByText(/Glúteos/).first().waitFor()
   await page.screenshot({ path: `${OUT}/03-dia.png`, fullPage: true })
   await page.getByRole('button', { name: /Iniciar treino/ }).click()
-  await page.getByText('0/15 séries').waitFor()
-  log('workout started: 15 sets in Lower A')
+  await page.getByText('0/18 séries').waitFor()
+  // HYBRID standard: mobility first, cardio (15 min) last; open Leg Press to log it
+  await page.getByRole('button', { name: /Leg Press 45°/ }).first().click()
+  log('workout started: 18 sets in Lower A (mobility + 6 strength + cardio)')
 
   // 3. Log Leg Press 3 sets
   const fill = async (n, kg, reps) => {
@@ -113,15 +122,15 @@ async function signup(page, u) {
 
   // 4. Refresh mid-workout → data persists
   await page.reload()
-  await page.getByText('2/15 séries').waitFor()
+  await page.getByText('2/18 séries').waitFor()
   assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
-  log('refresh keeps entries (2/15, 62,5 kg)')
+  log('refresh keeps entries (2/18, 62,5 kg)')
   // 4b. Leave the workout inside the app (technique page, other tab) and come back → still there
   await page.waitForTimeout(1500) // let the queue sync to the server
   await page.getByRole('link', { name: 'Técnica' }).first().click()
   await page.getByText('Execução correta').waitFor()
   await page.goBack()
-  await page.getByText('2/15 séries').waitFor()
+  await page.getByText('2/18 séries').waitFor()
   assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
   await fill(3, '62,5', 11)
   await page.getByText('Salvo').first().waitFor({ timeout: 10000 })
@@ -129,7 +138,7 @@ async function signup(page, u) {
   await page.getByRole('navigation').getByRole('link', { name: 'Início' }).click()
   await page.getByText('Semana atual').waitFor()
   await page.getByText('Treino em andamento').click()
-  await page.getByText('3/15 séries').waitFor()
+  await page.getByText('3/18 séries').waitFor()
   await page.getByRole('button', { name: /Leg Press 45°/ }).first().click()
   assert.equal(await page.getByLabel('Repetições série 3').first().inputValue(), '11')
   assert.equal(await page.getByLabel('Carga série 3').first().inputValue(), '62,5')
@@ -152,7 +161,7 @@ async function signup(page, u) {
   await fill(1, 30, 12); await fill(2, 35, 12); await fill(3, 35, 12)
   await page.getByRole('button', { name: '3', exact: true }).click()
   await page.getByRole('button', { name: 'Fechar cronômetro' }).click()
-  await page.getByText('6/15 séries').waitFor()
+  await page.getByText('6/18 séries').waitFor()
   await page.getByLabel(/Como foi o treino/).fill('Me senti forte hoje!')
   await page.getByRole('button', { name: /Salvar treino/ }).click()
   await page.getByText('Qual foi a intensidade do treino hoje?').waitFor()
@@ -187,6 +196,7 @@ async function signup(page, u) {
   await page.goto(`${BASE}/treinos`)
   await page.getByRole('link', { name: /Inferiores A/ }).first().click()
   await page.getByRole('button', { name: /Treinar novamente/ }).click()
+  await page.getByRole('button', { name: /Leg Press 45°/ }).first().click()
   await page.getByText('Último treino', { exact: false }).first().waitFor()
   await page.getByText('60×12  ·  62,5×12  ·  62,5×11').waitFor()
   await page.getByText('Média anterior: 61,67 kg').waitFor()
@@ -364,8 +374,9 @@ async function signup(page, u) {
   await cp.getByRole('link', { name: 'Programa' }).click()
   await cp.getByText('Editar programa').waitFor()
   const legPressSets = cp.getByLabel('Séries Leg Press 45°')
+  const legPressRow = cp.getByTestId('pe-row').filter({ has: legPressSets })
   await legPressSets.fill('4')
-  await cp.getByRole('button', { name: 'Salvar' }).first().click()
+  await legPressRow.getByRole('button', { name: 'Salvar' }).click()
   await cp.getByText('✓ Salvo').first().waitFor()
   await cp.screenshot({ path: `${OUT}/12-coach-programa.png`, fullPage: false })
   log('coach edits program (Leg Press 4 sets)')
@@ -375,23 +386,23 @@ async function signup(page, u) {
     await cp.getByLabel('Carga planejada série 2 Leg Press 45°').fill('62,5')
     await cp.getByLabel('Carga planejada série 3 Leg Press 45°').fill('65')
     await cp.getByLabel('Carga planejada série 4 Leg Press 45°').fill('65')
-    await cp.getByRole('button', { name: 'Salvar' }).first().click()
+    await legPressRow.getByRole('button', { name: 'Salvar' }).click()
     await cp.getByText('✓ Salvo').first().waitFor()
     await cp.screenshot({ path: `${OUT}/29-carga-por-serie.png`, fullPage: false })
-    // order: move the first exercise of day 1 down, check, move it back
-    const firstSel = () => cp.locator('select[aria-label="Exercício"]').first()
+    // order: move the first strength exercise of day 1 (after the mobility) down, check, move it back
+    const firstSel = () => cp.locator('select[aria-label="Exercício"]').nth(1)
     const firstName = await firstSel().evaluate((el) => el.options[el.selectedIndex].text)
-    await cp.getByRole('button', { name: 'Descer' }).first().click()
+    await cp.getByRole('button', { name: 'Descer' }).nth(1).click()
     await cp.getByText('✓ Ordem salva').first().waitFor()
     assert.notEqual(await firstSel().evaluate((el) => el.options[el.selectedIndex].text), firstName)
-    assert.equal(await cp.locator('select[aria-label="Exercício"]').nth(1).evaluate((el) => el.options[el.selectedIndex].text), firstName)
+    assert.equal(await cp.locator('select[aria-label="Exercício"]').nth(2).evaluate((el) => el.options[el.selectedIndex].text), firstName)
     await page.goto(`${BASE}/treinos`)
     await page.getByRole('link', { name: /Inferiores A/ }).first().click()
     await page.getByText(firstName).first().waitFor()
     const order = await page.locator('main').innerText()
     assert.ok(order.indexOf(firstName) > order.indexOf('Elevação Pélvica'), 'client sees the new order')
-    await cp.getByRole('button', { name: 'Subir' }).nth(1).click()
-    await cp.waitForFunction((n) => { const s = document.querySelector('select[aria-label="Exercício"]'); return s && s.options[s.selectedIndex].text === n }, firstName)
+    await cp.getByRole('button', { name: 'Subir' }).nth(2).click()
+    await cp.waitForFunction((n) => { const s = document.querySelectorAll('select[aria-label="Exercício"]')[1]; return s && s.options[s.selectedIndex].text === n }, firstName)
     log('coach: load per set (60/62,5/65/65 kg) + exercise order changed and restored; client sees the order')
   }
 
@@ -409,6 +420,7 @@ async function signup(page, u) {
     await page.goto(`${BASE}/treinos`)
     await page.getByRole('link', { name: /Inferiores A/ }).first().click()
     await page.getByRole('button', { name: /Treinar novamente/ }).click()
+    await page.getByRole('button', { name: /Leg Press 45°/ }).first().click()
     await page.getByTestId('planned-loads').first().waitFor()
     assert.equal(await page.getByLabel('Carga série 1').inputValue(), '60')
     assert.equal(await page.getByLabel('Carga série 2').inputValue(), '62,5')
@@ -422,7 +434,7 @@ async function signup(page, u) {
 
   // revert so the program stays as prescribed
   await cp.getByLabel('Séries Leg Press 45°').fill('3')
-  await cp.getByRole('button', { name: 'Salvar' }).first().click()
+  await cp.getByTestId('pe-row').filter({ has: cp.getByLabel('Séries Leg Press 45°') }).getByRole('button', { name: 'Salvar' }).click()
   await cp.getByText('✓ Salvo').first().waitFor()
 
   // 10. Desktop screenshot of athlete
@@ -858,6 +870,42 @@ async function signup(page, u) {
     await dp2.reload()
     await dp2.getByRole('heading', { name: 'Entrar' }).waitFor()
     log('delete: duplicate account removed (list + the deleted person is logged out)')
+  }
+
+  if (WEB) {
+    // HYBRID standard: an old plan (9 exercises on Lower A) is previewed and brought to 8 by the coach
+    const added = await cp.evaluate(async () => {
+      const call = async (name, ...args) => (await (await fetch('/api/rpc/' + name, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hs': '1' }, body: JSON.stringify({ args }) })).json()).data
+      const me = (await (await fetch('/api/auth/session')).json()).user
+      let d = null, day = null
+      for (const x of await call('listMyAthletes')) {
+        if (x.athlete.id === me.id || !x.profile.full_name.startsWith('Juliana')) continue
+        d = await call('loadAthleteData', x.athlete.id)
+        day = [...d.days].sort((a, b) => a.position - b.position)[0]
+        if (day) break
+      }
+      if (!day) return { n: -1 }
+      const pes = d.programExercises.filter((p) => p.day_id === day.id)
+      await call('addProgramExercise', { day_id: day.id, exercise_id: 'face-pull', position: pes.length + 1, sets: 3, reps_min: 12, reps_max: 15, per_side: false, rest_seconds: 60, target_load_kg: null, coach_notes: '' })
+      return { n: pes.length + 1, name: day.name }
+    })
+    assert.ok(added.n > 8, 'day 1 has more than 8 exercises before the update: ' + added.n)
+    await cp.goto(BASE + '/coach')
+    const card = cp.getByTestId('standardize-card')
+    await card.waitFor()
+    await card.getByTestId('standardize-details').click()
+    await card.getByText(`${added.name}: ${added.n} → 8 exercícios`).first().waitFor()
+    await cp.screenshot({ path: `${OUT}/33-padrao-8-previa.png`, fullPage: true })
+    await card.getByTestId('standardize-apply').click()
+    await card.getByTestId('standardize-done').waitFor()
+    await cp.screenshot({ path: `${OUT}/34-padrao-8-aplicado.png`, fullPage: false })
+    await page.goto(`${BASE}/treinos`)
+    await page.getByRole('link', { name: new RegExp(added.name) }).first().click()
+    await page.getByText('8 exercícios').waitFor()
+    for (const b of ['mobility', 'main', 'cardio']) await page.getByTestId(`block-${b}`).waitFor()
+    await cp.goto(BASE + '/coach')
+    await cp.getByTestId('standard-ok').waitFor()
+    log(`coach brings an old plan (${added.name}: ${added.n} exercises) to the HYBRID standard; the client sees 8 in 3 blocks`)
   }
 
   await browser.close()

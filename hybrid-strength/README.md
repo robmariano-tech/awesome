@@ -4,6 +4,16 @@
 Web app (PWA) de treino de força para treinadores e as pessoas que eles treinam — em **português e inglês**.
 Quem você treina abre um link no navegador (iPhone, Android ou computador), cria o login e já começa a treinar.
 
+## Padrão HYBRID — 8 exercícios por treino (regra fixa)
+Todo treino, de qualquer objetivo, programa ou cliente (novos e antigos), tem **sempre 8 exercícios**, nesta ordem:
+1. **Mobilidade e ativação** — 1 exercício (ex.: Alongamento do Maior do Mundo, Gato-camelo, Inchworm).
+2. **Bloco principal** — 6 exercícios de força / hipertrofia, conforme o objetivo da pessoa.
+3. **Cardio final** — 15 minutos (esteira, bike, remo, elíptico, escada ou corrida ao ar livre), registrado em minutos.
+
+Os 10 modelos seguem o padrão (testado em `tests/templates.test.ts`). Planos antigos: no Painel do treinador, o cartão
+“Padrão HYBRID” mostra o que muda e aplica a todos com um toque (cargas, semana e histórico preservados). O editor avisa
+quando um dia sai do padrão. Mobilidade e cardio não contam como volume muscular.
+
 ## O que o app faz
 
 **Atleta (quem treina)**
@@ -11,7 +21,7 @@ Quem você treina abre um link no navegador (iPhone, Android ou computador), cri
 - Registro de treino: carga e repetições por série, ✓ por série, cronômetro de descanso, desempenho anterior, salvamento automático (funciona sem sinal e sobrevive a fechar o app).
 - Sugestão de aumento de carga — só aplica depois que ela confirma.
 - **Trocar ou adicionar exercícios** no plano (alternativas do mesmo músculo); o treinador vê e aprova.
-- **Biblioteca com 200 exercícios** com fotos: 100 de academia + 100 de peso corporal, funcional e em casa — técnica, músculos e erros comuns.
+- **Biblioteca com 213 exercícios** com fotos: 100 de academia + 100 de peso corporal, funcional e em casa + 6 de mobilidade e 7 de cardio — técnica, músculos e erros comuns.
 - **Coach IA**: meta de água pelo peso, objetivo e dia de treino, com lembretes no app; dicas personalizadas; perguntas à IA (na versão aberta pelo Claude).
 - Corpo: peso, cintura, quadril, coxa, fotos privadas, gráficos e comparações semanais/mensais. Mapa muscular e recuperação.
 - **Mensagens**: chat com o treinador e mural de avisos.

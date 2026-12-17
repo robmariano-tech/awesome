@@ -8,6 +8,7 @@ import { acceptLoad, updateSession } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   avgWeight, feedbackFor, fmtKg, maxWeight, phaseForWeek, previousPerformance, recommend, repsLabel, setsFor, volume,
+  timeUnit,
 } from '../../lib/progression'
 import { locale, tr } from '../../lib/i18n'
 
@@ -24,9 +25,9 @@ export function SessionDetail() {
   if (!session) return <ErrorBox message={tr('Treino não encontrado.')} />
   const archived = !!data.program && session.program_id !== data.program.id
   const day = data.days.find((d) => d.id === session.program_day_id) ?? data.archivedDays?.find((d) => d.id === session.program_day_id)
-  const pes = !day ? [] : archived
-    ? (data.archivedProgramExercises ?? []).filter((p) => p.day_id === day.id).sort((a, b) => a.position - b.position)
-    : pesForDay(day.id)
+  // archived list = old plans + exercises taken out of the current plan after they were logged
+  const oldPes = (data.archivedProgramExercises ?? []).filter((p) => !!day && p.day_id === day.id).sort((a, b) => a.position - b.position)
+  const pes = !day ? [] : archived ? oldPes : [...pesForDay(day.id), ...oldPes]
   const phase = phaseForWeek(session.week_number, data.phases)
   const all = data.sets.filter((s) => s.session_id === session.id && s.completed)
   const isSummary = params.get('resumo') === '1'
@@ -92,7 +93,7 @@ export function SessionDetail() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">{exName(ex)}</p>
-                  <p className="text-xs text-mist-400">{tr('Prescrição:')} {pe.sets} × {repsLabel(pe, ex.tracking)}</p>
+                  <p className="text-xs text-mist-400">{tr('Prescrição:')} {pe.sets} × {repsLabel(pe, ex.tracking, timeUnit(ex))}</p>
                 </div>
                 {fb && (
                   <span className="chip shrink-0">{fb.rir != null ? `RIR ${fb.rir === 4 ? '4+' : fb.rir}` : 'RIR —'} · {fb.technique_ok ? tr('técnica ok') : tr('técnica a melhorar')}</span>
@@ -104,7 +105,7 @@ export function SessionDetail() {
                     <li key={s.id} className="flex items-center justify-between rounded-xl bg-ink-950/50 px-3 py-2">
                       <span className="text-mist-400">{tr('Série')} {s.set_number}</span>
                       <span className="font-medium">
-                        {ex.tracking === 'weight' ? `${fmtKg(s.weight_kg)} × ${s.reps ?? '—'} reps` : ex.tracking === 'time' ? `${s.reps ?? '—'} s` : `${s.reps ?? '—'} reps`}
+                        {ex.tracking === 'weight' ? `${fmtKg(s.weight_kg)} × ${s.reps ?? '—'} reps` : ex.tracking === 'time' ? `${s.reps ?? '—'} ${timeUnit(ex)}` : `${s.reps ?? '—'} reps`}
                         {s.completed ? <Check className="ml-1.5 inline h-4 w-4 text-ok" /> : <span className="ml-1.5 text-xs text-warn">{tr('não concluída')}</span>}
                       </span>
                     </li>

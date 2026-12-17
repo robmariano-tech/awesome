@@ -11,6 +11,7 @@ import { Diff, Section, Stat, fmtDate } from '../../components/ui'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   weekdayName, compareWeeks, exerciseHistory, fmtKg, fmtNum, isStalled, parseLocalDate, phaseForWeek, rirLabel, weekStatus,
+  timeUnit,
 } from '../../lib/progression'
 import { chartTheme } from '../athlete/Progress'
 import { NotesPanel } from './Notes'
@@ -129,7 +130,7 @@ export function WeeklyReport() {
             </thead>
             <tbody>
               {rows.map(({ pe, ex, cmp, stalled: st }) => {
-                const fmt = (p: typeof cmp.thisWeek) => !p ? '—' : ex.tracking === 'weight' ? `${fmtKg(p.topKg)} × ${p.topReps}` : `${p.topReps}${ex.tracking === 'time' ? ' s' : ''}`
+                const fmt = (p: typeof cmp.thisWeek) => !p ? '—' : ex.tracking === 'weight' ? `${fmtKg(p.topKg)} × ${p.topReps}` : `${p.topReps}${ex.tracking === 'time' ? ' ' + timeUnit(ex) : ''}`
                 const up = (cmp.diffKg ?? 0) > 0 || ((cmp.diffKg ?? 0) === 0 && (cmp.diffReps ?? 0) > 0)
                 const down = (cmp.diffKg ?? 0) < 0
                 return (

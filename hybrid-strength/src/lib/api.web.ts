@@ -216,3 +216,8 @@ export async function reorderDay(dayId: string, ids: string[]): Promise<void> { 
 export const canMarkDone = true
 export async function markDayDone(p: { athleteId: string; dayId: string; week: number }): Promise<WorkoutSession> { return call('markDayDone', p) }
 export async function unmarkDayDone(sessionId: string): Promise<void> { await call('unmarkDayDone', sessionId) }
+/** Removing a logged exercise keeps its sets in the history. */
+export const keepsRemovedHistory = true
+export const canStandardize = true
+/** dryRun = true only previews; false applies to every client's active plan. */
+export async function standardizePlans(dryRun: boolean): Promise<import('./types').StandardizeReport[]> { return call('standardizePlans', dryRun) }

@@ -13,6 +13,7 @@ import { MUSCLE_LABEL, MUSCLE_ORDER, muscleKey, type MuscleKey } from '../../lib
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   weekdayName, avgWeight, exerciseHistory, fmtKg, formatRest, personalRecord, previousPerformance, repsLabel, rirLabel,
+  timeUnit,
 } from '../../lib/progression'
 import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramExercise } from '../../lib/types'
 import { locale, tr } from '../../lib/i18n'
@@ -47,9 +48,10 @@ export function ExerciseLibrary() {
   const searching = q.trim().length > 0
   const showLibrary = coachLib || tab === 'library' || searching || viewingHidden
 
-  const counts: Record<CatFilter, number> = { all: pool.length, mine: 0, gym: 0, bodyweight: 0, functional: 0, home: 0 }
+  const counts: Record<CatFilter, number> = { all: pool.length, mine: 0, gym: 0, bodyweight: 0, functional: 0, home: 0, mobility: 0, cardio: 0 }
   for (const e of pool) { counts[e.category ?? 'gym']++; if (e.custom) counts.mine++ }
-  const cats: CatFilter[] = counts.mine > 0 ? ['all', 'mine', 'gym', 'bodyweight', 'functional', 'home'] : ['all', 'gym', 'bodyweight', 'functional', 'home']
+  const base: CatFilter[] = ['gym', 'bodyweight', 'functional', 'home', 'mobility', 'cardio']
+  const cats: CatFilter[] = counts.mine > 0 ? ['all', 'mine', ...base] : ['all', ...base]
   const libList = pool
     .filter((e) => cat === 'all' || (cat === 'mine' ? !!e.custom : (e.category ?? 'gym') === cat))
     .filter((e) => muscle === 'all' || [...e.muscles_primary, ...e.muscles_secondary].some((m) => muscleKey(m) === muscle))
@@ -90,7 +92,7 @@ export function ExerciseLibrary() {
           <Section key={d.id} title={`${tr(d.name)} · ${weekdayName(d.weekday)}`}>
             <div className="space-y-2">
               {list.map(({ pe, ex }) => (
-                <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking)}`} video={withVideo.has(ex.id)} />
+                <ExerciseRow key={pe.id} ex={ex} sub={`${pe.sets} × ${repsLabel(pe, ex.tracking, timeUnit(ex))}`} video={withVideo.has(ex.id)} />
               ))}
             </div>
           </Section>
@@ -181,8 +183,8 @@ export function ExerciseDetail() {
         return (
           <div key={pe.id} className="card-glow mt-5 grid grid-cols-3 gap-2 p-4 text-center">
             <div><p className="text-[11px] text-mist-300 uppercase">{tr('Séries')}</p><p className="h-display text-2xl font-semibold">{pe.sets}</p></div>
-            <div><p className="text-[11px] text-mist-300 uppercase">{ex.tracking === 'time' ? 'Tempo' : tr('Reps')}</p><p className="h-display text-2xl font-semibold">{pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}</p>
-              <p className="text-[10px] text-mist-400">{ex.tracking === 'time' ? 'segundos' : pe.per_side ? 'cada lado' : tr('repetições')}</p></div>
+            <div><p className="text-[11px] text-mist-300 uppercase">{ex.tracking === 'time' ? tr('Tempo') : tr('Reps')}</p><p className="h-display text-2xl font-semibold">{pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}</p>
+              <p className="text-[10px] text-mist-400">{ex.tracking === 'time' ? (timeUnit(ex) === 'min' ? tr('minutos') : tr('segundos')) : pe.per_side ? tr('cada lado') : tr('repetições')}</p></div>
             <div><p className="text-[11px] text-mist-300 uppercase">{tr('Descanso')}</p><p className="h-display flex items-center justify-center gap-1 text-2xl font-semibold"><Clock className="h-4 w-4" />{formatRest(pe.rest_seconds)}</p></div>
             <p className="col-span-3 mt-1 text-xs text-mist-300">{day?.name} {tr('· meta da semana')} <b className="text-pink-brand">{rirLabel(phase)}</b>{pe.target_load_kg != null && <> {tr('· carga planejada')} <b>{fmtKg(pe.target_load_kg)}</b></>}</p>
             {ex.tracking === 'weight' && pe.set_loads?.some((x) => x != null) && <p className="col-span-3 text-xs text-pink-brand">{tr('Carga planejada:')} {pe.set_loads.slice(0, pe.sets).map((x, i) => `${tr('S{n}', { n: i + 1 })} ${x != null ? fmtKg(x) : '—'}`).join(' · ')}</p>}
@@ -220,7 +222,7 @@ export function ExerciseDetail() {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" />
                 <div>
                   <p className="text-mist-400">{tr('Último treino ·')} {new Date(prev.session.completed_at ?? prev.session.started_at).toLocaleDateString(locale())}</p>
-                  <p className="font-medium">{prev.sets.map((s) => ex.tracking === 'weight' ? `${fmtKg(s.weight_kg)} × ${s.reps}` : ex.tracking === 'time' ? `${s.reps} s` : `${s.reps} reps`).join(' · ')}</p>
+                  <p className="font-medium">{prev.sets.map((s) => ex.tracking === 'weight' ? `${fmtKg(s.weight_kg)} × ${s.reps}` : ex.tracking === 'time' ? `${s.reps} ${timeUnit(ex)}` : `${s.reps} reps`).join(' · ')}</p>
                   {ex.tracking === 'weight' && <p className="text-xs text-mist-400">{tr('Média:')} {fmtKg(avgWeight(prev.sets))}</p>}
                 </div>
               </div>
@@ -260,11 +262,11 @@ function WeekPlan({ exerciseId, pe }: { exerciseId: string; pe: ProgramExercise 
             <div key={w} className={`card w-28 shrink-0 snap-start p-3 ${w === current ? '!border-pink-brand/60' : ''}`}>
               <p className="text-xs font-semibold">{tr('Semana')} {w}</p>
               <p className="mt-0.5 text-[11px] text-pink-brand">{rirLabel(ph)}</p>
-              <p className="mt-2 text-[11px] text-mist-400">{pe.sets} × {pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}{ex.tracking === 'time' ? ' s' : ''}</p>
+              <p className="mt-2 text-[11px] text-mist-400">{pe.sets} × {pe.reps_min === pe.reps_max ? pe.reps_min : `${pe.reps_min}–${pe.reps_max}`}{ex.tracking === 'time' ? ' ' + timeUnit(ex) : ''}</p>
               <div className="mt-2 flex items-center gap-1.5">
                 <span className={`h-2.5 w-2.5 rounded-full ${!last ? 'bg-ink-600' : hit ? 'bg-ok' : 'bg-violet-brand'}`} />
                 <span className="text-xs font-medium">
-                  {!last ? (w < current ? tr('não feito') : '—') : ex.tracking === 'weight' ? `${fmtKg(last.topKg)}×${last.topReps}` : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`}
+                  {!last ? (w < current ? tr('não feito') : '—') : ex.tracking === 'weight' ? `${fmtKg(last.topKg)}×${last.topReps}` : `${last.topReps}${ex.tracking === 'time' ? ' ' + timeUnit(ex) : ''}`}
                 </span>
               </div>
             </div>

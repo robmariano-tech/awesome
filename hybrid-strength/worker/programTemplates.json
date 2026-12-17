@@ -5,8 +5,8 @@
    "name": "Glúteos & Inferiores",
    "name_en": "Glutes & Lower Body",
    "level": "Iniciante / Intermediário",
-   "description": "Ênfase em glúteos, quadríceps e posteriores, com um pouco de costas e peito. Academia.",
-   "description_en": "Emphasis on glutes, quads and hamstrings, plus some back and chest. Gym.",
+   "description": "Ênfase em glúteos, quadríceps e posteriores, com um pouco de costas e peito. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Emphasis on glutes, quads and hamstrings, plus some back and chest. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -16,16 +16,16 @@
      "weekday": 1,
      "exercises": [
       {
-       "slug": "leg-press",
-       "sets": 3,
-       "reps_min": 10,
-       "reps_max": 12,
-       "per_side": false,
-       "rest_seconds": 120,
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
        "position": 1
       },
       {
-       "slug": "hip-thrust",
+       "slug": "leg-press",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
@@ -34,13 +34,22 @@
        "position": 2
       },
       {
+       "slug": "hip-thrust",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 3
+      },
+      {
        "slug": "bulgarian-split-squat",
        "sets": 2,
        "reps_min": 10,
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "leg-extension",
@@ -49,7 +58,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "standing-calf-raise",
@@ -58,7 +67,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "dead-bug",
@@ -67,7 +76,16 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "treadmill-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -79,13 +97,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "romanian-deadlift",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "seated-leg-curl",
@@ -94,7 +121,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "cable-glute-kickback",
@@ -103,7 +130,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "hip-abductor",
@@ -112,7 +139,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "lat-pulldown",
@@ -121,7 +148,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "chest-press",
@@ -130,7 +157,16 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stationary-bike",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -142,13 +178,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "goblet-squat",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "step-up",
@@ -157,7 +202,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "back-extension",
@@ -166,7 +211,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "seated-cable-row",
@@ -175,7 +220,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "dumbbell-shoulder-press",
@@ -184,7 +229,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "plank",
@@ -193,7 +238,16 @@
        "reps_max": 40,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "rowing-machine",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -235,8 +289,8 @@
    "name": "Corpo Inteiro 3×",
    "name_en": "Full Body 3×",
    "level": "Iniciante",
-   "description": "Três treinos completos por semana: agachar, empurrar, puxar e core. Ótimo para começar. Academia.",
-   "description_en": "Three full-body sessions a week: squat, push, pull and core. Great to start. Gym.",
+   "description": "Três treinos completos por semana: agachar, empurrar, puxar e core. Ótimo para começar. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Three full-body sessions a week: squat, push, pull and core. Great to start. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -246,13 +300,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "goblet-squat",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "dumbbell-bench-press",
@@ -261,7 +324,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "seated-cable-row",
@@ -270,7 +333,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "romanian-deadlift",
@@ -279,7 +342,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "dumbbell-shoulder-press",
@@ -288,7 +351,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "plank",
@@ -297,7 +360,16 @@
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "incline-treadmill-walk",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -309,13 +381,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "cat-camel",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "leg-press",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "lat-pulldown",
@@ -324,7 +405,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "incline-dumbbell-press",
@@ -333,7 +414,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "seated-leg-curl",
@@ -342,7 +423,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "side-lateral-raise",
@@ -351,7 +432,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "dead-bug",
@@ -360,7 +441,16 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "elliptical",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -372,13 +462,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "dumbbell-lunges",
        "sets": 2,
        "reps_min": 10,
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "hip-thrust",
@@ -387,7 +486,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "one-arm-dumbbell-row",
@@ -396,7 +495,7 @@
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "chest-press",
@@ -405,7 +504,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "face-pull",
@@ -414,7 +513,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "pallof-press",
@@ -423,7 +522,16 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stair-climber",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -465,8 +573,8 @@
    "name": "Hipertrofia Geral",
    "name_en": "General Hypertrophy",
    "level": "Intermediário",
-   "description": "Superiores, inferiores e corpo inteiro — mais volume para ganhar massa muscular. Academia.",
-   "description_en": "Upper, lower and full body — more volume to build muscle. Gym.",
+   "description": "Superiores, inferiores e corpo inteiro — mais volume para ganhar massa muscular. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Upper, lower and full body — more volume to build muscle. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -476,25 +584,25 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "arm-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "barbell-bench-press-medium-grip",
        "sets": 3,
        "reps_min": 6,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 1
-      },
-      {
-       "slug": "lat-pulldown",
-       "sets": 3,
-       "reps_min": 8,
-       "reps_max": 12,
-       "per_side": false,
-       "rest_seconds": 90,
        "position": 2
       },
       {
-       "slug": "incline-dumbbell-press",
+       "slug": "lat-pulldown",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 12,
@@ -537,6 +645,15 @@
        "per_side": false,
        "rest_seconds": 60,
        "position": 7
+      },
+      {
+       "slug": "treadmill-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -548,13 +665,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "barbell-squat",
        "sets": 3,
        "reps_min": 6,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "romanian-deadlift",
@@ -563,7 +689,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "leg-press",
@@ -572,7 +698,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "seated-leg-curl",
@@ -581,7 +707,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "standing-calf-raise",
@@ -590,7 +716,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "cable-crunch",
@@ -599,7 +725,16 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stationary-bike",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -611,13 +746,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "hip-thrust",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "bent-over-barbell-row",
@@ -626,7 +770,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "dumbbell-shoulder-press",
@@ -635,7 +779,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "bulgarian-split-squat",
@@ -644,7 +788,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "cable-crossover",
@@ -653,7 +797,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "hammer-curls",
@@ -662,7 +806,16 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "rowing-machine",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -704,8 +857,8 @@
    "name": "Força Base",
    "name_en": "Strength Foundations",
    "level": "Intermediário / Avançado",
-   "description": "Os básicos com barra (agachamento, supino, terra, desenvolvimento) em poucas repetições para ficar mais forte, mais 4 acessórios por treino (8 exercícios). Academia.",
-   "description_en": "The barbell basics (squat, bench, deadlift, press) at low reps to get stronger, plus 4 accessories per workout (8 exercises). Gym.",
+   "description": "Os básicos com barra (agachamento, supino, terra, desenvolvimento) em poucas repetições para ficar mais forte, mais 4 acessórios por treino. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "The barbell basics (squat, bench, deadlift, press) at low reps to get stronger, plus 4 accessories per workout. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -715,16 +868,16 @@
      "weekday": 1,
      "exercises": [
       {
-       "slug": "barbell-squat",
-       "sets": 4,
-       "reps_min": 5,
-       "reps_max": 6,
-       "per_side": false,
-       "rest_seconds": 180,
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
        "position": 1
       },
       {
-       "slug": "barbell-bench-press-medium-grip",
+       "slug": "barbell-squat",
        "sets": 4,
        "reps_min": 5,
        "reps_max": 6,
@@ -733,13 +886,22 @@
        "position": 2
       },
       {
+       "slug": "barbell-bench-press-medium-grip",
+       "sets": 4,
+       "reps_min": 5,
+       "reps_max": 6,
+       "per_side": false,
+       "rest_seconds": 180,
+       "position": 3
+      },
+      {
        "slug": "bent-over-barbell-row",
        "sets": 3,
        "reps_min": 6,
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "bulgarian-split-squat",
@@ -748,7 +910,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "seated-leg-curl",
@@ -757,25 +919,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 5
-      },
-      {
-       "slug": "side-lateral-raise",
-       "sets": 3,
-       "reps_min": 12,
-       "reps_max": 15,
-       "per_side": false,
-       "rest_seconds": 60,
        "position": 6
-      },
-      {
-       "slug": "triceps-pushdown-rope-attachment",
-       "sets": 3,
-       "reps_min": 10,
-       "reps_max": 12,
-       "per_side": false,
-       "rest_seconds": 60,
-       "position": 7
       },
       {
        "slug": "plank",
@@ -784,6 +928,15 @@
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 60,
+       "position": 7
+      },
+      {
+       "slug": "incline-treadmill-walk",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
        "position": 8
       }
      ]
@@ -796,13 +949,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "cat-camel",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "barbell-deadlift",
        "sets": 3,
        "reps_min": 4,
        "reps_max": 6,
        "per_side": false,
        "rest_seconds": 180,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "standing-military-press",
@@ -811,7 +973,7 @@
        "reps_max": 6,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "band-assisted-pull-up",
@@ -820,7 +982,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "leg-press",
@@ -829,7 +991,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "dumbbell-bench-press",
@@ -838,7 +1000,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "face-pull",
@@ -847,24 +1009,15 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
-      },
-      {
-       "slug": "hammer-curls",
-       "sets": 3,
-       "reps_min": 10,
-       "reps_max": 12,
-       "per_side": false,
-       "rest_seconds": 60,
        "position": 7
       },
       {
-       "slug": "back-extension",
-       "sets": 2,
-       "reps_min": 10,
-       "reps_max": 12,
+       "slug": "elliptical",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
        "per_side": false,
-       "rest_seconds": 90,
+       "rest_seconds": 0,
        "position": 8
       }
      ]
@@ -877,13 +1030,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "kneeling-hip-flexor",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "front-barbell-squat",
        "sets": 3,
        "reps_min": 5,
        "reps_max": 6,
        "per_side": false,
        "rest_seconds": 180,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "barbell-incline-bench-press-medium-grip",
@@ -892,7 +1054,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "romanian-deadlift",
@@ -901,7 +1063,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "chin-up",
@@ -910,7 +1072,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "hip-thrust",
@@ -919,7 +1081,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "seated-cable-row",
@@ -928,24 +1090,15 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 6
-      },
-      {
-       "slug": "standing-calf-raise",
-       "sets": 3,
-       "reps_min": 10,
-       "reps_max": 15,
-       "per_side": false,
-       "rest_seconds": 60,
        "position": 7
       },
       {
-       "slug": "hanging-leg-raise",
-       "sets": 2,
-       "reps_min": 8,
-       "reps_max": 12,
+       "slug": "stair-climber",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
        "per_side": false,
-       "rest_seconds": 60,
+       "rest_seconds": 0,
        "position": 8
       }
      ]
@@ -988,8 +1141,8 @@
    "name": "Em Casa",
    "name_en": "At Home",
    "level": "Iniciante",
-   "description": "Peso do corpo e elástico — sem academia. Bom para viagens ou para quem treina em casa.",
-   "description_en": "Bodyweight and resistance bands — no gym needed. Good for travel or home training.",
+   "description": "Peso do corpo e elástico — sem academia. Bom para viagens ou para quem treina em casa. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Bodyweight and resistance bands — no gym needed. Good for travel or home training. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -999,13 +1152,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "bodyweight-squat",
        "sets": 3,
        "reps_min": 15,
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "pushups",
@@ -1014,7 +1176,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "single-leg-glute-bridge",
@@ -1023,7 +1185,7 @@
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "inverted-row",
@@ -1032,7 +1194,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "plank",
@@ -1041,7 +1203,25 @@
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
+      },
+      {
+       "slug": "band-pull-apart",
+       "sets": 3,
+       "reps_min": 15,
+       "reps_max": 20,
+       "per_side": false,
+       "rest_seconds": 45,
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1053,13 +1233,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "arm-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "bodyweight-walking-lunge",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 75,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "push-ups-close-triceps-position",
@@ -1068,7 +1257,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "hip-lift-with-band",
@@ -1077,7 +1266,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "band-pull-apart",
@@ -1086,7 +1275,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "shoulder-press-with-bands",
@@ -1095,7 +1284,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "dead-bug",
@@ -1104,7 +1293,16 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1116,13 +1314,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "squats-with-bands",
        "sets": 3,
        "reps_min": 15,
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "push-up-wide",
@@ -1131,7 +1338,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "seated-band-hamstring-curl",
@@ -1140,7 +1347,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "monster-walk",
@@ -1149,7 +1356,7 @@
        "reps_max": 15,
        "per_side": true,
        "rest_seconds": 45,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "upright-row-with-bands",
@@ -1158,15 +1365,6 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
-      },
-      {
-       "slug": "mountain-climbers",
-       "sets": 3,
-       "reps_min": 30,
-       "reps_max": 40,
-       "per_side": false,
-       "rest_seconds": 45,
        "position": 6
       },
       {
@@ -1177,6 +1375,15 @@
        "per_side": true,
        "rest_seconds": 45,
        "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -1218,8 +1425,8 @@
    "name": "Funcional & Condicionamento",
    "name_en": "Functional & Conditioning",
    "level": "Intermediário",
-   "description": "Kettlebell, medicine ball e movimentos de corpo inteiro com mais ritmo e condicionamento.",
-   "description_en": "Kettlebells, medicine ball and full-body moves with more pace and conditioning.",
+   "description": "Kettlebell, medicine ball e movimentos de corpo inteiro com mais ritmo e condicionamento. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Kettlebells, medicine ball and full-body moves with more pace and conditioning. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -1229,13 +1436,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "goblet-squat",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "one-arm-kettlebell-swings",
@@ -1244,7 +1460,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "two-arm-kettlebell-row",
@@ -1253,7 +1469,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "kettlebell-arnold-press",
@@ -1262,7 +1478,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "farmers-walk",
@@ -1271,7 +1487,7 @@
        "reps_max": 40,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "mountain-climbers",
@@ -1280,7 +1496,16 @@
        "reps_max": 30,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "rowing-machine",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1292,13 +1517,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "front-squats-with-two-kettlebells",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "kettlebell-one-legged-deadlift",
@@ -1307,7 +1541,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "pushups",
@@ -1316,7 +1550,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "alternating-renegade-row",
@@ -1325,7 +1559,7 @@
        "reps_max": 8,
        "per_side": true,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "overhead-slam",
@@ -1334,7 +1568,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "battling-ropes",
@@ -1343,7 +1577,16 @@
        "reps_max": 30,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stair-climber",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1355,13 +1598,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "cat-camel",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "kettlebell-thruster",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "lunge-pass-through",
@@ -1370,7 +1622,7 @@
        "reps_max": 8,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "suspended-row",
@@ -1379,7 +1631,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "medicine-ball-chest-pass",
@@ -1388,7 +1640,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "kettlebell-windmill",
@@ -1397,7 +1649,7 @@
        "reps_max": 6,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "sled-push",
@@ -1406,7 +1658,16 @@
        "reps_max": 30,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stationary-bike",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -1449,8 +1710,8 @@
    "name": "Hipertrofia 12 Semanas",
    "name_en": "Hypertrophy 12 Weeks",
    "level": "Intermediário",
-   "description": "4 treinos por semana (superiores/inferiores) com volume crescente e semana de recuperação no fim. Academia.",
-   "description_en": "4 workouts a week (upper/lower) with rising volume and a recovery week at the end. Gym.",
+   "description": "4 treinos por semana (superiores/inferiores) com volume crescente e semana de recuperação no fim. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "4 workouts a week (upper/lower) with rising volume and a recovery week at the end. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -1460,13 +1721,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "arm-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "barbell-bench-press-medium-grip",
        "sets": 4,
        "reps_min": 6,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "bent-over-barbell-row",
@@ -1475,7 +1745,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "dumbbell-shoulder-press",
@@ -1484,7 +1754,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "lat-pulldown",
@@ -1493,7 +1763,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "dumbbell-bicep-curl",
@@ -1502,7 +1772,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "triceps-pushdown-rope-attachment",
@@ -1511,7 +1781,16 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "treadmill-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1523,13 +1802,22 @@
      "weekday": 2,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "barbell-squat",
        "sets": 4,
        "reps_min": 6,
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 150,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "romanian-deadlift",
@@ -1538,7 +1826,7 @@
        "reps_max": 10,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "leg-extension",
@@ -1547,7 +1835,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "seated-leg-curl",
@@ -1556,7 +1844,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "standing-calf-raise",
@@ -1565,7 +1853,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "cable-crunch",
@@ -1574,7 +1862,16 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stationary-bike",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1586,13 +1883,22 @@
      "weekday": 4,
      "exercises": [
       {
+       "slug": "cat-camel",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "incline-dumbbell-press",
        "sets": 4,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "seated-cable-row",
@@ -1601,7 +1907,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "arnold-dumbbell-press",
@@ -1610,7 +1916,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "close-grip-front-lat-pulldown",
@@ -1619,15 +1925,6 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
-      },
-      {
-       "slug": "side-lateral-raise",
-       "sets": 3,
-       "reps_min": 12,
-       "reps_max": 20,
-       "per_side": false,
-       "rest_seconds": 60,
        "position": 5
       },
       {
@@ -1647,6 +1944,15 @@
        "per_side": false,
        "rest_seconds": 60,
        "position": 7
+      },
+      {
+       "slug": "rowing-machine",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1658,13 +1964,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "hip-thrust",
        "sets": 4,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "leg-press",
@@ -1673,7 +1988,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "bulgarian-split-squat",
@@ -1682,7 +1997,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 90,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "lying-leg-curls",
@@ -1691,7 +2006,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "seated-calf-raise",
@@ -1700,7 +2015,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "hanging-leg-raise",
@@ -1709,7 +2024,16 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "incline-treadmill-walk",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -1758,8 +2082,8 @@
    "name": "Perda de Peso 12 Semanas",
    "name_en": "Fat Loss 12 Weeks",
    "level": "Iniciante / Intermediário",
-   "description": "Corpo inteiro em ritmo de circuito, descanso curto e condicionamento no fim de cada treino. Combine com 8–10 mil passos por dia e alimentação em déficit. Academia.",
-   "description_en": "Full-body circuit pace, short rests and conditioning at the end of each session. Combine with 8–10k steps a day and a calorie deficit. Gym.",
+   "description": "Corpo inteiro em ritmo de circuito, descanso curto e condicionamento no fim de cada treino. Combine com 8–10 mil passos por dia e alimentação em déficit. Academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Full-body circuit pace, short rests and conditioning at the end of each session. Combine with 8–10k steps a day and a calorie deficit. Gym. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -1769,13 +2093,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "goblet-squat",
        "sets": 3,
        "reps_min": 12,
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "dumbbell-bench-press",
@@ -1784,7 +2117,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "seated-cable-row",
@@ -1793,7 +2126,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "one-arm-kettlebell-swings",
@@ -1802,7 +2135,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "mountain-climbers",
@@ -1811,7 +2144,7 @@
        "reps_max": 40,
        "per_side": false,
        "rest_seconds": 30,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "plank",
@@ -1820,7 +2153,16 @@
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 30,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "rowing-machine",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1832,16 +2174,16 @@
      "weekday": 3,
      "exercises": [
       {
-       "slug": "leg-press",
-       "sets": 3,
-       "reps_min": 12,
-       "reps_max": 15,
-       "per_side": false,
-       "rest_seconds": 60,
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
        "position": 1
       },
       {
-       "slug": "lat-pulldown",
+       "slug": "leg-press",
        "sets": 3,
        "reps_min": 12,
        "reps_max": 15,
@@ -1850,13 +2192,22 @@
        "position": 2
       },
       {
+       "slug": "lat-pulldown",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 3
+      },
+      {
        "slug": "dumbbell-lunges",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "dumbbell-shoulder-press",
@@ -1865,7 +2216,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "battling-ropes",
@@ -1874,7 +2225,7 @@
        "reps_max": 30,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "dead-bug",
@@ -1883,7 +2234,16 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 30,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "incline-treadmill-walk",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -1895,13 +2255,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "plie-dumbbell-squat",
        "sets": 3,
        "reps_min": 12,
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "pushups",
@@ -1910,7 +2279,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "one-arm-dumbbell-row",
@@ -1919,7 +2288,7 @@
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "step-up",
@@ -1928,7 +2297,7 @@
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "rope-jumping",
@@ -1937,7 +2306,7 @@
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "russian-twist",
@@ -1946,7 +2315,16 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 30,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "stair-climber",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -1995,8 +2373,8 @@
    "name": "Em Casa 12 Semanas",
    "name_en": "At Home 12 Weeks",
    "level": "Iniciante / Intermediário",
-   "description": "Peso do corpo e elásticos, ficando mais difícil a cada fase (mais repetições, variações mais duras). Sem academia.",
-   "description_en": "Bodyweight and bands, getting harder each phase (more reps, tougher variations). No gym needed.",
+   "description": "Peso do corpo e elásticos, ficando mais difícil a cada fase (mais repetições, variações mais duras). Sem academia. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "Bodyweight and bands, getting harder each phase (more reps, tougher variations). No gym needed. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -2006,13 +2384,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "squats-with-bands",
        "sets": 3,
        "reps_min": 15,
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "pushups",
@@ -2021,7 +2408,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "hip-lift-with-band",
@@ -2030,7 +2417,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "inverted-row",
@@ -2039,7 +2426,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "lateral-raise-with-bands",
@@ -2048,7 +2435,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "plank",
@@ -2057,7 +2444,16 @@
        "reps_max": 60,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -2069,13 +2465,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "bodyweight-walking-lunge",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 75,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "push-ups-with-feet-elevated",
@@ -2084,7 +2489,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "single-leg-glute-bridge",
@@ -2093,7 +2498,7 @@
        "reps_max": 15,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "back-flyes-with-bands",
@@ -2102,7 +2507,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "band-skull-crusher",
@@ -2111,7 +2516,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "flat-bench-lying-leg-raise",
@@ -2120,7 +2525,16 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -2132,13 +2546,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "freehand-jump-squat",
        "sets": 3,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "push-up-wide",
@@ -2147,7 +2570,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "seated-band-hamstring-curl",
@@ -2156,7 +2579,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "monster-walk",
@@ -2165,7 +2588,7 @@
        "reps_max": 15,
        "per_side": true,
        "rest_seconds": 45,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "shoulder-press-with-bands",
@@ -2174,7 +2597,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "side-bridge",
@@ -2183,7 +2606,16 @@
        "reps_max": 40,
        "per_side": true,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }
@@ -2232,8 +2664,8 @@
    "name": "Outdoor 12 Semanas",
    "name_en": "Outdoor 12 Weeks",
    "level": "Intermediário",
-   "description": "Para praça ou parque: barra, banco e chão. Força com o peso do corpo, saltos e condicionamento ao ar livre.",
-   "description_en": "For a park or playground: bar, bench and ground. Bodyweight strength, jumps and outdoor conditioning.",
+   "description": "Para praça ou parque: barra, banco e chão. Força com o peso do corpo, saltos e condicionamento ao ar livre. Cada treino tem 8 exercícios: mobilidade e ativação, 6 de força e 15 minutos de cardio no final.",
+   "description_en": "For a park or playground: bar, bench and ground. Bodyweight strength, jumps and outdoor conditioning. Every workout has 8 exercises: mobility and activation, 6 strength exercises and 15 minutes of cardio to finish.",
    "days": [
     {
      "position": 1,
@@ -2243,13 +2675,22 @@
      "weekday": 1,
      "exercises": [
       {
+       "slug": "worlds-greatest-stretch",
+       "sets": 2,
+       "reps_min": 6,
+       "reps_max": 8,
+       "per_side": true,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "bodyweight-squat",
        "sets": 3,
        "reps_min": 15,
        "reps_max": 25,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "pushups",
@@ -2258,7 +2699,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "pullups",
@@ -2267,7 +2708,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "bodyweight-walking-lunge",
@@ -2276,7 +2717,7 @@
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "fast-skipping",
@@ -2285,7 +2726,7 @@
        "reps_max": 30,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "plank",
@@ -2294,7 +2735,16 @@
        "reps_max": 60,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -2306,13 +2756,22 @@
      "weekday": 3,
      "exercises": [
       {
+       "slug": "inchworm",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "step-up-with-knee-raise",
        "sets": 3,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": true,
        "rest_seconds": 60,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "bench-dips",
@@ -2321,7 +2780,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "inverted-row",
@@ -2330,7 +2789,7 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 75,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "split-jump",
@@ -2339,7 +2798,7 @@
        "reps_max": 10,
        "per_side": true,
        "rest_seconds": 75,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "star-jump",
@@ -2348,7 +2807,7 @@
        "reps_max": 20,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "hanging-leg-raise",
@@ -2357,7 +2816,16 @@
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     },
@@ -2369,13 +2837,22 @@
      "weekday": 5,
      "exercises": [
       {
+       "slug": "hip-circles",
+       "sets": 2,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 1
+      },
+      {
        "slug": "bench-jump",
        "sets": 3,
        "reps_min": 6,
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 1
+       "position": 2
       },
       {
        "slug": "incline-push-up",
@@ -2384,7 +2861,7 @@
        "reps_max": 15,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 2
+       "position": 3
       },
       {
        "slug": "chin-up",
@@ -2393,7 +2870,7 @@
        "reps_max": 8,
        "per_side": false,
        "rest_seconds": 120,
-       "position": 3
+       "position": 4
       },
       {
        "slug": "standing-long-jump",
@@ -2402,7 +2879,7 @@
        "reps_max": 6,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
+       "position": 5
       },
       {
        "slug": "rope-jumping",
@@ -2411,7 +2888,7 @@
        "reps_max": 60,
        "per_side": false,
        "rest_seconds": 45,
-       "position": 5
+       "position": 6
       },
       {
        "slug": "side-bridge",
@@ -2420,7 +2897,16 @@
        "reps_max": 40,
        "per_side": true,
        "rest_seconds": 45,
-       "position": 6
+       "position": 7
+      },
+      {
+       "slug": "outdoor-run",
+       "sets": 1,
+       "reps_min": 15,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 0,
+       "position": 8
       }
      ]
     }

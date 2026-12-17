@@ -25,10 +25,10 @@ export interface AthleteProfile {
 export type GoalType = 'lose_fat' | 'gain_muscle' | 'recomp' | 'performance'
 
 export type Tracking = 'weight' | 'bodyweight' | 'time'
-export type ExerciseCategory = 'gym' | 'bodyweight' | 'functional' | 'home'
+export type ExerciseCategory = 'gym' | 'bodyweight' | 'functional' | 'home' | 'mobility' | 'cardio'
 
 export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
-  gym: 'Academia', bodyweight: 'Peso corporal', functional: 'Funcional', home: 'Em casa',
+  gym: 'Academia', bodyweight: 'Peso corporal', functional: 'Funcional', home: 'Em casa', mobility: 'Mobilidade', cardio: 'Cardio',
 }
 
 export interface Exercise {
@@ -249,4 +249,11 @@ export interface CustomExerciseInput {
   common_mistakes: string[]
   /** storage refs */
   images: string[]
+}
+
+/** Result of bringing a client's active plan to the HYBRID standard (8 exercises per workout). */
+export interface StandardizeReport {
+  athleteId: string; name: string; program: string
+  status: 'ok' | 'pending' | 'updated' | 'in_progress'
+  days: { dayId: string; name: string; before: number; add: string[]; remove: string[] }[]
 }

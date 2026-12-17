@@ -51,11 +51,14 @@ export type MuscleSets = Partial<Record<MuscleKey, number>>
 
 function add(acc: MuscleSets, k: MuscleKey, v: number) { acc[k] = Math.round(((acc[k] ?? 0) + v) * 10) / 10 }
 
+/** Mobility warm-ups and cardio finishers don't count as training volume. */
+export const countsForVolume = (ex: Pick<Exercise, 'category'>) => ex.category !== 'mobility' && ex.category !== 'cardio'
+
 /** Planned weekly sets per muscle for a list of program exercises. */
 export function plannedSets(pes: ProgramExercise[], exById: (id: string) => Exercise | undefined): MuscleSets {
   const acc: MuscleSets = {}
   for (const pe of pes) {
-    const ex = exById(pe.exercise_id); if (!ex) continue
+    const ex = exById(pe.exercise_id); if (!ex || !countsForVolume(ex)) continue
     for (const [k, w] of exerciseMuscles(ex)) add(acc, k, w * pe.sets)
   }
   return acc
@@ -66,7 +69,7 @@ export function doneSets(sessionIds: Set<string>, sets: SetRecord[], exById: (id
   const acc: MuscleSets = {}
   for (const s of sets) {
     if (!s.completed || !sessionIds.has(s.session_id)) continue
-    const ex = exById(s.exercise_id); if (!ex) continue
+    const ex = exById(s.exercise_id); if (!ex || !countsForVolume(ex)) continue
     for (const [k, w] of exerciseMuscles(ex)) add(acc, k, w)
   }
   return acc

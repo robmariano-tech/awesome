@@ -4,7 +4,7 @@ import { ExercisePicker } from '../../components/ExercisePicker'
 import type { ProgramExercise } from '../../lib/types'
 import { TrainingTabs } from '../../components/Layout'
 import { exName } from '../../lib/exerciseText'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ExerciseImage } from '../../components/ExerciseImage'
 import { TargetMusclesCard } from '../../components/MuscleCards'
@@ -14,8 +14,11 @@ import { DoneToggle } from '../../components/DoneToggle'
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   weekdayName, completedSessions, fmtKg, formatRest, previousPerformance, repsLabel, rirLabel, volume, weekStatus,
+  timeUnit,
 } from '../../lib/progression'
 import { locale, tr } from '../../lib/i18n'
+import { BlockHeader } from '../../components/BlockHeader'
+import { blockOf, hasBlocks } from '../../lib/blocks'
 
 export function ProgramPage() {
   const { data, loading, error, reload, week, phase, base } = useAthleteData()
@@ -135,6 +138,7 @@ export function DayPreview() {
   const day = data.days.find((d) => d.id === dayId)
   if (!day) return <ErrorBox message={tr('Treino não encontrado')} />
   const pes = pesForDay(day.id)
+  const showBlocks = hasBlocks(pes.map((p) => blockOf(exerciseById(p.exercise_id))))
   const existing = data.sessions.find((s) => s.program_day_id === day.id && s.status === 'in_progress')
   const doneThisWeek = data.sessions.find((s) => s.program_day_id === day.id && s.status === 'completed' && s.week_number === week)
   const otherInProgress = data.sessions.find((s) => s.status === 'in_progress' && s.program_day_id !== day.id)
@@ -169,8 +173,11 @@ export function DayPreview() {
           const ex = exerciseById(pe.exercise_id)
           if (!ex) return null
           const prev = previousPerformance(ex.id, data.sessions, data.sets)
+          const block = blockOf(ex), header = showBlocks && (i === 0 || blockOf(exerciseById(pes[i - 1].exercise_id)) !== block)
           return (
-            <div key={pe.id} className="card flex gap-3 p-3 transition hover:border-violet-brand/50">
+            <Fragment key={pe.id}>
+            {header && <BlockHeader block={block} />}
+            <div className="card flex gap-3 p-3 transition hover:border-violet-brand/50">
               <Link to={`/exercicios/${ex.slug}`} className="shrink-0"><ExerciseImage exercise={ex} compact /></Link>
               <Link to={`/exercicios/${ex.slug}`} className="min-w-0 flex-1 py-0.5">
                 <p className="flex items-center gap-1.5 text-[11px] text-mist-400">{i + 1}.
@@ -178,8 +185,8 @@ export function DayPreview() {
                   {pe.athlete_change === 'added' && <span className="rounded-full bg-sky-400/15 px-1.5 text-[10px] font-semibold text-sky-300">{tr('adicionado por você')}</span>}
                 </p>
                 <p className="leading-tight font-semibold">{exName(ex)}</p>
-                <p className="mt-1 text-xs text-mist-300">{pe.sets} {tr('séries ×')} {repsLabel(pe, ex.tracking)}</p>
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-mist-400"><Clock className="h-3 w-3" /> {formatRest(pe.rest_seconds)}
+                <p className="mt-1 text-xs text-mist-300">{block === 'cardio' && pe.sets === 1 ? repsLabel(pe, ex.tracking, timeUnit(ex)) : <>{pe.sets} {tr('séries ×')} {repsLabel(pe, ex.tracking, timeUnit(ex))}</>}</p>
+                <p className="mt-0.5 flex items-center gap-1 text-xs text-mist-400">{pe.rest_seconds > 0 && <><Clock className="h-3 w-3" /> {formatRest(pe.rest_seconds)}</>}
                   {pe.target_load_kg != null && <span className="ml-2 text-pink-brand">{tr('Meta:')} {fmtKg(pe.target_load_kg)}</span>}
                   {pe.target_load_kg == null && prev && ex.tracking === 'weight' && <span className="ml-2">{tr('Últ.:')} {prev.sets.map((s) => s.weight_kg ?? 0).join('/')} kg</span>}
                 </p>
@@ -190,6 +197,7 @@ export function DayPreview() {
                 </button>
               )}
             </div>
+            </Fragment>
           )
         })}
       </div>

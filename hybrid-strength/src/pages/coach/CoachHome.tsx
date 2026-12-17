@@ -6,17 +6,23 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { Empty, ErrorBox, PageHeader, Spinner } from '../../components/ui'
 import { InviteManager } from '../../components/InviteManager'
+import { loadStandardizePreview, StandardizePlans } from '../../components/StandardizePlans'
 import { canManageClients, canUseTemplates, getDefaultTemplate, getInviteCode, listMyAthletes, resetInviteCode, setDefaultTemplate } from '../../lib/api'
 import { PROGRAM_TEMPLATES, templateName } from '../../lib/programTemplates'
-import type { AthleteProfile, Profile } from '../../lib/types'
+import type { AthleteProfile, Profile, StandardizeReport } from '../../lib/types'
 import { tr } from '../../lib/i18n'
 
 export function CoachHome() {
   const { profile } = useAuth()
   const [list, setList] = useState<{ athlete: AthleteProfile; profile: Profile; pending?: boolean }[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [standard, setStandard] = useState<StandardizeReport[] | null>(null)
   useEffect(() => {
-    if (profile) listMyAthletes(profile.id).then(setList).catch((e) => setErr(String(e?.message ?? e)))
+    if (profile) {
+      Promise.all([listMyAthletes(profile.id), loadStandardizePreview()])
+        .then(([l, r]) => { setStandard(r); setList(l) })
+        .catch((e) => setErr(String(e?.message ?? e)))
+    }
   }, [profile])
 
   if (err) return <ErrorBox message={err} />
@@ -40,6 +46,7 @@ export function CoachHome() {
         </div>
       )}
       {!IS_ARTIFACT && (canManageClients ? <InviteManager extra={canUseTemplates ? <DefaultTemplate /> : undefined} /> : <InviteCard />)}
+      {list.length > 0 && <StandardizePlans initial={standard} />}
       {list.length === 0 ? (
         <Empty icon={<UserPlus className="h-7 w-7" />} title={tr('Ninguém vinculado ainda')}>
           {tr('Envie o seu link de convite: quem criar a conta por ele entra automaticamente na sua lista.')}

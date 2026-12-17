@@ -5,13 +5,13 @@ import { useAthleteData } from '../lib/AthleteDataContext'
 import { exName } from '../lib/exerciseText'
 import { locale, tr } from '../lib/i18n'
 import { intensityOf } from '../lib/intensity'
-import { completedSessions } from '../lib/progression'
+import { completedSessions, timeUnit } from '../lib/progression'
 import type { Exercise, SetRecord } from '../lib/types'
 import { workoutResult, type Change } from '../lib/workoutResult'
 
 const num = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
-function setLabel(s: SetRecord, t: Exercise['tracking']) {
-  return t === 'weight' ? `${num(s.weight_kg)} kg × ${s.reps}` : t === 'time' ? `${s.reps} s` : `${s.reps} reps`
+function setLabel(s: SetRecord, t: Exercise['tracking'], unit: 's' | 'min' = 's') {
+  return t === 'weight' ? `${num(s.weight_kg)} kg × ${s.reps}` : t === 'time' ? `${s.reps} ${unit}` : `${s.reps} reps`
 }
 const CHANGE: Record<Change, { icon: typeof ArrowUpRight; cls: string; label: string }> = {
   up: { icon: ArrowUpRight, cls: 'text-ok', label: 'Melhorou' },
@@ -30,7 +30,7 @@ export function WorkoutResultCard({ justSavedId }: { justSavedId?: string | null
   if (!session) return null
   const fresh = session.id === justSavedId
   const day = d.days.find((x) => x.id === session.program_day_id) ?? d.archivedDays?.find((x) => x.id === session.program_day_id)
-  const r = workoutResult(session, d.sessions, d.sets, exerciseById, day ? pesForDay(day.id).map((p) => p.id) : [])
+  const r = workoutResult(session, d.sessions, d.sets, exerciseById, day ? [...pesForDay(day.id), ...(d.archivedProgramExercises ?? []).filter((p) => p.day_id === day.id)].map((p) => p.id) : [])
   const it = intensityOf(session.intensity)
   const vol = Math.round(r.volume)
   const volDiff = r.prevVolume != null && r.prevVolume > 0 ? Math.round(((r.volume - r.prevVolume) / r.prevVolume) * 100) : null
@@ -75,8 +75,8 @@ export function WorkoutResultCard({ justSavedId }: { justSavedId?: string | null
                   {e.pr && <Trophy className="h-4 w-4 shrink-0 text-pink-brand" aria-label={tr('Recorde')} />}
                   <span className={`flex shrink-0 items-center gap-0.5 text-xs ${c.cls}`}><Icon className="h-3.5 w-3.5" />{tr(c.label)}</span>
                 </div>
-                <p className="mt-0.5 text-xs text-mist-300">{e.sets.map((s) => setLabel(s, e.exercise.tracking)).join(' · ')}</p>
-                {e.prevBest && <p className="text-[11px] text-mist-400">{tr('Melhor série: {now} (antes: {before})', { now: setLabel(e.best, e.exercise.tracking), before: setLabel(e.prevBest, e.exercise.tracking) })}</p>}
+                <p className="mt-0.5 text-xs text-mist-300">{e.sets.map((s) => setLabel(s, e.exercise.tracking, timeUnit(e.exercise))).join(' · ')}</p>
+                {e.prevBest && <p className="text-[11px] text-mist-400">{tr('Melhor série: {now} (antes: {before})', { now: setLabel(e.best, e.exercise.tracking, timeUnit(e.exercise)), before: setLabel(e.prevBest, e.exercise.tracking, timeUnit(e.exercise)) })}</p>}
               </li>
             )
           })}

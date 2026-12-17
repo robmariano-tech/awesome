@@ -334,3 +334,7 @@ export async function reorderDay(_dayId: string, ids: string[]): Promise<void> {
 export const canMarkDone = false
 export async function markDayDone(_p: { athleteId: string; dayId: string; week: number }): Promise<import('./types').WorkoutSession> { throw new Error('Indisponível nesta versão') }
 export async function unmarkDayDone(_sessionId: string): Promise<void> { throw new Error('Indisponível nesta versão') }
+/** Removing a logged exercise keeps its sets in the history. */
+export const keepsRemovedHistory = false
+export const canStandardize = false
+export async function standardizePlans(_dryRun: boolean): Promise<import('./types').StandardizeReport[]> { throw new Error('Indisponível nesta versão') }

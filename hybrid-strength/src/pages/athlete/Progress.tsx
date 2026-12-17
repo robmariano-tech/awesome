@@ -7,6 +7,7 @@ import { Diff, Empty, ErrorBox, PageHeader, Section, Spinner, Stat, fmtDate } fr
 import { useAthleteData } from '../../lib/AthleteDataContext'
 import {
   completedSessions, exerciseHistory, feedbackFor, fmtKg, isStalled, personalRecord, recommend, repsLabel, setsFor,
+  timeUnit,
 } from '../../lib/progression'
 import type { Exercise, ProgramExercise } from '../../lib/types'
 import { locale, tr } from '../../lib/i18n'
@@ -71,7 +72,7 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-semibold">{exName(ex)}</p>
-            <p className="text-xs text-mist-400">{pe.sets} × {repsLabel(pe, ex.tracking)} · {hist.length} {tr('sessões')}</p>
+            <p className="text-xs text-mist-400">{pe.sets} × {repsLabel(pe, ex.tracking, timeUnit(ex))} · {hist.length} {tr('sessões')}</p>
           </div>
           <div className="flex shrink-0 gap-1.5">
             {stalled && <span className="chip !border-warn/40 !text-warn"><AlertCircle className="h-3 w-3" /> {tr('Estagnado')}</span>}
@@ -82,8 +83,8 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
         {last ? (
           <div className="mt-3 grid grid-cols-4 gap-2 text-center">
             <Mini label={tr('Anterior')} value={isW ? fmtKg(prev?.topKg) : prev ? `${prev.topReps}` : '—'} />
-            <Mini label={tr('Atual')} value={isW ? fmtKg(last.topKg) : `${last.topReps}${ex.tracking === 'time' ? ' s' : ''}`} strong />
-            <Mini label={tr('Diferença')} value={isW ? <Diff value={prev && last.topKg != null && prev.topKg != null ? last.topKg - prev.topKg : null} /> : <Diff value={prev ? last.topReps - prev.topReps : null} unit={ex.tracking === 'time' ? 's' : tr('reps')} />} />
+            <Mini label={tr('Atual')} value={isW ? fmtKg(last.topKg) : `${last.topReps}${ex.tracking === 'time' ? ' ' + timeUnit(ex) : ''}`} strong />
+            <Mini label={tr('Diferença')} value={isW ? <Diff value={prev && last.topKg != null && prev.topKg != null ? last.topKg - prev.topKg : null} /> : <Diff value={prev ? last.topReps - prev.topReps : null} unit={ex.tracking === 'time' ? timeUnit(ex) : tr('reps')} />} />
             <Mini label={tr('Reps totais')} value={<>{last.reps}{prev && <span className="block text-[10px]"><Diff value={last.reps - prev.reps} unit="" /></span>}</>} />
           </div>
         ) : <p className="mt-2 text-sm text-mist-400">{tr('Sem registros ainda.')}</p>}
@@ -110,7 +111,7 @@ export function ExerciseProgressCard({ pe, ex }: { pe: ProgramExercise; ex: Exer
                     <Line type="monotone" dataKey="e1rm" name="1RM estimado (kg)" stroke="#f08cc0" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                   </>
                 ) : (
-                  <Line type="monotone" dataKey="reps" name={ex.tracking === 'time' ? 'Segundos' : tr('Reps')} stroke="#a66cff" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="reps" name={ex.tracking === 'time' ? (timeUnit(ex) === 'min' ? tr('Minutos') : tr('Segundos')) : tr('Reps')} stroke="#a66cff" strokeWidth={2.5} dot={{ r: 3 }} />
                 )}
               </LineChart>
             </ResponsiveContainer>

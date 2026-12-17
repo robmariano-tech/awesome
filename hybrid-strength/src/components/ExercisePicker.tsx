@@ -54,7 +54,7 @@ export function ExercisePicker({ exercises, title, similarTo, excludeIds = [], o
           <input className="input pl-11" placeholder={tr('Buscar exercício')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Buscar exercício')} />
         </div>
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-          {(['all', 'gym', 'bodyweight', 'functional', 'home'] as const).map((c) => (
+          {(['all', 'gym', 'bodyweight', 'functional', 'home', 'mobility', 'cardio'] as const).map((c) => (
             <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? 'bg-pink-brand text-ink-950' : 'bg-ink-800 text-mist-300'}`}>
               {c === 'all' ? tr('Todos') : tr(CATEGORY_LABEL[c])}

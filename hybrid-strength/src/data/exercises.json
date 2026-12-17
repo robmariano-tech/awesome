@@ -11484,5 +11484,790 @@
    "equipment": "Ab wheel",
    "level": "Intermediate"
   }
+ },
+ {
+  "id": "worlds-greatest-stretch",
+  "slug": "worlds-greatest-stretch",
+  "name_pt": "Alongamento do Maior do Mundo",
+  "name_en": "World's Greatest Stretch",
+  "description": "Mobilidade completa para começar o treino: abre quadril, posteriores e gira a coluna torácica. Aquece o corpo todo em poucos minutos.",
+  "technique": [
+   "Dê um passo largo à frente, como num afundo, e apoie as duas mãos no chão por dentro do pé da frente.",
+   "Leve o cotovelo do mesmo lado do pé da frente em direção ao chão.",
+   "Gire o tronco e estenda esse braço para o teto, olhando para a mão.",
+   "Volte, apoie as mãos e estique a perna da frente, levando o quadril para trás.",
+   "Troque de lado e repita devagar, respirando fundo."
+  ],
+  "muscles_primary": [
+   "Flexores do quadril",
+   "Posteriores de coxa"
+  ],
+  "muscles_secondary": [
+   "Glúteos",
+   "Coluna torácica",
+   "Adutores"
+  ],
+  "common_mistakes": [
+   "Fazer rápido demais, sem chegar ao fim do movimento.",
+   "Joelho de trás batendo no chão.",
+   "Girar só o braço, sem girar o tronco."
+  ],
+  "images": [
+   "exercises/worlds-greatest-stretch-0.jpg",
+   "exercises/worlds-greatest-stretch-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "World's Greatest Stretch",
+   "description": "Full mobility drill to start the session: opens the hips and hamstrings and rotates the upper back. Warms up the whole body in a few minutes.",
+   "technique": [
+    "Take a long step forward into a lunge and place both hands on the floor inside the front foot.",
+    "Bring the elbow on the front-foot side down toward the floor.",
+    "Rotate your torso and reach that arm to the ceiling, eyes on the hand.",
+    "Return, place the hands and straighten the front leg, pushing the hips back.",
+    "Switch sides and repeat slowly, breathing deeply."
+   ],
+   "common_mistakes": [
+    "Rushing without reaching the end range.",
+    "Back knee banging into the floor.",
+    "Moving only the arm instead of rotating the torso."
+   ],
+   "muscles_primary": [
+    "Hip flexors",
+    "Hamstrings"
+   ],
+   "muscles_secondary": [
+    "Glutes",
+    "Thoracic spine",
+    "Adductors"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "cat-camel",
+  "slug": "cat-camel",
+  "name_pt": "Gato-camelo (mobilidade da coluna)",
+  "name_en": "Cat-Camel (spine mobility)",
+  "description": "Movimento suave da coluna em quatro apoios. Prepara a lombar e a parte alta das costas antes da força, ótimo para quem sente as costas.",
+  "technique": [
+   "Fique em quatro apoios: mãos abaixo dos ombros e joelhos abaixo do quadril.",
+   "Solte o ar e arredonde as costas para cima, levando o queixo ao peito.",
+   "Inspire e deixe a barriga descer, olhando levemente para frente.",
+   "Mova a coluna inteira, vértebra por vértebra, devagar."
+  ],
+  "muscles_primary": [
+   "Eretores da espinha"
+  ],
+  "muscles_secondary": [
+   "Reto abdominal",
+   "Coluna torácica"
+  ],
+  "common_mistakes": [
+   "Forçar a amplitude até doer.",
+   "Mover só o pescoço.",
+   "Fazer rápido, sem controle."
+  ],
+  "images": [
+   "exercises/cat-camel-0.jpg",
+   "exercises/cat-camel-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "Cat-Camel (spine mobility)",
+   "description": "Gentle spine movement on all fours. Prepares the lower and upper back before strength work, great for anyone with a sensitive back.",
+   "technique": [
+    "Get on all fours: hands under shoulders, knees under hips.",
+    "Breathe out and round your back up, chin toward the chest.",
+    "Breathe in and let the belly drop, looking slightly forward.",
+    "Move the whole spine, segment by segment, slowly."
+   ],
+   "common_mistakes": [
+    "Forcing the range until it hurts.",
+    "Moving only the neck.",
+    "Going fast without control."
+   ],
+   "muscles_primary": [
+    "Spinal erectors"
+   ],
+   "muscles_secondary": [
+    "Rectus abdominis",
+    "Thoracic spine"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "inchworm",
+  "slug": "inchworm",
+  "name_pt": "Inchworm (caminhada com as mãos)",
+  "name_en": "Inchworm",
+  "description": "Aquecimento dinâmico: alonga posteriores e ativa ombros e abdômen. Ótimo para começar treinos de corpo inteiro.",
+  "technique": [
+   "Em pé, dobre o quadril e apoie as mãos no chão (dobre um pouco os joelhos se precisar).",
+   "Caminhe com as mãos para frente até a posição de prancha.",
+   "Segure 1 segundo com o corpo alinhado.",
+   "Caminhe com os pés em direção às mãos e volte a ficar em pé."
+  ],
+  "muscles_primary": [
+   "Posteriores de coxa"
+  ],
+  "muscles_secondary": [
+   "Reto abdominal",
+   "Ombros",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Quadril caindo na prancha.",
+   "Andar com as mãos longe demais e perder o alinhamento.",
+   "Prender a respiração."
+  ],
+  "images": [
+   "exercises/inchworm-0.jpg",
+   "exercises/inchworm-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "Inchworm",
+   "description": "Dynamic warm-up: stretches the hamstrings and switches on shoulders and core. Great before full-body sessions.",
+   "technique": [
+    "Standing, hinge at the hips and place your hands on the floor (bend the knees a little if needed).",
+    "Walk the hands forward to a plank.",
+    "Hold for one second with the body in line.",
+    "Walk the feet toward the hands and stand back up."
+   ],
+   "common_mistakes": [
+    "Hips sagging in the plank.",
+    "Walking the hands too far and losing alignment.",
+    "Holding your breath."
+   ],
+   "muscles_primary": [
+    "Hamstrings"
+   ],
+   "muscles_secondary": [
+    "Rectus abdominis",
+    "Shoulders",
+    "Calves"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "kneeling-hip-flexor",
+  "slug": "kneeling-hip-flexor",
+  "name_pt": "Mobilidade de quadril ajoelhado",
+  "name_en": "Kneeling Hip Flexor Mobility",
+  "description": "Abre a frente do quadril, que fica encurtada de tanto ficar sentado. Prepara agachamentos, afundos e corrida.",
+  "technique": [
+   "Ajoelhe com um joelho no chão e o outro pé à frente, joelhos a 90 graus.",
+   "Contraia o glúteo da perna de trás e encaixe o quadril.",
+   "Leve o quadril levemente à frente até sentir a frente da coxa alongar.",
+   "Segure 2 segundos e volte; repita e troque de lado."
+  ],
+  "muscles_primary": [
+   "Flexores do quadril"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos"
+  ],
+  "common_mistakes": [
+   "Arquear a lombar em vez de mover o quadril.",
+   "Joelho da frente passando muito da ponta do pé.",
+   "Glúteo de trás relaxado."
+  ],
+  "images": [
+   "exercises/kneeling-hip-flexor-0.jpg",
+   "exercises/kneeling-hip-flexor-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "Kneeling Hip Flexor Mobility",
+   "description": "Opens the front of the hip, which gets tight from sitting. Prepares squats, lunges and running.",
+   "technique": [
+    "Kneel with one knee down and the other foot in front, knees at 90 degrees.",
+    "Squeeze the glute of the back leg and tuck the pelvis.",
+    "Shift the hips slightly forward until the front of the thigh stretches.",
+    "Hold 2 seconds and return; repeat, then switch sides."
+   ],
+   "common_mistakes": [
+    "Arching the lower back instead of moving the hips.",
+    "Front knee travelling far past the toes.",
+    "Back glute relaxed."
+   ],
+   "muscles_primary": [
+    "Hip flexors"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "arm-circles",
+  "slug": "arm-circles",
+  "name_pt": "Círculos de braço",
+  "name_en": "Arm Circles",
+  "description": "Aquece os ombros antes de supinos, desenvolvimentos e puxadas. Simples e eficiente.",
+  "technique": [
+   "Em pé, braços abertos na altura dos ombros.",
+   "Faça círculos pequenos e aumente aos poucos.",
+   "Faça metade das repetições para frente e metade para trás.",
+   "Mantenha o abdômen firme e os ombros longe das orelhas."
+  ],
+  "muscles_primary": [
+   "Deltoides"
+  ],
+  "muscles_secondary": [
+   "Manguito rotador",
+   "Trapézio"
+  ],
+  "common_mistakes": [
+   "Encolher os ombros.",
+   "Círculos grandes demais logo no início.",
+   "Arquear a lombar."
+  ],
+  "images": [
+   "exercises/arm-circles-0.jpg",
+   "exercises/arm-circles-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "Arm Circles",
+   "description": "Warms up the shoulders before pressing and pulling. Simple and effective.",
+   "technique": [
+    "Stand with your arms out at shoulder height.",
+    "Make small circles and gradually make them bigger.",
+    "Do half the reps forward and half backward.",
+    "Keep the core braced and shoulders away from the ears."
+   ],
+   "common_mistakes": [
+    "Shrugging the shoulders.",
+    "Huge circles right away.",
+    "Arching the lower back."
+   ],
+   "muscles_primary": [
+    "Deltoids"
+   ],
+   "muscles_secondary": [
+    "Rotator cuff",
+    "Trapezius"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "hip-circles",
+  "slug": "hip-circles",
+  "name_pt": "Círculos de quadril",
+  "name_en": "Hip Circles",
+  "description": "Solta e ativa o quadril antes dos treinos de pernas e glúteos.",
+  "technique": [
+   "Em pé, apoie uma mão numa parede ou barra para ter equilíbrio.",
+   "Eleve um joelho e desenhe um círculo grande com ele, para fora.",
+   "Repita no sentido contrário.",
+   "Mantenha o tronco parado; troque de perna."
+  ],
+  "muscles_primary": [
+   "Glúteo médio"
+  ],
+  "muscles_secondary": [
+   "Flexores do quadril",
+   "Adutores"
+  ],
+  "common_mistakes": [
+   "Balançar o tronco para fazer o círculo.",
+   "Círculos pequenos demais.",
+   "Perder o equilíbrio por não se apoiar."
+  ],
+  "images": [
+   "exercises/hip-circles-0.jpg",
+   "exercises/hip-circles-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Peso corporal",
+  "tracking": "bodyweight",
+  "load_increment_kg": 0,
+  "category": "mobility",
+  "level": "Iniciante",
+  "en": {
+   "name": "Hip Circles",
+   "description": "Loosens and activates the hips before leg and glute sessions.",
+   "technique": [
+    "Stand and hold a wall or bar for balance.",
+    "Lift one knee and draw a big circle with it, going outward.",
+    "Repeat in the opposite direction.",
+    "Keep the torso still; switch legs."
+   ],
+   "common_mistakes": [
+    "Swinging the torso to make the circle.",
+    "Circles that are too small.",
+    "Losing balance by not holding on."
+   ],
+   "muscles_primary": [
+    "Gluteus medius"
+   ],
+   "muscles_secondary": [
+    "Hip flexors",
+    "Adductors"
+   ],
+   "equipment": "Bodyweight",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "treadmill-run",
+  "slug": "treadmill-run",
+  "name_pt": "Corrida na esteira",
+  "name_en": "Treadmill Run",
+  "description": "Cardio final de 15 minutos: aquece 2–3 min e corre em ritmo em que ainda dá para falar frases curtas.",
+  "technique": [
+   "Comece caminhando 2–3 minutos.",
+   "Aumente a velocidade até um ritmo moderado e constante.",
+   "Passada curta, tronco alto, braços soltos.",
+   "Nos 2 últimos minutos, reduza para desacelerar."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Segurar no corrimão.",
+   "Começar rápido demais e não aguentar os 15 minutos.",
+   "Passadas longas batendo o calcanhar."
+  ],
+  "images": [
+   "exercises/treadmill-run-0.jpg",
+   "exercises/treadmill-run-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Esteira",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Treadmill Run",
+   "description": "15-minute finisher: warm up for 2–3 min, then run at a pace where you can still say short sentences.",
+   "technique": [
+    "Start with 2–3 minutes of walking.",
+    "Raise the speed to a steady moderate pace.",
+    "Short stride, tall torso, relaxed arms.",
+    "Slow down for the last 2 minutes."
+   ],
+   "common_mistakes": [
+    "Holding the handrails.",
+    "Starting too fast and not lasting 15 minutes.",
+    "Long strides landing hard on the heel."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Treadmill",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "incline-treadmill-walk",
+  "slug": "incline-treadmill-walk",
+  "name_pt": "Caminhada inclinada na esteira",
+  "name_en": "Incline Treadmill Walk",
+  "description": "Cardio final de baixo impacto: 15 minutos de caminhada rápida com inclinação. Ótimo para iniciantes e para quem sente as articulações.",
+  "technique": [
+   "Ajuste a inclinação entre 6% e 12%.",
+   "Caminhe rápido, sem segurar no corrimão.",
+   "Tronco levemente à frente, passos firmes.",
+   "Ajuste velocidade/inclinação para ficar ofegante mas conseguindo falar."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Segurar no corrimão (tira o esforço).",
+   "Inclinação alta demais com passos curtos e tronco curvado."
+  ],
+  "images": [
+   "exercises/incline-treadmill-walk-0.jpg",
+   "exercises/incline-treadmill-walk-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Esteira",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Incline Treadmill Walk",
+   "description": "Low-impact finisher: 15 minutes of brisk walking on an incline. Great for beginners and sensitive joints.",
+   "technique": [
+    "Set the incline between 6% and 12%.",
+    "Walk briskly without holding the rails.",
+    "Lean slightly forward with firm steps.",
+    "Adjust speed/incline so you are breathing hard but can still talk."
+   ],
+   "common_mistakes": [
+    "Holding the rails (removes the effort).",
+    "Incline so high that steps get tiny and you hunch over."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Treadmill",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "stationary-bike",
+  "slug": "stationary-bike",
+  "name_pt": "Bicicleta ergométrica",
+  "name_en": "Stationary Bike",
+  "description": "Cardio final de 15 minutos sem impacto nas articulações. Pode ser contínuo ou com tiros (30 s forte / 60 s leve).",
+  "technique": [
+   "Ajuste o banco: joelho levemente dobrado com o pedal embaixo.",
+   "Pedale 2–3 minutos leve para aquecer.",
+   "Aumente a carga até um esforço moderado a forte.",
+   "Termine com 2 minutos leves."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Banco baixo demais (joelho muito dobrado).",
+   "Carga tão leve que não há esforço.",
+   "Balançar o quadril no banco."
+  ],
+  "images": [
+   "exercises/stationary-bike-0.jpg",
+   "exercises/stationary-bike-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Bicicleta ergométrica",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Stationary Bike",
+   "description": "15-minute finisher with no joint impact. Steady pace or intervals (30 s hard / 60 s easy).",
+   "technique": [
+    "Set the seat: knee slightly bent with the pedal at the bottom.",
+    "Pedal easily for 2–3 minutes to warm up.",
+    "Raise the resistance to a moderate-to-hard effort.",
+    "Finish with 2 easy minutes."
+   ],
+   "common_mistakes": [
+    "Seat too low (knee very bent).",
+    "Resistance so light there is no effort.",
+    "Rocking the hips on the seat."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Stationary bike",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "rowing-machine",
+  "slug": "rowing-machine",
+  "name_pt": "Remo ergômetro",
+  "name_en": "Rowing Machine",
+  "description": "Cardio final de corpo inteiro: pernas, costas e braços em 15 minutos de remada constante.",
+  "technique": [
+   "Empurre primeiro com as pernas.",
+   "Depois incline o tronco levemente para trás.",
+   "Por último puxe o puxador até a parte baixa do peito.",
+   "Volte na ordem inversa: braços, tronco, pernas."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Puxar com os braços antes de empurrar com as pernas.",
+   "Costas arredondadas.",
+   "Ritmo rápido demais com remadas curtas."
+  ],
+  "images": [
+   "exercises/rowing-machine-0.jpg",
+   "exercises/rowing-machine-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Remo ergômetro",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Intermediário",
+  "en": {
+   "name": "Rowing Machine",
+   "description": "Full-body finisher: legs, back and arms in 15 minutes of steady rowing.",
+   "technique": [
+    "Drive with the legs first.",
+    "Then lean the torso slightly back.",
+    "Finally pull the handle to the lower chest.",
+    "Return in reverse: arms, torso, legs."
+   ],
+   "common_mistakes": [
+    "Pulling with the arms before driving with the legs.",
+    "Rounded back.",
+    "Rushing with short strokes."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Rowing machine",
+   "level": "Intermediate"
+  }
+ },
+ {
+  "id": "elliptical",
+  "slug": "elliptical",
+  "name_pt": "Elíptico (transport)",
+  "name_en": "Elliptical Trainer",
+  "description": "Cardio final de 15 minutos sem impacto, usando braços e pernas.",
+  "technique": [
+   "Suba com os pés inteiros apoiados nos pedais.",
+   "Empurre e puxe as alavancas enquanto pedala.",
+   "Mantenha o tronco alto e o abdômen firme.",
+   "Ajuste a carga para um esforço moderado a forte."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Apoiar o peso nos braços.",
+   "Carga leve demais.",
+   "Ficar na ponta dos pés."
+  ],
+  "images": [
+   "exercises/elliptical-0.jpg",
+   "exercises/elliptical-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Elíptico",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Elliptical Trainer",
+   "description": "15-minute low-impact finisher using arms and legs.",
+   "technique": [
+    "Step on with your whole foot on the pedals.",
+    "Push and pull the handles as you stride.",
+    "Keep a tall torso and braced core.",
+    "Set the resistance to a moderate-to-hard effort."
+   ],
+   "common_mistakes": [
+    "Leaning your weight on the arms.",
+    "Resistance too light.",
+    "Staying on tiptoes."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Elliptical",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "stair-climber",
+  "slug": "stair-climber",
+  "name_pt": "Escada (simulador de escada)",
+  "name_en": "Stair Climber",
+  "description": "Cardio final de 15 minutos que também trabalha glúteos e pernas.",
+  "technique": [
+   "Suba apoiando o pé inteiro em cada degrau.",
+   "Tronco levemente à frente, sem se pendurar no corrimão.",
+   "Escolha uma velocidade que mantenha por 15 minutos."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Segurar forte no corrimão e aliviar o peso.",
+   "Subir só na ponta dos pés.",
+   "Velocidade alta demais no início."
+  ],
+  "images": [
+   "exercises/stair-climber-0.jpg",
+   "exercises/stair-climber-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Simulador de escada",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Stair Climber",
+   "description": "15-minute finisher that also works glutes and legs.",
+   "technique": [
+    "Step with the whole foot on each step.",
+    "Lean slightly forward without hanging on the rails.",
+    "Pick a speed you can hold for 15 minutes."
+   ],
+   "common_mistakes": [
+    "Gripping the rails and taking weight off.",
+    "Stepping only on the toes.",
+    "Starting too fast."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "Stair climber",
+   "level": "Beginner"
+  }
+ },
+ {
+  "id": "outdoor-run",
+  "slug": "outdoor-run",
+  "name_pt": "Corrida ou caminhada rápida ao ar livre",
+  "name_en": "Outdoor Run or Brisk Walk",
+  "description": "Cardio final de 15 minutos sem aparelho: corrida leve ou caminhada rápida ao ar livre (ou no lugar, em casa).",
+  "technique": [
+   "Comece com 2–3 minutos caminhando.",
+   "Corra leve ou caminhe rápido num ritmo em que ainda consiga falar.",
+   "Alterne 1 minuto mais forte e 1 minuto leve se quiser mais intensidade.",
+   "Termine caminhando 2 minutos."
+  ],
+  "muscles_primary": [
+   "Sistema cardiovascular"
+  ],
+  "muscles_secondary": [
+   "Quadríceps",
+   "Glúteos",
+   "Panturrilhas"
+  ],
+  "common_mistakes": [
+   "Começar rápido demais.",
+   "Passadas muito longas.",
+   "Pular o desaquecimento."
+  ],
+  "images": [
+   "exercises/outdoor-run-0.jpg",
+   "exercises/outdoor-run-1.jpg"
+  ],
+  "image_is_illustration": false,
+  "equipment": "Nenhum",
+  "tracking": "time",
+  "load_increment_kg": 0,
+  "category": "cardio",
+  "level": "Iniciante",
+  "en": {
+   "name": "Outdoor Run or Brisk Walk",
+   "description": "15-minute finisher with no equipment: easy run or brisk walk outdoors (or on the spot at home).",
+   "technique": [
+    "Start with 2–3 minutes of walking.",
+    "Jog or walk briskly at a pace where you can still talk.",
+    "Alternate 1 minute harder and 1 minute easy for more intensity.",
+    "Finish with 2 minutes of walking."
+   ],
+   "common_mistakes": [
+    "Starting too fast.",
+    "Overstriding.",
+    "Skipping the cool-down."
+   ],
+   "muscles_primary": [
+    "Cardiovascular system"
+   ],
+   "muscles_secondary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "equipment": "None",
+   "level": "Beginner"
+  }
  }
 ]

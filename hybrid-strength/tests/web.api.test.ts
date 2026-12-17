@@ -683,3 +683,95 @@ describe('coach and client see the same plan (API)', () => {
     expect(shape(a1)[0].ex).toHaveLength(before + 4)
   })
 })
+
+describe('HYBRID standard: 8 exercises per workout (API)', () => {
+  type PE = { id: string; day_id: string; exercise_id: string; position: number; sets: number; reps_min: number; reps_max: number }
+  const CAT: Record<string, string> = {}
+  beforeAll(async () => {
+    const { EXERCISE_CATEGORY } = await import('../worker/exerciseIds')
+    Object.assign(CAT, EXERCISE_CATEGORY)
+  })
+  const block = (id: string) => (CAT[id] === 'mobility' ? 'mobility' : CAT[id] === 'cardio' ? 'cardio' : 'main')
+  const dayPes = (d: { programExercises: PE[] }, dayId: string) => d.programExercises.filter((p) => p.day_id === dayId).sort((a, b) => a.position - b.position)
+  const standard = (pes: PE[]) => pes.length === 8 && block(pes[0].exercise_id) === 'mobility' && block(pes[7].exercise_id) === 'cardio'
+    && pes.slice(1, 7).every((p) => block(p.exercise_id) === 'main') && pes[7].sets === 1 && pes[7].reps_min === 15
+
+  it('new clients start with 8 per day: mobility + 6 main + 15 min cardio', async () => {
+    const c = await signUp('novo8@test.dev', { invite: (await rpc(coach, 'getInviteCode')).data })
+    const d = (await rpc(c, 'loadAthleteData', c.id)).data
+    expect(d.days.length).toBeGreaterThan(0)
+    for (const day of d.days) expect(standard(dayPes(d, day.id))).toBe(true)
+  })
+
+  it('removing a logged exercise keeps its sets in the history; unlogged ones are deleted', async () => {
+    const c = await signUp('soft@test.dev', { invite: (await rpc(coach, 'getInviteCode')).data })
+    const d = (await rpc(c, 'loadAthleteData', c.id)).data
+    const [day] = d.days
+    const [p1, p2] = dayPes(d, day.id).slice(1, 3)
+    const s = (await rpc(c, 'startSession', { athleteId: c.id, programId: d.program.id, dayId: day.id, week: 1 })).data
+    await rpc(c, 'upsertSet', { session_id: s.id, athlete_id: c.id, program_exercise_id: p1.id, exercise_id: p1.exercise_id, set_number: 1, weight_kg: 20, reps: 10, completed: true })
+    expect((await rpc(coach, 'deleteProgramExercise', p1.id)).status).toBe(200)
+    expect((await rpc(coach, 'deleteProgramExercise', p2.id)).status).toBe(200)
+    const after = (await rpc(c, 'loadAthleteData', c.id)).data
+    expect(after.programExercises.map((p: PE) => p.id)).not.toContain(p1.id)
+    expect(after.archivedProgramExercises.map((p: PE) => p.id)).toContain(p1.id)
+    expect(after.archivedProgramExercises.map((p: PE) => p.id)).not.toContain(p2.id)
+    expect(after.sets.filter((r: { program_exercise_id: string }) => r.program_exercise_id === p1.id)).toHaveLength(1)
+    // reorder only takes the visible exercises
+    const ids = dayPes(after, day.id).map((p) => p.id)
+    expect((await rpc(coach, 'reorderDay', day.id, ids)).status).toBe(200)
+  })
+
+  it('coach previews, then brings old plans to the standard; history kept; in-progress plans skipped', async () => {
+    const c = await signUp('antigo@test.dev', { invite: (await rpc(coach, 'getInviteCode')).data })
+    const busy = await signUp('ocupado@test.dev', { invite: (await rpc(coach, 'getInviteCode')).data })
+    const d = (await rpc(coach, 'loadAthleteData', c.id)).data
+    const [d1, d2] = [...d.days].sort((a: { position: number }, b: { position: number }) => a.position - b.position)
+    const p1 = dayPes(d, d1.id), p2 = dayPes(d, d2.id)
+    // an "old" plan: day 1 without cardio and with 2 extra strength exercises (9 in total), day 2 without mobility
+    await rpc(coach, 'deleteProgramExercise', p1[7].id)
+    const extras = ['leg-extension', 'face-pull']
+    const added: PE[] = []
+    for (const [i, ex] of extras.entries()) added.push((await rpc(coach, 'addProgramExercise', { day_id: d1.id, exercise_id: ex, position: 10 + i, sets: 3, reps_min: 10, reps_max: 12, per_side: false, rest_seconds: 60, target_load_kg: 30, coach_notes: '' })).data)
+    await rpc(coach, 'deleteProgramExercise', p2[0].id)
+    await rpc(coach, 'updateProgramExercise', p1[1].id, { target_load_kg: 42.5 })
+    // the client logged the last extra — it must stay in the history
+    const s = (await rpc(c, 'startSession', { athleteId: c.id, programId: d.program.id, dayId: d1.id, week: 1 })).data
+    await rpc(c, 'upsertSet', { session_id: s.id, athlete_id: c.id, program_exercise_id: added[1].id, exercise_id: 'face-pull', set_number: 1, weight_kg: 15, reps: 12, completed: true })
+    await rpc(c, 'updateSession', s.id, { status: 'completed', completed_at: new Date().toISOString() })
+    // the other client is mid-workout on a broken plan
+    const bd = (await rpc(coach, 'loadAthleteData', busy.id)).data
+    await rpc(coach, 'deleteProgramExercise', dayPes(bd, bd.days[0].id)[0].id)
+    await rpc(busy, 'startSession', { athleteId: busy.id, programId: bd.program.id, dayId: bd.days[0].id, week: 1 })
+
+    expect((await rpc(c, 'standardizePlans', true)).status).toBe(403)
+    const preview = (await rpc(coach, 'standardizePlans', true)).data
+    const mine = preview.find((r: { athleteId: string }) => r.athleteId === c.id)
+    expect(mine.status).toBe('pending')
+    expect(mine.days).toHaveLength(2)
+    const md1 = mine.days.find((x: { dayId: string }) => x.dayId === d1.id)
+    expect(md1).toMatchObject({ before: 9, remove: extras })
+    expect(md1.add.map(block)).toEqual(['cardio'])
+    expect(mine.days.find((x: { dayId: string }) => x.dayId === d2.id).add.map(block)).toEqual(['mobility'])
+    expect(preview.find((r: { athleteId: string }) => r.athleteId === busy.id).status).toBe('in_progress')
+    // preview changed nothing
+    expect(dayPes((await rpc(coach, 'loadAthleteData', c.id)).data, d1.id)).toHaveLength(9)
+
+    const res = (await rpc(coach, 'standardizePlans', false)).data
+    expect(res.find((r: { athleteId: string }) => r.athleteId === c.id).status).toBe('updated')
+    expect(res.find((r: { athleteId: string }) => r.athleteId === busy.id).status).toBe('in_progress')
+    const after = (await rpc(c, 'loadAthleteData', c.id)).data
+    for (const day of after.days) expect(standard(dayPes(after, day.id))).toBe(true)
+    // the coach's main exercises kept their order and load
+    const main1 = dayPes(after, d1.id).slice(1, 7)
+    expect(main1.map((p) => p.id)).toEqual(p1.slice(1, 7).map((p) => p.id))
+    expect(main1[0]).toMatchObject({ target_load_kg: 42.5 })
+    // the logged extra is out of the plan but still in the history with its set
+    expect(after.archivedProgramExercises.map((p: PE) => p.id)).toContain(added[1].id)
+    expect(after.sets.filter((r: { program_exercise_id: string }) => r.program_exercise_id === added[1].id)).toHaveLength(1)
+    // the busy client was not touched; a second run finds nothing to do for the updated one
+    expect(dayPes((await rpc(coach, 'loadAthleteData', busy.id)).data, bd.days[0].id)).toHaveLength(7)
+    const again = (await rpc(coach, 'standardizePlans', true)).data
+    expect(again.find((r: { athleteId: string }) => r.athleteId === c.id).status).toBe('ok')
+  })
+})

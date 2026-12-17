@@ -1,15 +1,17 @@
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from 'lucide-react'
 import { exName } from '../../lib/exerciseText'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { BlockHeader } from '../../components/BlockHeader'
+import { blockOf, defaultPrescription, hasBlocks, isStandardDay, orderByBlock, STANDARD_TOTAL } from '../../lib/blocks'
 import { alertDialog, confirmDialog } from '../../components/ConfirmDialog'
 import { ErrorBox, Section } from '../../components/ui'
 import { TemplatePicker } from '../../components/TemplatePicker'
 import {
   acknowledgeAthleteChange,
-  addProgramExercise, canUseSetLoads, canUseTemplates, deleteProgramExercise, reorderDay, updateProgram, updateProgramDay, updateProgramExercise,
+  addProgramExercise, canUseSetLoads, canUseTemplates, deleteProgramExercise, keepsRemovedHistory, reorderDay, updateProgram, updateProgramDay, updateProgramExercise,
 } from '../../lib/api'
 import { useAthleteData } from '../../lib/AthleteDataContext'
-import { WEEKDAYS_PT, weekdayName } from '../../lib/progression'
+import { WEEKDAYS_PT, timeUnit, weekdayName } from '../../lib/progression'
 import { CATEGORY_LABEL, type Exercise, type ExerciseCategory, type ProgramDay, type ProgramExercise } from '../../lib/types'
 import { tr } from '../../lib/i18n'
 
@@ -60,8 +62,10 @@ export function ProgramEditor() {
 }
 
 function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: () => Promise<void>) => Promise<void>; saved: string | null }) {
-  const { data, setData, pesForDay } = useAthleteData()
+  const { data, setData, pesForDay, exerciseById } = useAthleteData()
   const pes = pesForDay(day.id)
+  const blocks = pes.map((p) => blockOf(exerciseById(p.exercise_id)))
+  const showBlocks = hasBlocks(blocks)
   const [adding, setAdding] = useState('')
 
   const patchDay = (patch: Partial<ProgramDay>) => run(`day-${day.id}`, async () => {
@@ -96,10 +100,18 @@ function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: 
         </div>
         {saved === `day-${day.id}` && <p className="text-xs text-ok">{tr('✓ Salvo')}</p>}
 
+        {!isStandardDay(blocks) && (
+          <p className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-warn" data-testid="standard-warning">
+            {tr('Padrão HYBRID: este treino tem {n} exercício(s). O padrão é {total}: 1 de mobilidade e ativação, 6 do bloco principal e 15 minutos de cardio no final.', { n: pes.length, total: STANDARD_TOTAL })}
+          </p>
+        )}
         {pes.length > 1 && <p className="text-xs text-mist-400">{tr('Use as setas ↑ ↓ para mudar a ordem dos exercícios. A ordem é salva na hora e o cliente vê o treino nessa sequência.')}{saved === `order-${day.id}` && <span className="ml-2 text-ok">{tr('✓ Ordem salva')}</span>}</p>}
         <div className="space-y-3">
           {pes.map((pe, i) => (
-            <PERow key={pe.id + pe.position} pe={pe} index={i} first={i === 0} last={i === pes.length - 1} onMove={(dir) => move(pe, dir)} run={run} saved={saved === `pe-${pe.id}`} />
+            <Fragment key={pe.id + pe.position}>
+              {showBlocks && (i === 0 || blocks[i - 1] !== blocks[i]) && <BlockHeader block={blocks[i]} />}
+              <PERow pe={pe} index={i} first={i === 0} last={i === pes.length - 1} onMove={(dir) => move(pe, dir)} run={run} saved={saved === `pe-${pe.id}`} />
+            </Fragment>
           ))}
         </div>
 
@@ -109,11 +121,22 @@ function DayEditor({ day, run, saved }: { day: ProgramDay; run: (k: string, fn: 
             <ExerciseOptions exercises={data!.exercises} />
           </select>
           <button className="btn btn-ghost px-4" disabled={!adding} onClick={() => run(`day-${day.id}`, async () => {
+            const block = blockOf(exerciseById(adding))
             const row = await addProgramExercise({
               day_id: day.id, exercise_id: adding, position: (pes[pes.length - 1]?.position ?? 0) + 1,
-              sets: 3, reps_min: 10, reps_max: 12, per_side: false, rest_seconds: 90, target_load_kg: null, coach_notes: '',
+              ...defaultPrescription(block), per_side: false, target_load_kg: null, coach_notes: '',
             })
-            setData((x) => ({ ...x, programExercises: [...x.programExercises, row] }))
+            // keep the structure: mobility first, cardio last (a new strength exercise goes before the cardio)
+            const all = [...pes, row]
+            const ordered = orderByBlock(all, (p) => blockOf(exerciseById(p.exercise_id)))
+            let rows = all
+            if (ordered.some((p, k) => p.id !== all[k].id)) {
+              await reorderDay(day.id, ordered.map((p) => p.id))
+              const pos = new Map(ordered.map((p, k) => [p.id, k + 1]))
+              rows = all.map((p) => ({ ...p, position: pos.get(p.id)! }))
+            }
+            const byId = new Map(rows.map((p) => [p.id, p]))
+            setData((x) => ({ ...x, programExercises: [...x.programExercises.filter((p) => !byId.has(p.id)), ...rows] }))
             setAdding('')
           })}><Plus className="h-4 w-4" /></button>
         </div>
@@ -174,7 +197,7 @@ function PERow({ pe, index, first, last, onMove, run, saved }: {
   }
 
   return (
-    <div className={`rounded-2xl border bg-ink-950/40 p-3 ${pe.athlete_change ? 'border-warn/50' : 'border-ink-700'}`}>
+    <div className={`rounded-2xl border bg-ink-950/40 p-3 ${pe.athlete_change ? 'border-warn/50' : 'border-ink-700'}`} data-testid="pe-row">
       {pe.athlete_change && (
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">
           <span className="flex-1">
@@ -198,8 +221,8 @@ function PERow({ pe, index, first, last, onMove, run, saved }: {
       </div>
       <div className="mt-3 grid grid-cols-5 gap-2">
         {num('sets', tr('Séries'))}
-        {num('reps_min', ex?.tracking === 'time' ? tr('Seg mín') : tr('Reps mín'))}
-        {num('reps_max', ex?.tracking === 'time' ? tr('Seg máx') : tr('Reps máx'))}
+        {num('reps_min', ex?.tracking === 'time' ? (timeUnit(ex) === 'min' ? tr('Min mín') : tr('Seg mín')) : tr('Reps mín'))}
+        {num('reps_max', ex?.tracking === 'time' ? (timeUnit(ex) === 'min' ? tr('Min máx') : tr('Seg máx')) : tr('Reps máx'))}
         {num('rest_seconds', 'Desc.', 's')}
         {num('target_load_kg', tr('Carga'), 'kg')}
       </div>
@@ -234,10 +257,13 @@ function PERow({ pe, index, first, last, onMove, run, saved }: {
         <button className="btn btn-primary min-h-10 flex-1 text-sm" disabled={!dirty} onClick={save}><Check className="h-4 w-4" /> {tr('Salvar')}</button>
         {saved && <span className="text-xs text-ok">{tr('✓ Salvo')}</span>}
         <button className="btn btn-danger min-h-10 px-3" aria-label={tr('Remover exercício')} onClick={async () => {
-          if (!(await confirmDialog(hasLogs ? tr('Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?') : tr('Remover exercício do treino?'), 'Remover'))) return
+          if (!(await confirmDialog(hasLogs ? (keepsRemovedHistory ? tr('Este exercício já tem séries registradas. Ele sai do treino, mas as séries continuam no histórico. Continuar?') : tr('Este exercício já tem séries registradas. Remover também apagará esse histórico. Continuar?')) : tr('Remover exercício do treino?'), 'Remover'))) return
           await run(`pe-${pe.id}`, async () => {
             await deleteProgramExercise(pe.id)
-            setData((x) => ({ ...x, programExercises: x.programExercises.filter((p) => p.id !== pe.id), sets: x.sets.filter((s) => s.program_exercise_id !== pe.id) }))
+            // logged exercises are only hidden by the server — their sets stay in the history
+            setData((x) => keepsRemovedHistory
+              ? { ...x, programExercises: x.programExercises.filter((p) => p.id !== pe.id), archivedProgramExercises: hasLogs ? [...(x.archivedProgramExercises ?? []), pe] : x.archivedProgramExercises }
+              : { ...x, programExercises: x.programExercises.filter((p) => p.id !== pe.id), sets: x.sets.filter((st) => st.program_exercise_id !== pe.id) })
           })
         }}><Trash2 className="h-4 w-4" /></button>
       </div>
@@ -249,7 +275,7 @@ function PERow({ pe, index, first, last, onMove, run, saved }: {
 /** Exercises hidden by the coach are left out, except the one already chosen (`keep`). */
 function ExerciseOptions({ exercises: all, keep }: { exercises: Exercise[]; keep?: string }) {
   const exercises = all.filter((e) => !e.hidden || e.id === keep)
-  const cats: ExerciseCategory[] = ['gym', 'bodyweight', 'functional', 'home']
+  const cats: ExerciseCategory[] = ['mobility', 'gym', 'bodyweight', 'functional', 'home', 'cardio']
   return (
     <>
       {cats.map((c) => {

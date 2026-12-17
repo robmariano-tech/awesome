@@ -39,6 +39,13 @@ export function suggestAlternatives(
   current: Exercise, all: Exercise[],
   opts: { issue: Issue; area?: Area | null; exclude?: Set<string>; limit?: number },
 ): Suggestion[] {
+  const block = (e: Exercise) => (e.category === 'mobility' || e.category === 'cardio' ? e.category : 'main')
+  if (current.category === 'cardio') {
+    // Pain or limitation: prefer low-impact options over running.
+    return all.filter((ex) => ex.category === 'cardio' && ex.id !== current.id && !opts.exclude?.has(ex.id))
+      .map((ex) => ({ exercise: ex, reasons: [tr('Outro cardio de 15 minutos')], score: /run/.test(ex.id) && opts.issue !== 'dislike' ? 0 : 1 }))
+      .sort((a, b) => b.score - a.score || a.exercise.name_pt.localeCompare(b.exercise.name_pt)).slice(0, opts.limit ?? 3)
+  }
   const target = exerciseMuscles(current)
   const primary = [...target].filter(([, w]) => w === 1).map(([k]) => k)
   const avoid = opts.issue !== 'dislike' && opts.area ? STRESS[opts.area] : null
@@ -46,6 +53,7 @@ export function suggestAlternatives(
   const out: Suggestion[] = []
   for (const ex of all) {
     if (ex.id === current.id || opts.exclude?.has(ex.id)) continue
+    if (block(ex) !== block(current)) continue
     if (avoid && avoid.test(ex.id)) continue
     if (current.tracking === 'time' && ex.tracking !== 'time' && primary.includes('core') === false) continue
     const m = exerciseMuscles(ex)

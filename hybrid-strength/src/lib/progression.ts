@@ -44,9 +44,14 @@ export function rirLabel(p?: Pick<ProgramPhase, 'rir_min' | 'rir_max'>): string 
 export const WEEKDAYS_PT = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 export const weekdayName = (i: number): string => tr(WEEKDAYS_PT[i])
 
-export function repsLabel(pe: Pick<ProgramExercise, 'reps_min' | 'reps_max' | 'per_side'>, tracking: Exercise['tracking'] = 'weight'): string {
+/** Unit of time-tracked exercises: cardio finishers are prescribed and logged in minutes, holds in seconds. */
+export function timeUnit(ex?: Pick<Exercise, 'category'> | null): 's' | 'min' {
+  return ex?.category === 'cardio' ? 'min' : 's'
+}
+
+export function repsLabel(pe: Pick<ProgramExercise, 'reps_min' | 'reps_max' | 'per_side'>, tracking: Exercise['tracking'] = 'weight', unit: 's' | 'min' = 's'): string {
   const range = pe.reps_min === pe.reps_max ? `${pe.reps_min}` : `${pe.reps_min}–${pe.reps_max}`
-  if (tracking === 'time') return `${range} s`
+  if (tracking === 'time') return `${range} ${unit}`
   return `${range} reps${pe.per_side ? ' ' + tr('cada lado') : ''}`
 }
 
@@ -187,6 +192,12 @@ export function recommend(
   const allTop = allSets && done.every((s) => (s.reps ?? 0) >= pe.reps_max)
   const anyBelowMin = done.some((s) => (s.reps ?? 0) < pe.reps_min)
 
+  if (exercise.category === 'cardio') {
+    return { kind: 'add_reps', title: tr('Cardio final'), detail: tr('Complete os {n} minutos. Para evoluir, aumente aos poucos a velocidade, a inclinação ou a carga, sem passar do esforço moderado a forte.', { n: pe.reps_max }) }
+  }
+  if (exercise.category === 'mobility') {
+    return { kind: 'add_reps', title: tr('Mobilidade e ativação'), detail: tr('Faça com calma, buscando amplitude sem dor. O objetivo é preparar o corpo para o treino.') }
+  }
   if (exercise.tracking === 'time') {
     return allTop
       ? { kind: 'progress_time', title: tr('Aumente o tempo'), detail: tr('Você atingiu {n} s em todas as séries. Na próxima, tente +5 s mantendo a postura perfeita.', { n: pe.reps_max }) }

@@ -9,7 +9,7 @@
 // Every handler derives the user from the HttpOnly session cookie and filters
 // every query by it. Queries are always parameterised.
 
-import { EXERCISE_IDS } from './exerciseIds'
+import { EXERCISE_CATEGORY, EXERCISE_IDS } from './exerciseIds'
 import templates from './programTemplates.json'
 
 // ------------------------------------------------------------------ platform types (minimal)
@@ -413,6 +413,86 @@ async function athleteOwnsSessionAndPe(db: Db, me: Me, sessionId: string, peId: 
   if ((await sessionAthlete(db, sessionId)) !== me.id || (await peAthlete(db, peId)) !== me.id) throw forbidden()
 }
 
+/** Take an exercise out of a plan. Logged sets cascade on delete, so a logged one is only hidden. */
+async function removePe(db: Db, pe: string) {
+  if (await first(db, 'SELECT 1 AS x FROM set_records WHERE program_exercise_id = ? LIMIT 1', pe)) {
+    await run(db, 'UPDATE program_exercises SET removed_at = ?, updated_at = ? WHERE id = ?', now(), now(), pe)
+  } else {
+    await run(db, 'DELETE FROM program_exercises WHERE id = ?', pe)
+  }
+}
+
+// ------------------------------------------------------------------ HYBRID standard: 8 exercises per workout
+// 1 mobility/activation + 6 strength (the client's goal) + 1 cardio finisher of 15 minutes.
+type Block = 'mobility' | 'main' | 'cardio'
+type TplEx = (typeof templates.templates)[number]['days'][number]['exercises'][number]
+const STD_MAIN = 6, CARDIO_MIN = 15
+const GYM_CARDIO = ['treadmill-run', 'stationary-bike', 'rowing-machine', 'incline-treadmill-walk', 'elliptical', 'stair-climber']
+const GYM_POOL = ['goblet-squat', 'romanian-deadlift', 'seated-cable-row', 'dumbbell-bench-press', 'lat-pulldown', 'hip-thrust', 'dumbbell-shoulder-press', 'plank']
+const HOME_POOL = ['bodyweight-squat', 'pushups', 'inverted-row', 'single-leg-glute-bridge', 'bodyweight-walking-lunge', 'plank', 'dead-bug']
+const TPL_DAY = new Map(templates.templates.flatMap((t) => t.days.map((d) => [d.code, d] as const)))
+
+function blockOf(exId: string, custom: Map<string, string>): Block {
+  const c = EXERCISE_CATEGORY[exId] ?? custom.get(exId)
+  return c === 'mobility' ? 'mobility' : c === 'cardio' ? 'cardio' : 'main'
+}
+const isHomeCat = (c: string | undefined) => c === 'home' || c === 'bodyweight'
+
+interface DayPlan {
+  dayId: string; name: string; before: number
+  keep: { id: string; position: number; cardio: boolean }[]
+  add: (TplEx & { position: number })[]
+  remove: { id: string; exerciseId: string; logged: boolean }[]
+}
+
+function planDay(day: Row, pes: Row[], logged: Set<string>, custom: Map<string, string>): DayPlan | null {
+  const sorted = [...pes].sort((a, b) => Number(a.position) - Number(b.position))
+  const by = (b: Block) => sorted.filter((p) => blockOf(p.exercise_id as string, custom) === b)
+  const mob = by('mobility'), main = by('main'), car = by('cardio')
+  const ok = sorted.length === 8 && blockOf(sorted[0].exercise_id as string, custom) === 'mobility'
+    && blockOf(sorted[7].exercise_id as string, custom) === 'cardio' && main.length === STD_MAIN
+    && Number(sorted[7].sets) === 1 && Number(sorted[7].reps_min) === CARDIO_MIN
+  if (ok) return null
+  const tpl = TPL_DAY.get(String(day.code ?? ''))
+  const tplBlock = (b: Block) => (tpl?.exercises ?? []).filter((e) => blockOf(e.slug, custom) === b).sort((a, b2) => a.position - b2.position)
+  const home = main.length ? main.filter((p) => isHomeCat(EXERCISE_CATEGORY[p.exercise_id as string])).length * 2 > main.length : false
+  const used = new Set(sorted.map((p) => p.exercise_id as string))
+  const add: DayPlan['add'] = []
+  const fresh = (e: TplEx) => { used.add(e.slug); return e }
+  // mobility
+  const mobKeep = mob[0]
+  if (!mobKeep) {
+    const focus = `${day.name ?? ''} ${day.focus ?? ''}`
+    const slug = tplBlock('mobility')[0]?.slug
+      ?? (/inferior|perna|gl[uú]te|quadr|posterior|lower|leg/i.test(focus) ? 'worlds-greatest-stretch' : /superior|peito|costa|ombro|bra[cç]o|upper/i.test(focus) ? 'arm-circles' : 'inchworm')
+    const perSide = slug === 'worlds-greatest-stretch' || slug === 'kneeling-hip-flexor'
+    add.push({ ...fresh({ slug, sets: 2, reps_min: perSide ? 6 : 8, reps_max: perSide ? 8 : 10, per_side: perSide, rest_seconds: 0, position: 0 }), position: 1 })
+  }
+  // main block: the coach's exercises in their order, filled up to 6
+  const mainKeep = main.slice(0, STD_MAIN)
+  const fill: TplEx[] = []
+  for (const e of tplBlock('main')) if (mainKeep.length + fill.length < STD_MAIN && !used.has(e.slug)) fill.push(fresh(e))
+  for (const slug of home ? HOME_POOL : GYM_POOL) {
+    if (mainKeep.length + fill.length >= STD_MAIN) break
+    if (!used.has(slug)) fill.push(fresh(slug === 'plank' ? { slug, sets: 3, reps_min: 30, reps_max: 45, per_side: false, rest_seconds: 60, position: 0 } : { slug, sets: 3, reps_min: 10, reps_max: 12, per_side: false, rest_seconds: 90, position: 0 }))
+  }
+  // cardio finisher
+  const carKeep = car[0]
+  if (!carKeep) {
+    const slug = tplBlock('cardio')[0]?.slug ?? (home ? 'outdoor-run' : GYM_CARDIO[(Number(day.position) - 1 + GYM_CARDIO.length) % GYM_CARDIO.length])
+    add.push({ ...fresh({ slug, sets: 1, reps_min: CARDIO_MIN, reps_max: CARDIO_MIN, per_side: false, rest_seconds: 0, position: 0 }), position: 8 })
+  }
+  const keep: DayPlan['keep'] = []
+  if (mobKeep) keep.push({ id: mobKeep.id as string, position: 1, cardio: false })
+  mainKeep.forEach((p, i) => keep.push({ id: p.id as string, position: 2 + i, cardio: false }))
+  fill.forEach((e, i) => add.push({ ...e, position: 2 + mainKeep.length + i }))
+  if (carKeep) keep.push({ id: carKeep.id as string, position: 8, cardio: true })
+  const kept = new Set(keep.map((k) => k.id))
+  const remove = sorted.filter((p) => !kept.has(p.id as string))
+    .map((p) => ({ id: p.id as string, exerciseId: p.exercise_id as string, logged: logged.has(p.id as string) }))
+  return { dayId: day.id as string, name: String(day.name ?? ''), before: sorted.length, keep, add, remove }
+}
+
 async function coachInviteCode(db: Db, me: Me, reset: boolean) {
   if (me.role !== 'coach') throw bad('Apenas treinadores têm link de convite')
   if (!reset) {
@@ -460,14 +540,15 @@ const rpc: Record<string, Handler> = {
         all(db, 'SELECT * FROM program_phases WHERE program_id = ? ORDER BY week_from', program.id),
         all(db, 'SELECT * FROM program_days WHERE program_id = ? ORDER BY position', program.id),
         all(db, `SELECT pe.* FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id
-          WHERE d.program_id = ? ORDER BY pe.position`, program.id),
+          WHERE d.program_id = ? AND pe.removed_at IS NULL ORDER BY pe.position`, program.id),
       ])
     }
-    // days / exercises of previous (archived) plans, so old workouts still show in the history
+    // days / exercises of previous (archived) plans, so old workouts still show in the history —
+    // plus exercises taken out of the current plan after they were logged
     const [archivedDays, archivedProgramExercises] = await Promise.all([
       all(db, `SELECT d.* FROM program_days d JOIN programs p ON p.id = d.program_id WHERE p.athlete_id = ? AND p.active = 0`, athleteId),
       all(db, `SELECT pe.* FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id JOIN programs p ON p.id = d.program_id
-        WHERE p.athlete_id = ? AND p.active = 0`, athleteId),
+        WHERE p.athlete_id = ? AND (p.active = 0 OR pe.removed_at IS NOT NULL)`, athleteId),
     ])
     const [sessions, sets, feedback, measurements, notes, water] = await Promise.all([
       all(db, 'SELECT * FROM workout_sessions WHERE athlete_id = ? ORDER BY started_at', athleteId),
@@ -671,7 +752,7 @@ const rpc: Record<string, Handler> = {
     await mustCoach(db, me, await dayAthlete(db, dayId))
     if (!Array.isArray(ids) || ids.length > 60) throw bad('Ordem inválida')
     const want = ids.map(id)
-    const have = (await all(db, 'SELECT id FROM program_exercises WHERE day_id = ?', dayId)).map((r) => r.id as string)
+    const have = (await all(db, 'SELECT id FROM program_exercises WHERE day_id = ? AND removed_at IS NULL', dayId)).map((r) => r.id as string)
     if (want.length !== have.length || new Set(want).size !== want.length || want.some((x) => !have.includes(x))) throw bad('Ordem inválida')
     const t = now()
     await db.batch(want.map((x, i) => db.prepare('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?').bind(i + 1, t, x)))
@@ -680,7 +761,7 @@ const rpc: Record<string, Handler> = {
   async deleteProgramExercise(db, me, [peId]) {
     const pe = id(peId)
     await mustCoach(db, me, await peAthlete(db, pe))
-    await run(db, 'DELETE FROM program_exercises WHERE id = ?', pe)
+    await removePe(db, pe)
     return null
   },
   async updateProgramDay(db, me, [did, patch]) {
@@ -827,6 +908,59 @@ const rpc: Record<string, Handler> = {
     return tid
   },
 
+  /**
+   * Bring every active plan of my clients to the HYBRID standard (8 exercises per workout).
+   * dryRun = true only reports what would change. Plans with a workout in progress are skipped.
+   */
+  async standardizePlans(db, me, [dry]) {
+    if (me.role !== 'coach') throw forbidden()
+    const dryRun = dry !== false
+    const custom = new Map((await all(db, 'SELECT id, data FROM custom_exercises WHERE coach_id = ?', me.id))
+      .map((r) => { try { return [r.id as string, String(JSON.parse(r.data as string).category ?? '')] as const } catch { return [r.id as string, ''] as const } }))
+    const athletes = await all(db, `SELECT a.id, p.full_name, pr.id AS program_id, pr.name AS program_name FROM athlete_profiles a
+      JOIN profiles p ON p.id = a.id JOIN programs pr ON pr.athlete_id = a.id AND pr.active = 1
+      WHERE a.coach_id = ? ORDER BY p.full_name`, me.id)
+    const report: Row[] = []
+    const ts = now()
+    for (const a of athletes) {
+      const programId = a.program_id as string
+      const busy = !!(await first(db, "SELECT 1 AS x FROM workout_sessions WHERE program_id = ? AND status = 'in_progress' LIMIT 1", programId))
+      const days = await all(db, 'SELECT * FROM program_days WHERE program_id = ? ORDER BY position', programId)
+      const pes = await all(db, `SELECT pe.* FROM program_exercises pe JOIN program_days d ON d.id = pe.day_id
+        WHERE d.program_id = ? AND pe.removed_at IS NULL`, programId)
+      const logged = new Set((await all(db, `SELECT DISTINCT s.program_exercise_id AS pe FROM set_records s JOIN program_exercises pe ON pe.id = s.program_exercise_id
+        JOIN program_days d ON d.id = pe.day_id WHERE d.program_id = ?`, programId)).map((r) => r.pe as string))
+      const plans = days.map((d) => planDay(d, pes.filter((p) => p.day_id === d.id), logged, custom)).filter((x): x is DayPlan => !!x)
+      const status = !plans.length ? 'ok' : busy ? 'in_progress' : dryRun ? 'pending' : 'updated'
+      report.push({
+        athleteId: a.id, name: a.full_name, program: a.program_name, status,
+        days: plans.map((p) => ({ dayId: p.dayId, name: p.name, before: p.before, add: p.add.map((e) => e.slug), remove: p.remove.map((r) => r.exerciseId) })),
+      })
+      if (dryRun || busy || !plans.length) continue
+      const stmts: Stmt[] = []
+      for (const p of plans) {
+        for (const r of p.remove) {
+          stmts.push(r.logged
+            ? db.prepare('UPDATE program_exercises SET removed_at = ?, updated_at = ? WHERE id = ?').bind(ts, ts, r.id)
+            : db.prepare('DELETE FROM program_exercises WHERE id = ?').bind(r.id))
+        }
+        for (const k of p.keep) {
+          stmts.push(k.cardio
+            ? db.prepare('UPDATE program_exercises SET position = ?, sets = 1, reps_min = ?, reps_max = ?, per_side = 0, updated_at = ? WHERE id = ?').bind(k.position, CARDIO_MIN, CARDIO_MIN, ts, k.id)
+            : db.prepare('UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?').bind(k.position, ts, k.id))
+        }
+        for (const e of p.add) {
+          stmts.push(insert(db, 'program_exercises', {
+            id: uuid(), day_id: p.dayId, exercise_id: e.slug, position: e.position, sets: e.sets, reps_min: e.reps_min, reps_max: e.reps_max,
+            per_side: e.per_side ? 1 : 0, rest_seconds: e.rest_seconds, target_load_kg: null, coach_notes: '', updated_at: ts,
+          }))
+        }
+      }
+      await db.batch(stmts)
+    }
+    return report
+  },
+
   // ---------------------------------------------------------------- coach exercise videos
   /** Videos of my coach (or mine, if I am the coach) — optionally for one exercise. */
   async listExerciseVideos(db, me, [ex]) {
@@ -869,16 +1003,22 @@ const rpc: Record<string, Handler> = {
   async athleteAddExercise(db, me, [did, exId]) {
     const dayId = id(did), ex = exerciseId(exId)
     if ((await dayAthlete(db, dayId)) !== me.id) throw forbidden()
-    const c = await first(db, "SELECT count(*) AS n, (SELECT coalesce(max(position), 0) FROM program_exercises WHERE day_id = ?) AS maxpos FROM program_exercises WHERE day_id = ? AND athlete_change = 'added'", dayId, dayId)
+    const c = await first(db, "SELECT count(*) AS n, (SELECT coalesce(max(position), 0) FROM program_exercises WHERE day_id = ?) AS maxpos FROM program_exercises WHERE day_id = ? AND athlete_change = 'added' AND removed_at IS NULL", dayId, dayId)
     if (Number(c?.n ?? 0) >= 6) throw bad('Limite de exercícios adicionados atingido')
     const row = { id: uuid(), day_id: dayId, exercise_id: ex, position: Number(c?.maxpos ?? 0) + 1, sets: 3, reps_min: 10, reps_max: 12, per_side: 0, rest_seconds: 90, target_load_kg: null, coach_notes: '', athlete_change: 'added', original_exercise_id: null, updated_at: now() }
+    // the cardio finisher stays last: an added exercise takes its place and the cardio moves down one
+    const lastPe = await first(db, 'SELECT id, exercise_id, position FROM program_exercises WHERE day_id = ? AND removed_at IS NULL ORDER BY position DESC LIMIT 1', dayId)
+    if (lastPe && EXERCISE_CATEGORY[lastPe.exercise_id as string] === 'cardio' && EXERCISE_CATEGORY[ex] !== 'cardio') {
+      row.position = Number(lastPe.position)
+      await run(db, 'UPDATE program_exercises SET position = ?, updated_at = ? WHERE id = ?', Number(c?.maxpos ?? 0) + 1, now(), lastPe.id)
+    }
     await insert(db, 'program_exercises', row).run()
     return out(row)
   },
   async athleteRemoveAddedExercise(db, me, [peId]) {
     const pe = id(peId)
     if ((await peAthlete(db, pe)) !== me.id) throw forbidden()
-    await run(db, "DELETE FROM program_exercises WHERE id = ? AND athlete_change = 'added'", pe)
+    if (await first(db, "SELECT 1 AS x FROM program_exercises WHERE id = ? AND athlete_change = 'added'", pe)) await removePe(db, pe)
     return null
   },
   async acknowledgeAthleteChange(db, me, [peId]) {
@@ -1159,7 +1299,7 @@ function customData(me: Me, o: Row) {
   return {
     name_pt,
     name_en: (str(o.name_en ?? '', 80) as string).trim(),
-    category: oneOf(o.category, ['gym', 'bodyweight', 'functional', 'home'] as const),
+    category: oneOf(o.category, ['gym', 'bodyweight', 'functional', 'home', 'mobility', 'cardio'] as const),
     equipment: (str(o.equipment ?? '', 60) as string).trim(),
     tracking: oneOf(o.tracking, ['weight', 'bodyweight', 'time'] as const),
     load_increment_kg: num(o.load_increment_kg ?? 2.5, 0, 20, false),
