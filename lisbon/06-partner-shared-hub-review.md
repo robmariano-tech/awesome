@@ -70,6 +70,6 @@ Done (sent to the partner, Dec 2026):
 - [x] Paço de Arcos (Rua de Macau 34).
 
 Still open:
-- [ ] Research hiring models in Portugal (freelance "recibos verdes" vs contract).
+- [x] Research hiring models in Portugal → lisbon/07-hiring-models-portugal.md
 - [ ] Renew the professional licence (technical director).
 - [ ] Reply to her proposal (points in section 4).
