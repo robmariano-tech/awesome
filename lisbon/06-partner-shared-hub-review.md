@@ -62,10 +62,14 @@ Compared with the 100–150 m² shared options (A/B, break-even 35–44 members)
 9. **Pricing.** Her competitor data (Lagree-style studio €200 unlimited / 20 classes €250; Fine Club €170–280/month; Core Collective, Prescription as premium references) supports our **€169 unlimited**, or even higher for the hub.
 
 ## 5. Rob's action items from the call
-- Send her the Oxion space link (Oeiras stadium, no treadmills).
-- Send FIBO (Cologne, April) info.
-- Send Berlin calisthenics studio references (wall bars + bands) and The Simple Gym (Brazil).
-- Check Beato / LX Factory availability with the investor contact.
-- Visit Paço de Arcos (Rua de Macau 34).
-- Research hiring models in Portugal (freelance "recibos verdes" vs contract).
-- Renew the professional licence (technical director).
+Done (sent to the partner, Dec 2026):
+- [x] Oxion space link (Oeiras stadium, no treadmills).
+- [x] FIBO (Cologne, April) info.
+- [x] Berlin calisthenics studio references (wall bars + bands) and The Simple Gym (Brazil).
+- [x] Beato / LX Factory availability (investor contact).
+- [x] Paço de Arcos (Rua de Macau 34).
+
+Still open:
+- [ ] Research hiring models in Portugal (freelance "recibos verdes" vs contract).
+- [ ] Renew the professional licence (technical director).
+- [ ] Reply to her proposal (points in section 4).
