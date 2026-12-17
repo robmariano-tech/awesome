@@ -704,8 +704,8 @@
    "name": "Força Base",
    "name_en": "Strength Foundations",
    "level": "Intermediário / Avançado",
-   "description": "Os básicos com barra (agachamento, supino, terra, desenvolvimento) em poucas repetições para ficar mais forte. Academia.",
-   "description_en": "The barbell basics (squat, bench, deadlift, press) at low reps to get stronger. Gym.",
+   "description": "Os básicos com barra (agachamento, supino, terra, desenvolvimento) em poucas repetições para ficar mais forte, mais 4 acessórios por treino (8 exercícios). Academia.",
+   "description_en": "The barbell basics (squat, bench, deadlift, press) at low reps to get stronger, plus 4 accessories per workout (8 exercises). Gym.",
    "days": [
     {
      "position": 1,
@@ -742,13 +742,49 @@
        "position": 3
       },
       {
+       "slug": "bulgarian-split-squat",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": true,
+       "rest_seconds": 90,
+       "position": 4
+      },
+      {
+       "slug": "seated-leg-curl",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 5
+      },
+      {
+       "slug": "side-lateral-raise",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      },
+      {
+       "slug": "triceps-pushdown-rope-attachment",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 7
+      },
+      {
        "slug": "plank",
        "sets": 3,
        "reps_min": 30,
        "reps_max": 45,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 4
+       "position": 8
       }
      ]
     },
@@ -787,13 +823,49 @@
        "position": 3
       },
       {
+       "slug": "leg-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 120,
+       "position": 4
+      },
+      {
+       "slug": "dumbbell-bench-press",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "face-pull",
+       "sets": 3,
+       "reps_min": 12,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 6
+      },
+      {
+       "slug": "hammer-curls",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 7
+      },
+      {
        "slug": "back-extension",
        "sets": 2,
        "reps_min": 10,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 90,
-       "position": 4
+       "position": 8
       }
      ]
     },
@@ -841,13 +913,40 @@
        "position": 4
       },
       {
+       "slug": "hip-thrust",
+       "sets": 3,
+       "reps_min": 8,
+       "reps_max": 10,
+       "per_side": false,
+       "rest_seconds": 90,
+       "position": 5
+      },
+      {
+       "slug": "seated-cable-row",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 12,
+       "per_side": false,
+       "rest_seconds": 75,
+       "position": 6
+      },
+      {
+       "slug": "standing-calf-raise",
+       "sets": 3,
+       "reps_min": 10,
+       "reps_max": 15,
+       "per_side": false,
+       "rest_seconds": 60,
+       "position": 7
+      },
+      {
        "slug": "hanging-leg-raise",
        "sets": 2,
        "reps_min": 8,
        "reps_max": 12,
        "per_side": false,
        "rest_seconds": 60,
-       "position": 5
+       "position": 8
       }
      ]
     }

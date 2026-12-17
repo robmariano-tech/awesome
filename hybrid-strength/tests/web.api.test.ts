@@ -265,6 +265,15 @@ describe('program templates', () => {
     const after = (await rpc(n, 'loadAthleteData', n.id)).data
     expect(after.program.name).toBe('Força Base · 8 semanas')
     expect(after.days.map((x: { name: string }) => x.name)).toEqual(['Força A', 'Força B', 'Força C'])
+    // Força Base: 8 exercises every day, in the template's order, all copied to the client
+    const { templates } = await import('../src/data/programTemplates.json')
+    const tpl = templates.find((t: { id: string }) => t.id === 'strength')!
+    for (const day of after.days) {
+      const got = after.programExercises.filter((p: { day_id: string }) => p.day_id === day.id)
+        .sort((a: { position: number }, b: { position: number }) => a.position - b.position).map((p: { exercise_id: string }) => p.exercise_id)
+      expect(got).toHaveLength(8)
+      expect(got).toEqual(tpl.days.find((x: { name: string }) => x.name === day.name)!.exercises.map((e: { slug: string }) => e.slug))
+    }
     expect(after.sessions.map((x: { id: string }) => x.id)).toContain(sess.id)
     expect(after.archivedDays.map((x: { id: string }) => x.id)).toContain(d.days[0].id)
     expect(after.archivedProgramExercises.length).toBeGreaterThan(0)
